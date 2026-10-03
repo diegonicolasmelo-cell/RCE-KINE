@@ -22,6 +22,7 @@ S.AUDIT_LOG=[{ID:'A1',TIMESTAMP:'2026-10-03 11:00:00',ACCION:'DAR_ALTA',PATIENT_
 const row=(h,o)=>ESQUEMA[h].cols.map(c=>o[c[0]]===undefined?'':o[c[0]]);
 const fuenteRows=[['TITULO'],ESQUEMA.CAMAS_ESTADO.cols.map(c=>c[0]),row('CAMAS_ESTADO',{ID_CAMA:'4',OCUPADA:true,PATIENT_ID:'a0a93936-b993-457d-b417-85bbb146d2d6',COD_PACIENTE:'COD',FECHA_INGRESO:'2026-09-28',TS_INGRESO:'2026-09-28 10:00',VIA_AEREA:'TOT',SOPORTE:'VM',ULTIMO_TURNO_KEY:'2026-10-03_D'})];
 const respaldo=[];
+const fotoSheet={getLastColumn:()=>T.CAMAS_ESTADO,getLastRow:()=>3,getRange:(r,c,nr,nc)=>({getValues:()=>fuenteRows.slice(r-1,r-1+nr).map(x=>{const y=x.slice();while(y.length<nc)y.push('');return y;})})};
 const env={ESQUEMA,TOTAL_COLS:T,COL:C,FILA_DATOS:F,Logger:{log:()=>{}},
  repoLeerTodos:(h,k,v)=>S[h].filter(o=>k==null||String(o[k]).trim()===String(v).trim()).map(o=>Object.assign({},...ESQUEMA[h].cols.map(c=>({[c[0]]:o[c[0]]===undefined?'':o[c[0]]})))),
  repoBuscarPorId:(h,k,id)=>{const o=S[h].find(o=>String(o[k]).trim()===String(id));return o?Object.assign({},o):null;},
@@ -34,10 +35,10 @@ const env={ESQUEMA,TOTAL_COLS:T,COL:C,FILA_DATOS:F,Logger:{log:()=>{}},
  conLock:fn=>fn(), backupDiario:()=>({ok:true,data:{nombre:'bk'}}), listarBackups:()=>({ok:true,data:[]}),
  auditar:a=>S.AUDIT_LOG.push({ID:'A2',ACCION:a.accion,PATIENT_ID:a.patientId,RESUMEN:a.resumen}),
  _sincronizarTimelineCama:()=>{}, _repoAsegurarFilas:()=>{},
- SpreadsheetApp:{flush(){},getActiveSpreadsheet:()=>({getId:()=>'VIVA',getSheetByName:n=>n==='RESPALDO_REVERSION'&&respaldo.sheet,insertSheet:()=>{respaldo.sheet=mkSheet(respaldo);return respaldo.sheet;}}),
-  openById:id=>({getName:()=>'copia-previa',getSheetByName:()=>({getLastColumn:()=>T.CAMAS_ESTADO,getLastRow:()=>3,getRange:(r,c,nr,nc)=>({getValues:()=>fuenteRows.slice(r-1,r-1+nr).map(x=>{const y=x.slice();while(y.length<nc)y.push('');return y;})})})})}};
+ SpreadsheetApp:{flush(){},getActiveSpreadsheet:()=>({getId:()=>'VIVA',getSheetByName:n=>n==='RESPALDO_REVERSION'?respaldo.sheet:(n==='FOTO_CAMAS'&&withFuente?fotoSheet:undefined),insertSheet:()=>{respaldo.sheet=mkSheet(respaldo);return respaldo.sheet;}}),
+}};
 function mkSheet(arr){return {getLastRow:()=>arr.length,getMaxColumns:()=>500,insertColumnsAfter(){},getRange:(r,c,nr,nc)=>({setValues:v=>{v.forEach((x,i)=>arr[r-1+i]=x)},getValues:()=>arr.slice(r-1,r-1+nr).map(x=>x.slice(0,nc))})};}
-const code=src.replace("const _RESC_FUENTE_ID = '';","const _RESC_FUENTE_ID = '"+(withFuente?'COPIA':'')+"';")+'\n;return {sim:rescatarEgresoCama4SIMULACRO,conf:rescatarEgresoCama4CONFIRMAR,};';
+const code=src+'\n;return {sim:rescatarEgresoCama4SIMULACRO,conf:rescatarEgresoCama4CONFIRMAR,};';
 const r=new Function(...Object.keys(env),code)(...Object.values(env)); r.resp=respaldo; r.S=()=>S; return r;}
 const assert=require('assert');
 function chk(c,msg){ if(!c){ console.error('FALLA: '+msg); process.exit(1);} console.log('ok - '+msg); }
@@ -71,8 +72,8 @@ chk(JSON.stringify(m.S())===snapAntes,'re-corrida no cambia nada');
 
 // Caso 3: sin foto
 const m3=mk(false); const a3=snap(m3); const out3=m3.conf(); console.log('--SIN FUENTE--\n'+out3);
-chk(/ABORTA/.test(out3)&&/Falta la foto/.test(out3),'sin foto aborta');
-chk(snap(m3)===a3,'sin foto no escribe nada');
+chk(/ABORTA/.test(out3)&&/no existe la pestana FOTO_CAMAS/.test(out3),'falta FOTO_CAMAS aborta sin escribir');
+chk(snap(m3)===a3,'falta FOTO_CAMAS no escribe nada (ni RESPALDO_REVERSION)');
 
 // Caso 4: cama ocupada por otro
 const m4=mk(true,'P-NUEVO'); const a4=snap(m4); const out4=m4.conf(); console.log('--CAMA OCUPADA POR OTRO--\n'+out4);

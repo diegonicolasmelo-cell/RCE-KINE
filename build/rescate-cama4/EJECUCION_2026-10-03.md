@@ -92,3 +92,27 @@ Identificar el egreso por PATIENT_ID + cama (no por fecha), y usar la fecha fija
 +  const desde = _statISO(arch.FECHA_INGRESO), hasta = _statISO(arch.FECHA_EGRESO) || fecha;
 ```
 Al borrar el archivo (línea ~324) la fila se elimina igual, así que la fecha vacía no se arrastra. Pendiente: correr de nuevo SIMULACRO tras pegar, y re-verificar con sim_sintetica.js que el caso FECHA_EGRESO vacía queda cubierto.
+
+---
+## Corrida 4 — SIMULACRO con el script 97465d0 (3-oct-2026, 17:46)
+Script pegado en el editor (407 lineas, 21.901 caracteres en el repo; en el editor 21.945 = 21.901 + 44 del ID) con `_RESC_FUENTE_ID` = ID de la copia de las 11:36 (44 caracteres, empieza con `1BJZjd`, igual al de la pestana de la copia). Guardado (icono de nube sin "Guardando"). Servidor temporal de pegado apagado. Funcion ejecutada: `rescatarEgresoCama4SIMULACRO` (verificada por texto exacto antes de ▶). No se corrio CONFIRMAR.
+
+Registro de ejecucion (sin nombres ni RUT):
+```
+17:46:04 Aviso        Se ha iniciado la ejecución
+17:46:05 Información  === SIMULACRO (no se escribe nada) ===
+17:46:05 Información  cama 4 - egreso del 2026-10-03
+17:46:06 Información  egreso: ARCH_1791038576844_RA6C9 - PATIENT_ID a0a93936-b993-457d-b417-85bbb146d2d6 - motivo: Traslado a sala
+17:46:06 Información  cama 4: libre (como la dejo el egreso).
+17:46:06 Información  TIMELINE: 1 hito de egreso a borrar (HITO_1791038577074_29AXU)
+17:46:08 Información  EVOLUCIONES_ARCHIVO: 2 del episodio (2 vuelven a EVOLUCIONES, 0 ya estaban y solo se quitan del archivo)
+17:46:08 Información  EVOLUCIONES (viva): 0 del episodio antes del rescate
+17:46:11 Información  HUERFANAS (cama 4 sin PATIENT_ID en EVOLUCIONES_ARCHIVO): 0 en total, 0 dentro del episodio (2026-10-02 a 2026-10-03). CONFIRMAR NO las mueve.
+17:46:11 Información  ABORTA sin cambiar nada: no se pudo abrir la foto: Specified permissions are not sufficient to call SpreadsheetApp.openById. Required permissions: https://www.googleapis.com/auth/spreadsheets
+17:46:11 Aviso        Se ha completado la ejecución
+```
+**Veredicto: ABORTA (sin escribir nada).** Lo que ya funciona con el script nuevo: encuentra el egreso pese a la FECHA_EGRESO vacia (PATIENT_ID + cama), 1 hito, 2 evoluciones del archivo vuelven, 0 viva, 0 huerfanas. **Bloqueo nuevo**: el manifiesto (appsscript.json) tiene `spreadsheets.currentonly`, que no permite `SpreadsheetApp.openById` sobre la copia; hace falta el scope `https://www.googleapis.com/auth/spreadsheets`, lo que obliga a que Google pida reautorizar. No se toco el manifiesto ni se autorizo nada: decision de Manuel. Sin la foto, no se verifico via aerea/soporte ni relojes.
+
+---
+## Cambio de metodo (3-oct-2026, tras Corrida 4)
+openById no esta permitido (manifiesto solo spreadsheets.currentonly; Manuel decidio no ampliarlo). El script ahora lee la foto de la pestana FOTO_CAMAS de la planilla viva (copiada a mano desde CAMAS_ESTADO de la copia de las 11:36). CONFIRMAR no la borra: la borra Manuel en el paso 8. Ver PROCEDIMIENTO.md.

@@ -15,7 +15,7 @@
  *   b) hito TIPO='egreso' en TIMELINE              -> se borra (tras respaldarlo)
  *   c) evoluciones movidas a EVOLUCIONES_ARCHIVO   -> vuelven a EVOLUCIONES
  *   d) fila de la cama vaciada en CAMAS_ESTADO     -> se repone desde una FOTO
- *      previa al egreso (copia de la planilla; ver _RESC_FUENTE_ID)
+ *      previa al egreso, pestana FOTO_CAMAS de la planilla viva (ver abajo)
  *   La traza DAR_ALTA de AUDIT_LOG NO se toca: se agrega REVERTIR_EGRESO_ERROR.
  *
  * Aborta SIN escribir si: no hay exactamente 1 egreso de la cama 4 en la fecha
@@ -41,17 +41,15 @@ const _RESC_PID   = 'a0a93936-b993-457d-b417-85bbb146d2d6';
 const _RESC_ARCH  = 'ARCH_1791038576844_RA6C9';
 
 /**
- * ID de la planilla FUENTE de la fila de la cama (la foto previa al egreso).
- * Se escribe aqui en el editor justo antes de correr. Opciones, de mejor a peor:
- *  1. Copia desde Historial de versiones: Archivo > Historial de versiones >
- *     version inmediatamente ANTERIOR al egreso > menu de 3 puntos > Crear una
- *     copia. Es exacta.
- *  2. El respaldo automatico de hoy (03-04 AM) en la carpeta RCE_KINE_backups
- *     (correr listarBackups() para ver su ID). Puede estar atrasado respecto
- *     de lo guardado en el turno antes del egreso: el simulacro lo avisa.
- * El ID es la parte de la URL entre /d/ y /edit.
+ * FOTO de la cama previa al egreso: pestana FOTO_CAMAS DENTRO de la planilla viva.
+ * No se usa openById (el manifiesto solo tiene spreadsheets.currentonly) ni Drive.
+ * Antes de correr, a mano: abrir la copia de la planilla anterior al egreso, clic
+ * derecho en la pestana CAMAS_ESTADO > Copiar en > Hoja de calculo existente > la
+ * planilla viva; en la viva renombrar la pestana copiada a EXACTAMENTE FOTO_CAMAS.
+ * El simulacro avisa si la foto esta atrasada. CONFIRMAR NO borra FOTO_CAMAS:
+ * la borra Manuel a mano al final (paso 8 del procedimiento).
  */
-const _RESC_FUENTE_ID = '';
+const _RESC_HOJA_FOTO = 'FOTO_CAMAS';
 
 function rescatarEgresoCama4SIMULACRO() { return _rescEgreso(false); }
 function rescatarEgresoCama4CONFIRMAR() { return _rescEgreso(true); }
@@ -194,22 +192,12 @@ function _rescPlan(p) {
 /** Lee la fila de la cama en la planilla foto y la valida contra el episodio. */
 function _rescLeerFuente(pid, arch, p) {
   const aborta = function (m) { p('ABORTA sin cambiar nada: ' + m); return null; };
-  const id = String(_RESC_FUENTE_ID || '').trim();
-  if (!id) {
-    p('Falta la foto previa al egreso en _RESC_FUENTE_ID.');
-    try {
-      const lb = listarBackups();
-      p('Respaldos disponibles (listarBackups): ' + JSON.stringify(lb && lb.data ? lb.data : lb).slice(0, 1500));
-    } catch (e) { p('(no se pudieron listar los respaldos: ' + e.message + ')'); }
-    return aborta('sin foto de la cama no se reponen via aerea, soporte ni relojes de dias.');
+  const h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(_RESC_HOJA_FOTO);
+  if (!h) {
+    return aborta('no existe la pestana ' + _RESC_HOJA_FOTO + ' en la planilla viva. Crearla asi: abrir la copia ' +
+      'de las 11:36, clic derecho en su pestana CAMAS_ESTADO > Copiar en > Hoja de calculo existente > la planilla ' +
+      'viva; luego, en la viva, renombrar la pestana copiada a ' + _RESC_HOJA_FOTO + ' (exacto, mayusculas).');
   }
-  if (id === SpreadsheetApp.getActiveSpreadsheet().getId()) {
-    return aborta('_RESC_FUENTE_ID apunta a la planilla VIVA; debe ser la copia previa al egreso.');
-  }
-  let ss;
-  try { ss = SpreadsheetApp.openById(id); } catch (e) { return aborta('no se pudo abrir la foto: ' + e.message); }
-  const h = ss.getSheetByName('CAMAS_ESTADO');
-  if (!h) return aborta('la foto no tiene hoja CAMAS_ESTADO.');
   const total = TOTAL_COLS.CAMAS_ESTADO, fi = FILA_DATOS.CAMAS_ESTADO, col = COL.CAMAS_ESTADO;
   if (h.getLastColumn() < total) {
     return aborta('la foto tiene ' + h.getLastColumn() + ' columnas en CAMAS_ESTADO y el esquema ' + total + '.');
@@ -244,7 +232,7 @@ function _rescLeerFuente(pid, arch, p) {
       return aborta(c + ' de la foto no coincide con el del egreso. No es el mismo episodio.');
     }
   }
-  p('foto: "' + ss.getName() + '" - cama ' + _RESC_CAMA + ' con este episodio, ' +
+  p('foto: pestana ' + _RESC_HOJA_FOTO + ' - cama ' + _RESC_CAMA + ' con este episodio, ' +
     'via aerea ' + o.VIA_AEREA + ', soporte ' + o.SOPORTE + ', ultimo turno ' + (o.ULTIMO_TURNO_KEY || '(vacio)'));
 
   // Aviso de foto atrasada: el ultimo turno guardado es posterior a la foto.
@@ -270,7 +258,7 @@ function _rescLeerFuente(pid, arch, p) {
     if (n === 'ID_CAMA' || n === 'TIMELINE_JSON') return;
     campos[n] = raw[i];
   });
-  return { nombre: ss.getName(), id: id, raw: raw, campos: campos };
+  return { nombre: _RESC_HOJA_FOTO, id: _RESC_HOJA_FOTO, raw: raw, campos: campos };
 }
 
 /** Respaldo primero; luego reponer antes de borrar. Cada paso salta lo hecho. */
@@ -338,7 +326,7 @@ function _rescEjecutar(plan, p) {
     idEntidad: cama, patientId: pid,
     resumen: 'egreso por error revertido: ' + idArch + ' borrado, ' + plan.aInsertar.length +
       ' evoluciones repuestas, ' + nH + ' hito egreso quitado' +
-      (plan.fuente ? ', cama desde foto "' + plan.fuente.nombre + '"' : '') + '. Respaldo en RESPALDO_REVERSION.',
+      (plan.fuente ? ', cama desde la hoja ' + plan.fuente.nombre : '') + '. Respaldo en RESPALDO_REVERSION.',
   });
   SpreadsheetApp.flush();
 
@@ -359,7 +347,7 @@ function _rescEjecutar(plan, p) {
     ' | EVOLUCIONES vivas=' + vivasFin.length + ' (esperado ' + (plan.nVivasAntes + plan.aInsertar.length) + ')' +
     ' | ID_EVOLUCION duplicados=' + dup + ' | hitos de egreso=' + egresosHito);
   p(okFinal ? 'RESCATE COMPLETO. Recargar la app y revisar la tarjeta de la cama ' + cama + '.'
-            : 'ALGO NO CALZA: no tocar nada mas, avisar con este registro.');
+            : 'ALGO NO CALZA: no tocar nada mas, avisar con este registro.');  p('La pestana ' + _RESC_HOJA_FOTO + ' NO se borro (contiene identidad del paciente): borrarla a mano (paso 8).');
 }
 
 /** Copia cada fila afectada (en orden de esquema) a RESPALDO_REVERSION. */
@@ -390,7 +378,7 @@ function _rescRespaldarFilas(plan) {
   }
   encab('CAMAS_ESTADO');
   agrega('CAMAS_ESTADO', 'cama ANTES del rescate', esquemaObjetoAFila('CAMAS_ESTADO', plan.camaAhora));
-  if (plan.fuente) agrega('CAMAS_ESTADO', 'cama en la FOTO ' + plan.fuente.id, plan.fuente.raw);
+  if (plan.fuente) agrega('CAMAS_ESTADO', 'cama en la hoja ' + plan.fuente.id, plan.fuente.raw);
 
   const ancho = filas.reduce(function (m, f) { return Math.max(m, f.length); }, 0);
   const norm = filas.map(function (f) { while (f.length < ancho) f.push(''); return f; });

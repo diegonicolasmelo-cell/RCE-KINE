@@ -40,14 +40,17 @@ Si falta alguna: **parar** y avisar a Diego; no seguir.
      historial de versiones. En el panel derecho cada versión tiene fecha y hora. Elegir la
      **más reciente cuya hora sea ANTERIOR al `TIMESTAMP` anotado** (si hay duda, una más
      antigua es segura, pero puede traer la cama atrasada: el simulacro avisará). Con esa
-     versión abierta: ⋮ junto a ella > **Crear una copia**. En la copia, copiar su ID (el texto
-     entre `/d/` y `/edit` de la URL).
-   - *Plan B:* el respaldo automático de hoy (03-04 AM) de la carpeta `RCE_KINE_backups`
-     (puede no tener lo guardado esta mañana; el simulacro lo avisa).
+     versión abierta: ⋮ junto a ella > **Crear una copia** (la copia de las 11:36).
+   - *Pasar la foto a la planilla viva (sin permisos nuevos):* en la copia, clic derecho en la
+     pestaña **CAMAS_ESTADO** > **Copiar en** > **Hoja de cálculo existente** > elegir la planilla
+     viva > Insertar. Abrir la viva: aparece «Copia de CAMAS_ESTADO»; clic derecho > **Cambiar
+     nombre** > exactamente **`FOTO_CAMAS`** (mayúsculas, sin espacios). El script lee esa
+     pestaña con la planilla activa; no usa IDs ni Drive. Si no existe, aborta explicando esto.
+   - *Plan B:* repetir lo mismo con una copia del respaldo automático de hoy (03-04 AM) de la
+     carpeta `RCE_KINE_backups` (puede no tener lo guardado esta mañana; el simulacro lo avisa).
 
 3. Editor de Apps Script > **+ > Script** > nombre `rescate_cama4` > pegar
-   `rescate_egreso_cama4.gs` completo. En la línea `const _RESC_FUENTE_ID = '';`
-   pegar el ID de la copia entre las comillas. **Guardar** (Ctrl+S).
+   `rescate_egreso_cama4.gs` completo (no hay nada que editar dentro). **Guardar** (Ctrl+S).
 
 4. **Ejecutar el simulacro.** En la barra superior del editor hay un **selector de funciones**
    (menú desplegable a la izquierda del botón ▶ Ejecutar). **Cuidado: el selector puede quedar
@@ -92,7 +95,8 @@ Si falta alguna: **parar** y avisar a Diego; no seguir.
    AVISO, abrir la cama y volver a guardar el turno indicado. Aquí se ejecuta lo decidido
    en el paso 5 sobre las huérfanas.
 
-8. **Borrar el archivo `rescate_cama4` del editor** y borrar la copia de la foto de Drive.
+8. **Borrar el archivo `rescate_cama4` del editor** y borrar la pestaña **`FOTO_CAMAS`** de la planilla viva (CONFIRMAR no la borra: lleva la
+   identidad del paciente) y la copia de las 11:36 de Drive.
    La hoja `RESPALDO_REVERSION` queda en la planilla (contiene identidad del paciente:
    no exportarla ni compartirla; se puede borrar cuando Diego lo confirme).
 
@@ -128,4 +132,4 @@ Si falta alguna: **parar** y avisar a Diego; no seguir.
 `node sim_sintetica.js rescate_egreso_cama4.gs` (ejecutado desde `build/rescate-cama4/`)
 corre la función contra un repositorio en memoria con datos **sintéticos** y verifica con
 asserts (sale con código 1 si algo falla): SIMULACRO sin escrituras y con huérfanas listadas,
-caso feliz, re-corrida (aborta: ya hecho), sin foto (aborta) y cama ocupada por otro (aborta).
+caso feliz, re-corrida (aborta: ya hecho), falta la pestaña FOTO_CAMAS (aborta sin escribir) y cama ocupada por otro (aborta).
