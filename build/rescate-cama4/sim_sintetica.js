@@ -15,7 +15,7 @@ S.CAMAS_ESTADO=[{ID_CAMA:'3',OCUPADA:true,PATIENT_ID:'P-OTRO'},{ID_CAMA:'4',OCUP
 S.ARCHIVO_PACIENTES=[{ID_ARCHIVO:'ARCH-OLD',PATIENT_ID:'P-VIEJO',CAMA_ORIGEN:'4',FECHA_EGRESO:'2026-09-20'},{ID_ARCHIVO:'ARCH-1',PATIENT_ID:'P-X',CAMA_ORIGEN:4,COD_PACIENTE:'COD',FECHA_INGRESO:'2026-09-28',TS_INGRESO:'2026-09-28 10:00',FECHA_EGRESO:'2026-10-03',MOTIVO_EGRESO:'Alta'}];
 S.TIMELINE=[{ID_HITO:'H1',ID_CAMA:'4',PATIENT_ID:'P-X',FECHA:'2026-09-28',TIPO:'ingreso'},{ID_HITO:'H2',ID_CAMA:'4',PATIENT_ID:'P-X',FECHA:'2026-10-03',TIPO:'egreso'}];
 S.EVOLUCIONES=[{ID_EVOLUCION:'E-OTRO',ID_CAMA:'3',PATIENT_ID:'P-OTRO'}];
-S.EVOLUCIONES_ARCHIVO=[{ID_EVOLUCION:'E-V1',ID_CAMA:'4',PATIENT_ID:'P-VIEJO'},{ID_EVOLUCION:'E1',ID_CAMA:'4',PATIENT_ID:'P-X',TURNO_KEY:'2026-10-02_N'},{ID_EVOLUCION:'E2',ID_CAMA:'4',PATIENT_ID:'P-X',TURNO_KEY:'2026-10-03_D',VENT_VIA_AEREA_FINAL:'TOT',VENT_SOPORTE_FINAL:'VM'},{ID_EVOLUCION:'E-HUER',ID_CAMA:'4',PATIENT_ID:''}];
+S.EVOLUCIONES_ARCHIVO=[{ID_EVOLUCION:'E-V1',ID_CAMA:'4',PATIENT_ID:'P-VIEJO'},{ID_EVOLUCION:'E1',ID_CAMA:'4',PATIENT_ID:'P-X',TURNO_KEY:'2026-10-02_N'},{ID_EVOLUCION:'E2',ID_CAMA:'4',PATIENT_ID:'P-X',TURNO_KEY:'2026-10-03_D',VENT_VIA_AEREA_FINAL:'TOT',VENT_SOPORTE_FINAL:'VM'},{ID_EVOLUCION:'E-HUER',ID_CAMA:'4',PATIENT_ID:'',TURNO_KEY:'2026-10-01_N'},{ID_EVOLUCION:'E-HUER2',ID_CAMA:'4',PATIENT_ID:'',TURNO_KEY:'2026-08-01_D'}];
 S.AUDIT_LOG=[{ID:'A1',TIMESTAMP:'2026-10-03 11:00:00',ACCION:'DAR_ALTA',PATIENT_ID:'P-X'}];
 const row=(h,o)=>ESQUEMA[h].cols.map(c=>o[c[0]]===undefined?'':o[c[0]]);
 const fuenteRows=[['TITULO'],ESQUEMA.CAMAS_ESTADO.cols.map(c=>c[0]),row('CAMAS_ESTADO',{ID_CAMA:'4',OCUPADA:true,PATIENT_ID:'P-X',COD_PACIENTE:'COD',FECHA_INGRESO:'2026-09-28',TS_INGRESO:'2026-09-28 10:00',VIA_AEREA:'TOT',SOPORTE:'VM',ULTIMO_TURNO_KEY:'2026-10-03_D'})];
@@ -37,8 +37,43 @@ const env={ESQUEMA,TOTAL_COLS:T,COL:C,FILA_DATOS:F,Logger:{log:()=>{}},
 function mkSheet(arr){return {getLastRow:()=>arr.length,getMaxColumns:()=>500,insertColumnsAfter(){},getRange:(r,c,nr,nc)=>({setValues:v=>{v.forEach((x,i)=>arr[r-1+i]=x)},getValues:()=>arr.slice(r-1,r-1+nr).map(x=>x.slice(0,nc))})};}
 const code=src.replace("const _RESC_FUENTE_ID = '';","const _RESC_FUENTE_ID = '"+(withFuente?'COPIA':'')+"';")+'\n;return {sim:rescatarEgresoCama4SIMULACRO,conf:rescatarEgresoCama4CONFIRMAR,};';
 const r=new Function(...Object.keys(env),code)(...Object.values(env)); r.resp=respaldo; r.S=()=>S; return r;}
-let m=mk(true); console.log('--SIM--\n'+m.sim()); console.log('--CONF--\n'+m.conf());
-const S=m.S(); console.log('ARCH',S.ARCHIVO_PACIENTES.map(a=>a.ID_ARCHIVO),'EVO',S.EVOLUCIONES.map(e=>e.ID_EVOLUCION),'EVOARCH',S.EVOLUCIONES_ARCHIVO.map(e=>e.ID_EVOLUCION),'TL',S.TIMELINE.map(t=>t.ID_HITO),'CAMA4',JSON.stringify(S.CAMAS_ESTADO[1]),'respaldo filas',m.resp.length);
-console.log('--RE-CORRIDA--\n'+m.conf());
-console.log('--SIN FUENTE--\n'+mk(false).conf());
-console.log('--CAMA OCUPADA POR OTRO--\n'+mk(true,'P-NUEVO').conf());
+const assert=require('assert');
+function chk(c,msg){ if(!c){ console.error('FALLA: '+msg); process.exit(1);} console.log('ok - '+msg); }
+const snap=m=>JSON.stringify([m.S(),m.resp]);
+
+// Caso 0: SIMULACRO no escribe nada y lista las huerfanas dentro del episodio
+let m0=mk(true); const antes=snap(m0); const outSim=m0.sim(); console.log('--SIM--\n'+outSim);
+chk(snap(m0)===antes,'SIMULACRO no modifica ninguna hoja ni crea RESPALDO_REVERSION ni audita');
+chk(/Todo calza/.test(outSim),'SIMULACRO termina en Todo calza');
+chk(/2 en total, 1 dentro del episodio/.test(outSim),'SIMULACRO cuenta huerfanas (2 total, 1 en rango)');
+chk(/TURNO_KEY 2026-10-01_N/.test(outSim)&&!/2026-08-01_D/.test(outSim),'SIMULACRO lista solo el TURNO_KEY en rango');
+
+// Caso 1: feliz
+let m=mk(true); const outConf=m.conf(); console.log('--CONF--\n'+outConf);
+let S=m.S();
+chk(/RESCATE COMPLETO/.test(outConf),'CONFIRMAR termina en RESCATE COMPLETO');
+chk(S.ARCHIVO_PACIENTES.map(a=>a.ID_ARCHIVO).join()==='ARCH-OLD','solo se borra la fila ARCH-1 del egreso');
+chk(S.EVOLUCIONES.map(e=>e.ID_EVOLUCION).sort().join()==='E-OTRO,E1,E2','vuelven E1 y E2 a EVOLUCIONES');
+chk(S.EVOLUCIONES_ARCHIVO.map(e=>e.ID_EVOLUCION).sort().join()==='E-HUER,E-HUER2,E-V1','archivo conserva ocupante anterior y huerfanas (no se mueven)');
+chk(S.TIMELINE.map(t=>t.ID_HITO).join()==='H1','se borra solo el hito de egreso');
+chk(S.CAMAS_ESTADO[1].PATIENT_ID==='P-X'&&S.CAMAS_ESTADO[1].OCUPADA===true&&S.CAMAS_ESTADO[1].VIA_AEREA==='TOT'&&S.CAMAS_ESTADO[1].SOPORTE==='VM','cama 4 repuesta con episodio, via aerea y soporte');
+chk(S.CAMAS_ESTADO[0].PATIENT_ID==='P-OTRO','cama 3 intacta');
+chk(S.AUDIT_LOG.some(a=>a.ACCION==='REVERTIR_EGRESO_ERROR')&&S.AUDIT_LOG.some(a=>a.ACCION==='DAR_ALTA'),'AUDIT_LOG conserva DAR_ALTA y agrega REVERTIR_EGRESO_ERROR');
+chk(m.resp.length>0,'RESPALDO_REVERSION con filas');
+
+// Caso 2: re-corrida
+const snapAntes=JSON.stringify(m.S());
+const out2=m.conf(); console.log('--RE-CORRIDA--\n'+out2);
+chk(/ABORTA/.test(out2)&&/rescate esta hecho/.test(out2),'re-corrida aborta: ya hecho');
+chk(JSON.stringify(m.S())===snapAntes,'re-corrida no cambia nada');
+
+// Caso 3: sin foto
+const m3=mk(false); const a3=snap(m3); const out3=m3.conf(); console.log('--SIN FUENTE--\n'+out3);
+chk(/ABORTA/.test(out3)&&/Falta la foto/.test(out3),'sin foto aborta');
+chk(snap(m3)===a3,'sin foto no escribe nada');
+
+// Caso 4: cama ocupada por otro
+const m4=mk(true,'P-NUEVO'); const a4=snap(m4); const out4=m4.conf(); console.log('--CAMA OCUPADA POR OTRO--\n'+out4);
+chk(/ABORTA/.test(out4)&&/OTRO episodio/.test(out4),'cama ocupada por otro aborta');
+chk(snap(m4)===a4,'cama ocupada: no escribe nada');
+console.log('TODOS LOS ASSERTS OK');

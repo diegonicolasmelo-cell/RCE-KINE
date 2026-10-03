@@ -17,28 +17,82 @@ ambigüedad.
 
 ## Pasos
 
+**Paso 0. Confirmar que producción tiene el código que el script necesita.**
+El rescate llama a `backupDiario`, `_sincronizarTimelineCama` y `ESQUEMA`. Si la versión
+publicada es muy antigua, alguna no existe y el script falla a mitad.
+En el editor de Apps Script, abrir cada archivo de la lista de la izquierda
+(`servicios.gs`, `esquema.gs`, `infra.gs`...) y pulsar **Ctrl+F** (Cmd+F en Mac), pegar el nombre
+y ver que aparezca una **definición**, no solo un uso:
+`function backupDiario`, `function _sincronizarTimelineCama` y `const ESQUEMA`
+(si no la encuentras con esa forma, busca `ESQUEMA =`). Las tres deben aparecer.
+Si falta alguna: **parar** y avisar a Diego; no seguir.
+
 1. **Que nadie use la cama 4 hasta terminar.** Si alguien ya ingresó a otro paciente
    en la cama 4, la función aborta: avisar antes de seguir.
-2. **Sacar la foto previa al egreso** (la fila de la cama no se puede reconstruir sin
-   ella: vía aérea, soporte, relojes de días):
-   planilla RCE-KINE > Archivo > Historial de versiones > abrir la versión
-   inmediatamente **anterior** a la hora del egreso > ⋮ > **Crear una copia**.
-   Copiar su ID (entre `/d/` y `/edit`).
-   *Plan B:* el respaldo automático de hoy (03-04 AM) de la carpeta `RCE_KINE_backups`
-   (puede no tener lo guardado esta mañana; el simulacro lo avisa).
+
+2. **Averiguar la hora del egreso y sacar la foto previa.** La fila de la cama no se puede
+   reconstruir sin la foto (vía aérea, soporte, relojes de días).
+   - *Hora del egreso:* abrir la hoja **AUDIT_LOG** de la planilla, filtrar la columna
+     `ACCION` por `DAR_ALTA` y buscar la fila de hoy (03-oct-2026) de la cama 4 (columna
+     `ID_ENTIDAD` = 4, o el `PATIENT_ID` que el simulacro mostrará). Anotar su
+     **`TIMESTAMP`**: esa es la hora exacta del egreso por error.
+   - *Elegir la versión:* planilla RCE-KINE > Archivo > Historial de versiones > Ver el
+     historial de versiones. En el panel derecho cada versión tiene fecha y hora. Elegir la
+     **más reciente cuya hora sea ANTERIOR al `TIMESTAMP` anotado** (si hay duda, una más
+     antigua es segura, pero puede traer la cama atrasada: el simulacro avisará). Con esa
+     versión abierta: ⋮ junto a ella > **Crear una copia**. En la copia, copiar su ID (el texto
+     entre `/d/` y `/edit` de la URL).
+   - *Plan B:* el respaldo automático de hoy (03-04 AM) de la carpeta `RCE_KINE_backups`
+     (puede no tener lo guardado esta mañana; el simulacro lo avisa).
+
 3. Editor de Apps Script > **+ > Script** > nombre `rescate_cama4` > pegar
    `rescate_egreso_cama4.gs` completo. En la línea `const _RESC_FUENTE_ID = '';`
-   pegar el ID de la copia. Guardar.
-4. Ejecutar **`rescatarEgresoCama4SIMULACRO`**. Leer el registro: debe decir 1 egreso,
-   cama libre, 1 hito, cuántas evoluciones vuelven, la foto con vía aérea/soporte, y
-   terminar en «Todo calza». Si dice ABORTA, parar y mandar el registro (sin nombres).
-   Si dice AVISO de foto atrasada, se puede seguir, pero después hay que re-guardar ese turno.
-5. Ejecutar **`rescatarEgresoCama4CONFIRMAR`**. Debe terminar en
+   pegar el ID de la copia entre las comillas. **Guardar** (Ctrl+S).
+
+4. **Ejecutar el simulacro.** En la barra superior del editor hay un **selector de funciones**
+   (menú desplegable a la izquierda del botón ▶ Ejecutar). **Cuidado: el selector puede quedar
+   en la última función que corriste o en otra distinta (incluso en una que escribe).**
+   Antes de cada ▶, leer en voz alta el nombre que muestra el selector: para este paso debe
+   decir exactamente **`rescatarEgresoCama4SIMULACRO`**. Si dice otra cosa, abrir el selector y
+   elegirla. Recién entonces ▶ Ejecutar.
+   - *Dónde ver el registro:* abajo en el editor, panel **Registro de ejecución** (si no se
+     ve, menú **Ver > Registros de ejecución**, o el ícono de «Ejecuciones» en la barra
+     izquierda). Esperar a que diga «Ejecución finalizada».
+   - Debe decir: 1 egreso, cama libre, 1 hito, cuántas evoluciones vuelven, la foto con vía
+     aérea/soporte, el bloque HUERFANAS y terminar en «Todo calza». Si dice ABORTA, parar y
+     mandar el registro (sin nombres). Si dice AVISO de foto atrasada, se puede seguir, pero
+     después hay que re-guardar ese turno.
+
+5. **Revisar las evoluciones huérfanas de la cama 4 (decisión a mano, antes de CONFIRMAR).**
+   El egreso archivó evoluciones de la cama 4 que **no tienen `PATIENT_ID`**. CONFIRMAR **no**
+   las mueve (podrían ser de otro ocupante). El bloque HUERFANAS del simulacro lista las que
+   tienen `TURNO_KEY` dentro del episodio (fechas de ingreso a egreso del paciente).
+   - *Cómo identificarlas sin exponer RUT:* abrir la hoja **EVOLUCIONES_ARCHIVO**, filtrar
+     `ID_CAMA` = 4 y `PATIENT_ID` vacío, y ubicar solo las filas cuyo `TURNO_KEY` aparece en
+     el registro. Mirar **solo** las columnas `TURNO_KEY`, `ID_CAMA`, `PATIENT_ID` y la
+     firma/turno; no abrir ni copiar columnas de identidad (nombre, RUT) y no pegarlas en
+     ningún chat.
+   - *Decidir:* comparar su `TURNO_KEY` con los turnos del paciente (los de las evoluciones
+     que sí vuelven). Si un turno huérfano cae en un día/turno **sin** otra evolución del
+     paciente y la cama 4 era suya esos días, probablemente es suyo (puede ser una pronación o
+     una atención previa que se perdería). Si el mismo turno ya tiene evolución del paciente,
+     o hay un ocupante anterior en esas fechas, **no** es suyo.
+   - *Si se decide devolverlas:* se hace **después** de CONFIRMAR (paso 7): copiar la fila a
+     EVOLUCIONES, escribir en `PATIENT_ID` el del episodio (lo muestra el registro) y recién
+     entonces borrar la fila de EVOLUCIONES_ARCHIVO. Si hay dudas, dejarlas y avisar a Diego.
+   - Anotar la decisión (qué `TURNO_KEY`, devueltas o no) antes de seguir.
+
+6. **Ejecutar CONFIRMAR.** Mismo cuidado con el selector: debe decir exactamente
+   **`rescatarEgresoCama4CONFIRMAR`** (no el SIMULACRO ni ninguna otra) antes de ▶. Leer el
+   registro en el mismo panel. Debe terminar en
    `COMPROBACION: ... duplicados=0 | hitos de egreso=0` y «RESCATE COMPLETO».
    Si se corta a la mitad (tiempo, red), volver a correr CONFIRMAR: es idempotente.
-6. Recargar la app: la cama 4 vuelve con el paciente, sus días y su historial. Si hubo
-   AVISO, abrir la cama y volver a guardar el turno indicado.
-7. **Borrar el archivo `rescate_cama4` del editor** y borrar la copia de la foto de Drive.
+
+7. Recargar la app: la cama 4 vuelve con el paciente, sus días y su historial. Si hubo
+   AVISO, abrir la cama y volver a guardar el turno indicado. Aquí se ejecuta lo decidido
+   en el paso 5 sobre las huérfanas.
+
+8. **Borrar el archivo `rescate_cama4` del editor** y borrar la copia de la foto de Drive.
    La hoja `RESPALDO_REVERSION` queda en la planilla (contiene identidad del paciente:
    no exportarla ni compartirla; se puede borrar cuando Diego lo confirme).
 
@@ -71,6 +125,7 @@ ambigüedad.
 
 ## Evidencia
 
-`node build/rescate-cama4/sim_sintetica.js build/rescate-cama4/rescate_egreso_cama4.gs`
-corre la función contra un repositorio en memoria con datos **sintéticos**: caso feliz,
-re-corrida (aborta: ya hecho), sin foto (aborta) y cama ocupada por otro (aborta).
+`node sim_sintetica.js rescate_egreso_cama4.gs` (ejecutado desde `build/rescate-cama4/`)
+corre la función contra un repositorio en memoria con datos **sintéticos** y verifica con
+asserts (sale con código 1 si algo falla): SIMULACRO sin escrituras y con huérfanas listadas,
+caso feliz, re-corrida (aborta: ya hecho), sin foto (aborta) y cama ocupada por otro (aborta).

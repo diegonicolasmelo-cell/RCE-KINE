@@ -150,11 +150,22 @@ function _rescPlan(p) {
   p('EVOLUCIONES_ARCHIVO: ' + archivadas.length + ' del episodio (' + aInsertar.length +
     ' vuelven a EVOLUCIONES, ' + (archivadas.length - aInsertar.length) + ' ya estaban y solo se quitan del archivo)');
   p('EVOLUCIONES (viva): ' + vivas.length + ' del episodio antes del rescate');
+  // Huerfanas: evoluciones de la cama SIN PATIENT_ID que el barrido dejo en el
+  // archivo. NO se mueven (CONFIRMAR no las toca); se LISTAN (solo cuenta y
+  // TURNO_KEY, nada personal) las que caen dentro del episodio para que se
+  // decida a mano si se devuelven.
+  const desde = _statISO(arch.FECHA_INGRESO), hasta = _statISO(arch.FECHA_EGRESO);
   const huerfanas = repoLeerTodos('EVOLUCIONES_ARCHIVO', 'ID_CAMA', cama).filter(function (e) {
     return !String(e.PATIENT_ID || '').trim();
-  }).length;
-  if (huerfanas) p('info: ' + huerfanas + ' evolucion(es) SIN PATIENT_ID de la cama ' + cama +
-    ' quedan en el archivo a proposito (el barrido por cama las saco para que nadie las herede).');
+  });
+  const enRango = huerfanas.filter(function (e) {
+    const d = String(e.TURNO_KEY || '').slice(0, 10);
+    return d && d >= desde && d <= hasta;
+  });
+  p('HUERFANAS (cama ' + cama + ' sin PATIENT_ID en EVOLUCIONES_ARCHIVO): ' + huerfanas.length +
+    ' en total, ' + enRango.length + ' dentro del episodio (' + desde + ' a ' + hasta + '). CONFIRMAR NO las mueve.');
+  enRango.forEach(function (e) { p('  - huerfana con TURNO_KEY ' + e.TURNO_KEY); });
+  if (enRango.length) p('  Decidir a mano si corresponden a este paciente (ver PROCEDIMIENTO, paso 5).');
 
   // 5 - la foto de la cama previa al egreso
   let fuente = null;
