@@ -34,6 +34,11 @@
 // corre despues de medianoche, "hoy" ya no es el dia del egreso.
 const _RESC_CAMA  = '4';
 const _RESC_FECHA = '2026-10-03';
+// Identidad del episodio (UUID interno, no es dato de identidad). La fila del
+// egreso por error quedo con FECHA_EGRESO vacia (borrada a mano al intentar
+// deshacer), asi que se identifica por PATIENT_ID + ID_ARCHIVO, no solo por fecha.
+const _RESC_PID   = 'a0a93936-b993-457d-b417-85bbb146d2d6';
+const _RESC_ARCH  = 'ARCH_1791038576844_RA6C9';
 
 /**
  * ID de la planilla FUENTE de la fila de la cama (la foto previa al egreso).
@@ -82,7 +87,9 @@ function _rescPlan(p) {
 
   // 1 - el egreso: exactamente UNA fila de ARCHIVO_PACIENTES
   const cands = repoLeerTodos('ARCHIVO_PACIENTES').filter(function (a) {
-    return String(a.CAMA_ORIGEN).trim() === cama && _statISO(a.FECHA_EGRESO) === fecha;
+    const fe = _statISO(a.FECHA_EGRESO);
+    return String(a.CAMA_ORIGEN).trim() === cama && String(a.PATIENT_ID).trim() === _RESC_PID &&
+           String(a.ID_ARCHIVO).trim() === _RESC_ARCH && (fe === fecha || fe === '');
   });
   if (cands.length === 0) {
     // Puede ser una re-corrida que ya termino: lo dice el estado de la cama.
@@ -154,7 +161,7 @@ function _rescPlan(p) {
   // archivo. NO se mueven (CONFIRMAR no las toca); se LISTAN (solo cuenta y
   // TURNO_KEY, nada personal) las que caen dentro del episodio para que se
   // decida a mano si se devuelven.
-  const desde = _statISO(arch.FECHA_INGRESO), hasta = _statISO(arch.FECHA_EGRESO);
+  const desde = _statISO(arch.FECHA_INGRESO), hasta = _statISO(arch.FECHA_EGRESO) || fecha;
   const huerfanas = repoLeerTodos('EVOLUCIONES_ARCHIVO', 'ID_CAMA', cama).filter(function (e) {
     return !String(e.PATIENT_ID || '').trim();
   });
