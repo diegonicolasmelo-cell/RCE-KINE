@@ -296,12 +296,12 @@ function darAltaPaciente(datos, ctx) {
       _archivarEvolucionesDeCama(idCama, evosArchivadas);
 
       // Instantánea para «Deshacer egreso» (solo el mismo día). Queda DENTRO
-      // de la planilla; nunca se loguea ni viaja al front.
-      filaArchivo.DESEGRESO_JSON = JSON.stringify({
-        v: 1, ts: ahoraTS(), cama: camaAntes,
-        evos: evosArchivadas.map(function (e) { return { id: String(e.ID_EVOLUCION || ''), pid: String(e.PATIENT_ID || '') }; }),
-        idHito: (rHito && rHito.idHito) || '',
-      });
+      // de la planilla; nunca se loguea ni viaja al front. Sin NOMBRE ni RUT:
+      // ya viven en la propia fila de archivo y el desegreso los toma de ahí
+      // (minimización, Ley 19.628). EL ALTA NUNCA FALLA POR LA FOTO: si no se
+      // puede serializar o pasa del tope de celda, el alta sigue «sin foto»
+      // (no deshacible) y queda dicho en AUDIT_LOG.
+      filaArchivo.DESEGRESO_JSON = _fotoDesegreso(camaAntes, evosArchivadas, rHito, idArchivo, idCama, pid, ctx);
       repoInsertar('ARCHIVO_PACIENTES', filaArchivo);
 
       _limpiarCamaInterno(idCama);
@@ -312,6 +312,41 @@ function darAltaPaciente(datos, ctx) {
 }
 
 // ── DESHACER EGRESO (mismo día) ────────────────────────────
+// Tope de la instantánea: una celda de Sheets admite 50.000 caracteres; con
+// margen, para que el insert del ALTA jamás choque contra ese límite.
+const DESEGRESO_TOPE = 45000;
+
+/**
+ * Serializa la instantánea del alta. Devuelve '' («sin foto») si falla o si
+ * excede DESEGRESO_TOPE, y lo deja en AUDIT_LOG nombrando la cama, nunca al
+ * paciente. Nada de aquí puede lanzar: el alta no depende de la foto.
+ */
+function _fotoDesegreso(camaAntes, evosArchivadas, rHito, idArchivo, idCama, pid, ctx) {
+  let json = '', motivo = '';
+  try {
+    const cama = {};
+    Object.keys(camaAntes || {}).forEach(function (k) {
+      if (k !== 'NOMBRE' && k !== 'RUT') cama[k] = camaAntes[k];
+    });
+    json = JSON.stringify({
+      v: 1, ts: ahoraTS(), cama: cama,
+      evos: (evosArchivadas || []).map(function (e) { return { id: String(e.ID_EVOLUCION || ''), pid: String(e.PATIENT_ID || '') }; }),
+      idHito: (rHito && rHito.idHito) || '',
+    });
+    if (json.length > DESEGRESO_TOPE) { motivo = 'instantánea de ' + json.length + ' caracteres (tope ' + DESEGRESO_TOPE + ')'; json = ''; }
+  } catch (e) { json = ''; motivo = 'no se pudo serializar: ' + (e && e.message); }
+  if (!json) {
+    try {
+      auditar({
+        email: (ctx && ctx.email) || '', firma: (ctx && ctx.firma) || '', accion: 'ALTA_SIN_FOTO',
+        entidad: 'ARCHIVO_PACIENTES', idEntidad: idArchivo, patientId: pid || '',
+        resumen: ('Alta de la cama ' + idCama + ' guardada SIN instantánea: este egreso NO se podrá deshacer · ' + motivo).slice(0, 500),
+      });
+    } catch (e2) { /* la auditoría tampoco puede tumbar el alta */ }
+  }
+  return json;
+}
+
 /**
  * Revierte un egreso hecho HOY (fecha calendario, la misma con que se fecha el
  * egreso y lo cuentan REM/indicadores). Pedido del equipo, oct-2026: un alta
@@ -359,17 +394,21 @@ function desegresarPaciente(datos, ctx) {
       let inst = null;
       try { inst = arch.DESEGRESO_JSON ? JSON.parse(arch.DESEGRESO_JSON) : null; } catch (e) { inst = null; }
       if (!inst || !inst.cama) {
-        return err('Este egreso es anterior a la función «deshacer egreso» (no guardó el estado de la cama): pide el rescate manual a coordinación.', ERR.VALIDACION);
+        return err('Este egreso no guardó el estado de la cama (es anterior a la función «deshacer egreso» o la instantánea excedía el tope): pide el rescate manual a coordinación.', ERR.VALIDACION);
       }
 
       const camaAhora = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', idCama);
       if (!camaAhora) return err('La cama ' + idCama + ' ya no existe en el censo.', ERR.NO_ENCONTRADO);
       const pidAhora = String(camaAhora.PATIENT_ID || '');
+      // REINTENTO REPARADOR: la cama ya tiene al MISMO episodio pero la fila de
+      // archivo sigue viva → una llamada anterior se cortó a medias (la cama
+      // se restaura primero y la fila de archivo se borra al final). No se
+      // responde «ya revertido» dejando el egreso contado dos veces: se
+      // terminan los pasos pendientes, todos idempotentes, sin tocar la cama.
+      let reparando = false;
       if (esVerdadero(camaAhora.OCUPADA) || pidAhora) {
-        if (pid && pidAhora === pid) {
-          return ok({ idCama, accion: 'desegreso', patientId: pid, yaRevertido: true, evolucionesRestauradas: 0 });
-        }
-        return err('La cama ' + idCama + ' ya fue ocupada por otro paciente: no se puede deshacer el egreso.', ERR.VALIDACION);
+        if (pid && pidAhora === pid) reparando = true;
+        else return err('La cama ' + idCama + ' ya fue ocupada por otro paciente: no se puede deshacer el egreso.', ERR.VALIDACION);
       }
       // ¿Ya volvió por otro camino a OTRA cama (reingreso con el mismo RUT o
       // el mismo episodio trasladado)? Restaurar duplicaría a la persona.
@@ -397,13 +436,21 @@ function desegresarPaciente(datos, ctx) {
 
       // 2 · La cama vuelve a como estaba: solo los campos que el egreso cambió
       // (los intactos no se reescriben, así una fecha cruda no muta a texto).
-      const antes = inst.cama, cambios = {};
-      Object.keys(antes).forEach(function (k) {
-        if (k === 'ID_CAMA' || !COL.CAMAS_ESTADO[k]) return;
-        const v = antes[k] == null ? '' : antes[k];
-        if (String(camaAhora[k] == null ? '' : camaAhora[k]) !== String(v)) cambios[k] = v;
-      });
-      if (Object.keys(cambios).length) repoActualizar('CAMAS_ESTADO', 'ID_CAMA', idCama, cambios);
+      // NOMBRE y RUT no viajan en la instantánea: salen de la fila de archivo,
+      // que todavía existe (se borra en el último paso). En un reintento
+      // reparador la cama YA está restaurada y quizás editada: no se toca.
+      if (!reparando) {
+        const antes = Object.assign({}, inst.cama);
+        if (!('NOMBRE' in inst.cama)) antes.NOMBRE = arch.NOMBRE == null ? '' : arch.NOMBRE;
+        if (!('RUT' in inst.cama)) antes.RUT = arch.RUT == null ? '' : arch.RUT;
+        const cambios = {};
+        Object.keys(antes).forEach(function (k) {
+          if (k === 'ID_CAMA' || !COL.CAMAS_ESTADO[k]) return;
+          const v = antes[k] == null ? '' : antes[k];
+          if (String(camaAhora[k] == null ? '' : camaAhora[k]) !== String(v)) cambios[k] = v;
+        });
+        if (Object.keys(cambios).length) repoActualizar('CAMAS_ESTADO', 'ID_CAMA', idCama, cambios);
+      }
 
       // 3 · Evoluciones: vuelven EXACTAMENTE las que el alta archivó (ID +
       // PATIENT_ID; las dos columnas se DECLARAN — un campo no pedido llega
@@ -418,12 +465,21 @@ function desegresarPaciente(datos, ctx) {
           if (quiero[k]) filaPorClave[k] = x.fila;
         });
       }
-      const filas = Object.keys(filaPorClave).map(function (k) { return filaPorClave[k]; }).sort(function (a, b) { return a - b; });
-      const evos = filas.map(function (f) { return repoLeerFila('EVOLUCIONES_ARCHIVO', f); });
-      if (evos.length) {
-        repoInsertarVarios('EVOLUCIONES', evos);
-        repoEliminarFilas('EVOLUCIONES_ARCHIVO', filas);
+      // Idempotente: una clave que YA está en la hoja viva (reintento tras un
+      // corte entre el insert y el borrado) no se vuelve a insertar — solo se
+      // retira su copia del archivo. Así nunca hay evolución duplicada.
+      const yaVivas = {};
+      if (Object.keys(filaPorClave).length) {
+        repoLeerColumnasConFila('EVOLUCIONES', ['ID_EVOLUCION', 'PATIENT_ID']).forEach(function (x) {
+          yaVivas[String(x.obj.ID_EVOLUCION || '') + '|' + String(x.obj.PATIENT_ID || '')] = true;
+        });
       }
+      const filas = Object.keys(filaPorClave).map(function (k) { return filaPorClave[k]; }).sort(function (a, b) { return a - b; });
+      const aInsertar = Object.keys(filaPorClave).filter(function (k) { return !yaVivas[k]; })
+        .map(function (k) { return filaPorClave[k]; }).sort(function (a, b) { return a - b; });
+      const evos = aInsertar.map(function (f) { return repoLeerFila('EVOLUCIONES_ARCHIVO', f); });
+      if (evos.length) repoInsertarVarios('EVOLUCIONES', evos);
+      if (filas.length) repoEliminarFilas('EVOLUCIONES_ARCHIVO', filas);
 
       // 4 · El hito de egreso, por su ID exacto.
       if (inst.idHito) repoEliminarPorCols('TIMELINE', ['ID_HITO'], function (o) { return String(o.ID_HITO) === String(inst.idHito); });
@@ -438,10 +494,11 @@ function desegresarPaciente(datos, ctx) {
         email: ctx.email || '', firma: ctx.firma || '', accion: 'DESEGRESO',
         entidad: 'CAMAS_ESTADO', idEntidad: idCama, patientId: pid,
         resumen: ('Egreso deshecho · cama ' + idCama + ' · archivo ' + idArchivo + ' · ' + evos.length +
-                  ' evolución(es) restaurada(s) · motivo: ' + motivo).slice(0, 500),
+                  ' evolución(es) restaurada(s)' + (reparando ? ' · REINTENTO que completó un desegreso cortado a medias' : '') +
+                  ' · motivo: ' + motivo).slice(0, 500),
       });
       SpreadsheetApp.flush();
-      return ok({ idCama, accion: 'desegreso', patientId: pid, entidad: 'CAMAS_ESTADO', evolucionesRestauradas: evos.length });
+      return ok({ idCama, accion: 'desegreso', patientId: pid, entidad: 'CAMAS_ESTADO', evolucionesRestauradas: evos.length, reparado: reparando });
     } catch (e) { return err('desegresarPaciente: ' + e.message, ERR.INTERNO, e); }
   });
 }

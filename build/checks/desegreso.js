@@ -13,6 +13,13 @@
 //   d · doble clic → la 2ª llamada no escribe nada ni duplica evoluciones.
 //   e · egreso sin instantánea (anterior a la función) → rechazo.
 //   f · ningún mensaje de error ni resumen de AUDIT_LOG lleva nombre ni RUT.
+//   h · instantánea sobre el tope (la planilla falsa rechaza celdas de más de
+//       50.000 caracteres, como Sheets) → el ALTA sale bien, queda «sin foto»,
+//       no deshacible, y AUDIT_LOG lo dice nombrando la cama.
+//   i · la instantánea no lleva NOMBRE ni RUT y aun así el desegreso los
+//       devuelve a la cama (desde la fila de archivo).
+//   j · corte a medias en cada paso de borrado → el reintento termina el
+//       trabajo: sin fila de archivo, sin hito, cada evolución UNA vez.
 // Datos 100% sintéticos.
 //
 // Uso: node build/checks/desegreso.js
@@ -32,6 +39,13 @@ const si = (l, c, det) => { console.log((c ? '✅' : '❌') + ' ' + l + (det ? '
 /* ── Planilla falsa: filas reales bajo N filas de encabezado ─────────────── */
 let HOJAS = {};
 let ESQ = null; // se completa tras cargar esquema.gs
+// Inyector de fallos: la próxima eliminación de filas en FALLA.hoja lanza.
+let FALLA = null;
+const borrar = (nombre, fn) => {
+  if (FALLA && FALLA.hoja === nombre) { FALLA = null; throw new Error('corte simulado en ' + nombre); }
+  fn();
+};
+const TOPE_CELDA = 50000; // límite real de Google Sheets por celda
 function hoja(nombre) {
   if (!HOJAS[nombre]) {
     if (!ESQ || !ESQ[nombre]) return null;
@@ -42,8 +56,8 @@ function hoja(nombre) {
     getLastRow: () => H.enc + H.filas.length,
     getMaxRows: () => H.enc + H.filas.length + 1000,
     insertRowsAfter: () => {},
-    deleteRow: r => { H.filas.splice(r - H.enc - 1, 1); },
-    deleteRows: (r, n) => { H.filas.splice(r - H.enc - 1, n); },
+    deleteRow: r => borrar(nombre, () => { H.filas.splice(r - H.enc - 1, 1); }),
+    deleteRows: (r, n) => borrar(nombre, () => { H.filas.splice(r - H.enc - 1, n); }),
     getRange: (fila, col, nF, nC) => ({
       getValues: () => {
         const out = [];
@@ -56,6 +70,9 @@ function hoja(nombre) {
         return out;
       },
       setValues: vals => {
+        vals.forEach(row => row.forEach(v => {
+          if (typeof v === 'string' && v.length > TOPE_CELDA) throw new Error('Tu entrada contiene más de ' + TOPE_CELDA + ' caracteres en una sola celda.');
+        }));
         vals.forEach((row, i) => {
           const k = fila - H.enc - 1 + i;
           while (H.filas.length <= k) H.filas.push([]);
@@ -232,6 +249,71 @@ reg(S.desegresarPaciente({ idArchivo: idF, motivo: 'revision de privacidad', idC
 const textos = MENSAJES.concat(S.repoLeerTodos('AUDIT_LOG').map(a => String(a.RESUMEN)));
 const fuga = textos.filter(t => [NOMBRE, NOMBRE2, RUT, RUT2, '11111111', '22222222', 'Zzprueba', 'Yyprueba'].some(x => t.includes(x)));
 si('ningún texto lleva nombre/RUT sintético (' + textos.length + ' revisados)', fuga.length === 0, fuga.join(' | ').slice(0, 200));
+
+/* ══ h · Instantánea sobre el tope ═════════════════════════════════════ */
+console.log('\nh · instantánea que no cabe en una celda: el alta sale igual, sin foto');
+reset();
+const pidH = internar('3', NOMBRE, RUT);
+S.repoActualizar('CAMAS_ESTADO', 'ID_CAMA', '3', { TEXTO_EVO_DIA: 'x'.repeat(49000) });
+const auditH = n('AUDIT_LOG');
+const rH = S.darAltaPaciente({ idCama: '3', motivoEgreso: 'Traslado a sala', destinoEgreso: 'Medicina', firmaKine: 'KSINT' }, CTX);
+si('el ALTA responde ok aunque la foto no quepa', rH.ok, rH.ok ? '' : rH.error);
+const archH = rH.ok ? S.repoBuscarPorId('ARCHIVO_PACIENTES', 'ID_ARCHIVO', rH.data.idArchivo) : null;
+si('la fila de archivo existe', !!archH);
+eq('…con DESEGRESO_JSON vacío («sin foto»)', archH && archH.DESEGRESO_JSON, '');
+eq('la cama quedó libre (alta completa)', S.repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', '3').OCUPADA, false);
+eq('la lista NO lo ofrece como deshacible', (S.obtenerArchivados({}).data[0] || {}).deshacible, false);
+const sinFoto = S.repoLeerTodos('AUDIT_LOG').slice(auditH).filter(t => t.ACCION === 'ALTA_SIN_FOTO');
+si('AUDIT_LOG trae ALTA_SIN_FOTO que nombra la cama y dice que no se podrá deshacer',
+  sinFoto.length === 1 && /cama 3/.test(sinFoto[0].RESUMEN) && /NO se podrá deshacer/.test(sinFoto[0].RESUMEN), JSON.stringify(sinFoto.map(t => t.RESUMEN)));
+const rH2 = rH.ok ? reg(S.desegresarPaciente({ idArchivo: rH.data.idArchivo, motivo: 'intento sin foto', idCama: '3', patientId: pidH }, CTX)) : { ok: true };
+si('deshacerlo → rechazo con rescate manual', !rH2.ok && /rescate manual/.test(rH2.error || ''), rH2.error);
+// Una foto que SÍ cabe sigue guardándose (el tope no apaga la función).
+reset();
+internar('3', NOMBRE, RUT);
+S.repoActualizar('CAMAS_ESTADO', 'ID_CAMA', '3', { TEXTO_EVO_DIA: 'x'.repeat(30000) });
+const idH3 = alta('3');
+si('foto grande pero bajo el tope → se guarda', String((S.repoBuscarPorId('ARCHIVO_PACIENTES', 'ID_ARCHIVO', idH3) || {}).DESEGRESO_JSON || '').length > 30000);
+
+/* ══ i · Instantánea sin NOMBRE ni RUT ══════════════════════════════════ */
+console.log('\ni · la foto no duplica la identidad y el desegreso la devuelve igual');
+reset();
+const pidI = internar('5', NOMBRE, RUT);
+const camaI = filaCama('5');
+const idI = alta('5');
+const fotoI = String((S.repoBuscarPorId('ARCHIVO_PACIENTES', 'ID_ARCHIVO', idI) || {}).DESEGRESO_JSON || '');
+let instI = {}; try { instI = JSON.parse(fotoI); } catch (e) {}
+si('la foto tiene cama pero sin claves NOMBRE/RUT', !!instI.cama && !('NOMBRE' in instI.cama) && !('RUT' in instI.cama), Object.keys(instI.cama || {}).filter(k => /NOMBRE|RUT/.test(k)).join(','));
+si('el texto de la foto no contiene nombre ni RUT', !fotoI.includes(NOMBRE) && !fotoI.includes(RUT) && !fotoI.includes('11111111'));
+const rI = reg(S.desegresarPaciente({ idArchivo: idI, motivo: 'alta a la cama equivocada', idCama: '5', patientId: pidI }, CTX));
+si('desegreso ok', rI.ok, rI.ok ? '' : rI.error);
+const cI = S.repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', '5');
+eq('NOMBRE vuelve a la cama', cI.NOMBRE, NOMBRE);
+eq('RUT vuelve a la cama', cI.RUT, RUT);
+eq('fila de la cama idéntica a antes del alta', filaCama('5'), camaI);
+
+/* ══ j · Corte a medias + reintento ════════════════════════════════════ */
+console.log('\nj · un desegreso cortado a medias se repara al reintentar, sin doble conteo');
+['EVOLUCIONES_ARCHIVO', 'TIMELINE', 'ARCHIVO_PACIENTES'].forEach(hojaCorte => {
+  reset();
+  const pidJ = internar('8', NOMBRE, RUT);
+  const camaJ = filaCama('8');
+  const evosJ = JSON.stringify(HOJAS.EVOLUCIONES.filas);
+  const idJ = alta('8');
+  FALLA = { hoja: hojaCorte };
+  const r1 = S.desegresarPaciente({ idArchivo: idJ, motivo: 'alta a la cama equivocada', idCama: '8', patientId: pidJ }, CTX);
+  si('[' + hojaCorte + '] la 1ª llamada se corta (fallo simulado)', !r1.ok && FALLA === null, JSON.stringify(r1).slice(0, 120));
+  FALLA = null;
+  const r2 = reg(S.desegresarPaciente({ idArchivo: idJ, motivo: 'alta a la cama equivocada', idCama: '8', patientId: pidJ }, CTX));
+  si('[' + hojaCorte + '] el reintento responde ok y NO como «ya revertido»', r2.ok && !r2.data.yaRevertido, JSON.stringify(r2).slice(0, 160));
+  eq('[' + hojaCorte + '] sin fila en ARCHIVO_PACIENTES', n('ARCHIVO_PACIENTES'), 0);
+  eq('[' + hojaCorte + '] sin hito de egreso', S.repoLeerTodos('TIMELINE').filter(h => h.TIPO === 'egreso').length, 0);
+  eq('[' + hojaCorte + '] cada evolución UNA vez en la hoja viva', JSON.stringify(HOJAS.EVOLUCIONES.filas), evosJ);
+  eq('[' + hojaCorte + '] nada quedó en EVOLUCIONES_ARCHIVO', n('EVOLUCIONES_ARCHIVO'), 0);
+  eq('[' + hojaCorte + '] cama idéntica a antes del alta', filaCama('8'), camaJ);
+  const r3 = reg(S.desegresarPaciente({ idArchivo: idJ, motivo: 'alta a la cama equivocada', idCama: '8', patientId: pidJ }, CTX));
+  si('[' + hojaCorte + '] un 3er clic ya es «ya revertido»', r3.ok && r3.data.yaRevertido === true);
+});
 
 /* ══ g · Front: el botón sigue a `deshacible === true` y nada más ═════════ */
 // Se ejecutan arcRender y arcDeshacer REALES de v2/index.html en un vm con
