@@ -334,6 +334,19 @@ está allá.
 
 ### Dónde está el código
 
+- 🆕 **7.06 · Deshacer egreso del mismo día (3-oct-2026, PR #8, `develop` = `e15b5fb`;
+  NO publicado, NO en `main`).** Se egresó una cama por error y no había vuelta atrás.
+  `darAltaPaciente` guarda `DESEGRESO_JSON` en `ARCHIVO_PACIENTES` (tope 45.000
+  caracteres, sin NOMBRE ni RUT; si no cabe, `ALTA_SIN_FOTO`); `desegresarPaciente`
+  + botón «Deshacer egreso» solo para egresos de hoy, y rechaza cama reocupada, `pid`
+  activo en otra cama, sin foto o no-de-hoy; un corte a medias se repara en el
+  reintento sin duplicar. Guardia `build/checks/desegreso.js`. Al publicar:
+  `crearORepararEstructura()` y luego `cuadrarEncabezados()`. Abierto sin verificar:
+  `_limpiarCamaInterno` no vacía `APACHE2`, `AET_*`, `UPOT_*`, `ULT_PIM*`,
+  `DISP_CONFIRMADO` ni `CORRECCIONES_JSON`. Rescate único de la cama 4 en la rama
+  `fix/rescate-egreso-cama4` (sin mergear). `panel_no_pisa_datos.js` sigue roja por su
+  ruta fija. Detalle y pendientes: `HANDOFF.md` (3-oct).
+
 - 🚧 **Rama paralela `separacion-episodio-turno` — v7.00 PROGRAMADA (11-sep),
   esperando que Diego la instale en SU planilla nueva.** Paquete de 12
   archivos + paso a paso en `INSTALAR_PLANILLA_NUEVA.md`; detalle en
