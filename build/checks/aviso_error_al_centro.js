@@ -174,7 +174,13 @@ const VW = 1280, VH = 900;
 
   /* ── 9 · El sello de versión de esta entrega ────────────────────────────── */
   const sello = await p.evaluate(() => (document.querySelector('meta[name="rce-version"]') || {}).content || '');
-  si('el meta rce-version lleva el sello de esta entrega', /^7\.04-/.test(sello), sello || '(sin meta)');
+  // Propiedad, no el número del día: el meta tiene que decir lo MISMO que la
+  // VERSION del empaquetador (antes fijaba /^7\.04-/ y se ponía roja en cada
+  // entrega siguiente aunque no hubiera nada malo).
+  const _vEmp = (require('fs').readFileSync(path.join(__dirname, '..', 'empaquetar_cohete.js'), 'utf8')
+    .match(/const VERSION = '([^']+)'/) || [])[1] || '';
+  si('el meta rce-version lleva el sello de esta entrega (= VERSION del empaquetador: ' + _vEmp + ')',
+    !!_vEmp && sello === _vEmp, sello || '(sin meta)');
 
   si('sin errores JS en toda la corrida', errs.filter(e => !/favicon/.test(e)).length === 0, errs.join(' | '));
 

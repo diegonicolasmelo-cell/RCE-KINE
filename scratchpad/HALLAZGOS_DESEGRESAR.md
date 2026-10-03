@@ -45,3 +45,11 @@ Indicadores/REM/stats/GSA leen ARCHIVO_PACIENTES en vivo (svc_indicadores:49, sv
 - Respaldo: auditar('DESEGRESO_RESPALDO') con la fila sin NOMBRE/RUT/DESEGRESO_JSON/TIMELINE_JSON, cortado a 45.000 chars; svc_backup (copia de planilla entera) descartado por desproporcionado.
 - El motivo (texto libre del usuario) va al RESUMEN de AUDIT_LOG 'DESEGRESO' (lo pidió el diseño); el front debe advertir "sin nombre ni RUT".
 - Extra: también se rechaza si el mismo PATIENT_ID está activo en otra cama (además del RUT).
+
+## Front y cierre (3-oct-2026, 2ª sesión)
+- index.html: arcRender agrega columna con botón «↩️ Deshacer egreso» solo si `deshacible===true` (stopPropagation); `arcDeshacer(i,btn)` nueva: se apaga al 1er clic, uiConfirm con la cama (sin nombre/RUT) + textarea de motivo (≥5) + aviso «No escriba nombre ni RUT», manda {idArchivo:a.id,idCama,patientId,motivo} a DESEGRESAR; ok → toast + recargar() + arcCargar(); error → re-enciende, toast sin afirmar «no se cambió nada» (si se cortó la red el servidor pudo alcanzar) y refresca la lista.
+- desegreso.js escenario g (front, vm con arcRender/arcDeshacer reales). Mutaciones: `a.deshacible?` → g ROJO; sin `btn.disabled=true` → g ROJO (doble clic = 2 envíos). Revertidas.
+- Sello 7.05-deshacer-egreso-mismo-dia en empaquetar_cohete.js y en el meta rce-version; espejo V3 regenerado.
+- aviso_error_al_centro.js fijaba /^7\.04-/ → ahora compara el meta contra VERSION del empaquetador (propiedad).
+- Batería: 140/141, exit 1; única roja panel_no_pisa_datos.js (preexistente, ruta fija). ayuda.js verde.
+- que_pegar contra origin/develop: api, esquema, index, mantenimiento, servicios + crearORepararEstructura() (cambió esquema) y cuadrarEncabezados().

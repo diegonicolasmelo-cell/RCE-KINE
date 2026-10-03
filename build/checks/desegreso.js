@@ -233,5 +233,79 @@ const textos = MENSAJES.concat(S.repoLeerTodos('AUDIT_LOG').map(a => String(a.RE
 const fuga = textos.filter(t => [NOMBRE, NOMBRE2, RUT, RUT2, '11111111', '22222222', 'Zzprueba', 'Yyprueba'].some(x => t.includes(x)));
 si('ningún texto lleva nombre/RUT sintético (' + textos.length + ' revisados)', fuga.length === 0, fuga.join(' | ').slice(0, 200));
 
-console.log(fails.length ? `\n❌ ${fails.length} FALLOS: ${fails.join(' · ')}` : '\n✅ desegreso OK');
-process.exit(fails.length ? 1 : 0);
+/* ══ g · Front: el botón sigue a `deshacible === true` y nada más ═════════ */
+// Se ejecutan arcRender y arcDeshacer REALES de v2/index.html en un vm con
+// dobles mínimos ($, uiConfirm, gs, toast). Propiedad: hay botón en una fila
+// si y solo si deshacible es exactamente true (no 'true', ni 1, ni ausente),
+// el clic no abre el detalle (stopPropagation), se apaga al primer clic y
+// manda {idArchivo, idCama, patientId, motivo}; con error se vuelve a encender.
+console.log('\ng · front: botón «Deshacer egreso» en la lista de archivados');
+{
+  const vm = require('vm');
+  const html = fs.readFileSync(path.join(v2dir, 'index.html'), 'utf8');
+  const fnSrc = n => {
+    const m = html.match(new RegExp('(?:async )?function ' + n + '\\('));
+    if (!m) return '';
+    const fin = html.indexOf('\n}\n', m.index);
+    return fin < 0 ? '' : html.slice(m.index, fin + 2);
+  };
+  const srcR = fnSrc('arcRender'), srcD = fnSrc('arcDeshacer');
+  si('arcRender y arcDeshacer existen en index.html', !!srcR && !!srcD);
+  const DOM = {};
+  const el = id => (DOM[id] = DOM[id] || { innerHTML: '', value: '', focus() {} });
+  const LLAM = { gs: [], toast: [], recargar: 0, arcCargar: 0, confirm: [] };
+  let respConfirm = true, motivoTxt = '', gsModo = 'pendiente', gsPend = null;
+  const ctxF = {
+    $: el, v: () => '', ARC_VIEW: [], setTimeout: f => f(),
+    _arcF: s => s ? String(s).slice(0, 10).split('-').reverse().join('-') : '—',
+    toast: m => LLAM.toast.push(m), recargar: () => LLAM.recargar++, arcCargar: () => LLAM.arcCargar++,
+    uiConfirm: o => { LLAM.confirm.push(o); el('desegMotivo').value = motivoTxt; return Promise.resolve(respConfirm); },
+    gs: (acc, d, okf, failf) => { LLAM.gs.push({ acc, d }); gsPend = { okf, failf }; },
+  };
+  vm.createContext(ctxF);
+  vm.runInContext(srcR + '\n' + srcD + '\n;this.arcRender=arcRender;this.arcDeshacer=arcDeshacer;', ctxF);
+  const fila = (k, desh) => ({ id: 'ARCH_' + k, cama: String(k), patientId: 'PID_' + k, nombre: NOMBRE, cod: 'C' + k, fEgreso: '2026-10-03', deshacible: desh });
+  const casos = [true, false, 'true', 1, undefined, null, true];
+  ctxF.ARC_VIEW = casos.map((d, k) => fila(k + 1, d));
+  ctxF.arcRender();
+  const filasHtml = el('arcBody').innerHTML.split('<tr onclick=').slice(1);
+  const conBoton = filasHtml.map(h => /arcDeshacer\(/.test(h));
+  eq('filas con botón = filas con deshacible===true', JSON.stringify(conBoton), JSON.stringify(casos.map(d => d === true)));
+  si('todo botón corta la propagación al detalle', filasHtml.filter(h => /arcDeshacer\(/.test(h)).every(h => /event\.stopPropagation\(\);arcDeshacer\(/.test(h)));
+
+  const tick = () => new Promise(r => setImmediate(r));
+  (async () => {
+    // Flujo feliz + doble clic.
+    const btn = { disabled: false, textContent: '' };
+    motivoTxt = 'egreso en cama equivocada'; respConfirm = true;
+    const p1 = ctxF.arcDeshacer(0, btn); const p2 = ctxF.arcDeshacer(0, btn);
+    await p1; await p2; await tick();
+    eq('doble clic → un solo envío', LLAM.gs.length, 1);
+    si('el botón queda apagado mientras viaja', btn.disabled === true);
+    const g0 = LLAM.gs[0] || { d: {} };
+    eq('ruta', g0.acc, 'DESEGRESAR');
+    eq('payload', JSON.stringify(g0.d), JSON.stringify({ idArchivo: 'ARCH_1', idCama: '1', patientId: 'PID_1', motivo: 'egreso en cama equivocada' }));
+    const cf = LLAM.confirm[0] || {};
+    const txtConf = String(cf.mensaje || '') + String(cf.detalle || '') + String(cf.titulo || '');
+    si('la confirmación nombra la cama y no al paciente', /cama 1\b/.test(txtConf) && !txtConf.includes(NOMBRE) && !txtConf.includes(RUT));
+    si('la confirmación advierte «no escriba nombre ni RUT»', /no escriba nombre ni RUT/i.test(txtConf));
+    gsPend.okf({ evolucionesRestauradas: 2 });
+    si('al responder: toast + recargar() + arcCargar()', LLAM.toast.length === 1 && LLAM.recargar === 1 && LLAM.arcCargar === 1);
+    // Error → se vuelve a encender.
+    const btn2 = { disabled: false, textContent: '' };
+    await ctxF.arcDeshacer(6, btn2); gsPend.failf('La cama 7 está ocupada');
+    si('con error el botón se rehabilita y avisa', btn2.disabled === false && /No se pudo/.test(LLAM.toast[LLAM.toast.length - 1] || ''));
+    // Cancelar, motivo corto o fila no deshacible → nada viaja.
+    const n0 = LLAM.gs.length;
+    const btn3 = { disabled: false }; respConfirm = false; await ctxF.arcDeshacer(0, btn3);
+    si('cancelar → no envía y re-enciende', LLAM.gs.length === n0 && btn3.disabled === false);
+    const btn4 = { disabled: false }; respConfirm = true; motivoTxt = '  ab '; await ctxF.arcDeshacer(0, btn4);
+    si('motivo vacío/corto → no envía', LLAM.gs.length === n0 && btn4.disabled === false);
+    motivoTxt = 'motivo suficiente'; await ctxF.arcDeshacer(2, { disabled: false });
+    si('fila con deshacible \'true\' (texto) → no envía', LLAM.gs.length === n0);
+
+    console.log(fails.length ? `\n❌ ${fails.length} FALLOS: ${fails.join(' · ')}` : '\n✅ desegreso OK');
+    process.exit(fails.length ? 1 : 0);
+  })().catch(e => { console.log('❌ excepción en g: ' + e.message); process.exit(1); });
+}
+/* (el cierre con exit code vive dentro del bloque asíncrono de g) */
