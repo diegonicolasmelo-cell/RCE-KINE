@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.04-aviso-de-error-al-centro">
+<meta name="rce-version" content="7.06-deshacer-egreso-foto-segura">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -15062,6 +15062,7 @@ function arcRender(){
       <td style="${td}">${a.motivo||'—'}${a.destino?` → ${a.destino}`:''}</td>
       <td style="${td}">${evals} ${dauci}</td>
       <td style="${td}text-align:center;color:#64748b;">${a.firma||''}</td>
+      <td style="${td}text-align:center;">${a.deshacible===true?`<button type="button" class="arc-deseg" onclick="event.stopPropagation();arcDeshacer(${i},this)" title="Solo el mismo día del egreso y si la cama sigue libre" style="background:#fff7ed;color:#c2410c;border:1px solid #fdba74;border-radius:6px;padding:4px 10px;font-size:.72rem;font-weight:800;cursor:pointer;white-space:nowrap;">↩️ Deshacer egreso</button>`:''}</td>
     </tr>`;
   }).join('');
   $('arcBody').innerHTML=`<table style="border-collapse:collapse;width:100%;min-width:980px;">
@@ -15069,8 +15070,52 @@ function arcRender(){
       <th style="${th}">Egreso</th><th style="${th}">Cama</th><th style="${th}">Código</th>
       <th style="${th}">Nombre</th><th style="${th}">Edad</th><th style="${th}">Diagnóstico</th>
       <th style="${th}" title="Días de estadía / días de VM">Días UCI/VM</th><th style="${th}">Motivo → Destino</th>
-      <th style="${th}">Evals egreso</th><th style="${th}">Kine</th>
+      <th style="${th}">Evals egreso</th><th style="${th}">Kine</th><th style="${th}"></th>
     </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+/* «Deshacer egreso» del MISMO día (oct-2026). El servidor decide (fecha de
+   hoy, instantánea, cama libre); el front solo ofrece el botón cuando
+   obtenerArchivados marca deshacible===true. La confirmación nombra la CAMA,
+   nunca al paciente, y el motivo queda en AUDIT_LOG: se advierte que no lleve
+   nombre ni RUT (Ley 19.628). El botón se apaga al primer clic: un doble clic
+   no manda dos reversas (el servidor igual es idempotente). */
+async function arcDeshacer(i, btn){
+  const a=ARC_VIEW[i];
+  if(!a||a.deshacible!==true||!btn||btn.disabled) return;
+  btn.disabled=true;
+  const _rot='↩️ Deshacer egreso';
+  const _cama=String(a.cama||'—').replace(/[<>&"]/g,'');
+  const p=uiConfirm({
+    icono:'↩️', titulo:'¿Deshacer este egreso?', tono:'rojo', confirmar:'Deshacer egreso',
+    mensaje:`El paciente vuelve a la <b>cama ${_cama}</b> con su estado, sus evoluciones y sus hitos tal como estaban antes del egreso de hoy, y el egreso sale de los indicadores.`+
+      `<div style="margin-top:10px;text-align:left;">`+
+      `<label for="desegMotivo" style="display:block;font-size:.74rem;font-weight:800;color:#475569;margin-bottom:4px;">Motivo (obligatorio)</label>`+
+      `<textarea id="desegMotivo" rows="2" maxlength="300" placeholder="Ej.: egreso registrado en la cama equivocada" style="width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:8px;padding:7px 9px;font:inherit;font-size:.82rem;resize:vertical;"></textarea>`+
+      `<div style="font-size:.72rem;color:#b45309;font-weight:700;margin-top:4px;">⚠️ No escriba nombre ni RUT: el motivo queda en la auditoría.</div></div>`,
+    detalle:'Solo se puede deshacer un egreso del mismo día y si la cama sigue libre.'
+  });
+  setTimeout(()=>{ const t=$('desegMotivo'); if(t) t.focus(); },90);
+  if((await p)!==true){ btn.disabled=false; return; }
+  const motivo=String(($('desegMotivo')||{}).value||'').trim();
+  if(motivo.length<5){
+    toast('❌ Falta el motivo para deshacer el egreso (mínimo 5 caracteres). No se cambió nada.',5000);
+    btn.disabled=false; return;
+  }
+  btn.textContent='⏳ Deshaciendo…';
+  gs('DESEGRESAR',{idArchivo:a.id, idCama:a.cama, patientId:a.patientId, motivo:motivo}, r=>{
+    const n=(r&&r.evolucionesRestauradas)||0;
+    toast(r&&r.yaRevertido
+      ? `✅ Ese egreso ya estaba deshecho: el paciente sigue en la cama ${_cama}.`
+      : `✅ Egreso deshecho: el paciente volvió a la cama ${_cama}`+(n?` con ${n} evolución${n===1?'':'es'}`:'')+'.', 5200);
+    recargar(); arcCargar();
+  }, msg=>{
+    btn.disabled=false; btn.textContent=_rot;
+    // Sin «no se cambió nada»: si se cortó la red, el servidor pudo alcanzar a
+    // deshacerlo. Se refresca la lista para mostrar lo que de verdad quedó.
+    toast('❌ No se pudo confirmar el deshacer egreso: '+(msg||'error desconocido')+'. Revisa la lista antes de reintentar.',6500);
+    arcCargar();
+  });
 }
 
 function arcDetalle(i){

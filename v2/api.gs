@@ -95,6 +95,8 @@ function api(accion, datos, token) {
         return _auditar(ctx, accion, () => ingresarPaciente(datos, ctx), datos);
       case 'DAR_ALTA':
         return _auditar(ctx, accion, () => darAltaPaciente(datos, ctx), datos);
+      case 'DESEGRESAR':   // deshacer un egreso del MISMO día (oct-2026)
+        return _auditar(ctx, accion, () => desegresarPaciente(datos, ctx), datos);
       case 'INTERCAMBIAR_CAMAS':
         return _auditar(ctx, accion, () => intercambiarCamas(datos.idCamaA || datos.idA, datos.idCamaB || datos.idB, ctx), datos);
       case 'MOVER_A_CAMA_VACIA':
@@ -338,7 +340,15 @@ function testFlujoCamas() {
   console.log('ALTA:', JSON.stringify(alta));
   const libre = api('GET_CAMA', { idCama: '1' }, T);
   console.log('CAMA tras alta:', libre.ok ? ('OCUPADA=' + libre.data.OCUPADA) : libre.error);
-  return { ing, alta };
+  // Deshacer el egreso del mismo día y volver a darlo (oct-2026): la cama
+  // debe quedar ocupada tras el desegreso y libre al final, como antes.
+  const des = alta.ok ? api('DESEGRESAR', { idArchivo: alta.data.idArchivo, motivo: 'Prueba de humo del editor' }, T) : alta;
+  console.log('DESEGRESO:', JSON.stringify(des));
+  const vuelta = api('GET_CAMA', { idCama: '1' }, T);
+  console.log('CAMA tras desegreso:', vuelta.ok ? ('OCUPADA=' + vuelta.data.OCUPADA) : vuelta.error);
+  const alta2 = api('DAR_ALTA', { idCama: '1', motivoEgreso: 'Traslado a sala', destinoEgreso: 'Medicina', firmaKine: 'DMV' }, T);
+  console.log('ALTA (de nuevo):', JSON.stringify(alta2));
+  return { ing, alta, des, alta2 };
 }
 
 // Smoke test de evoluciones + replicación (AUTH_DEV_MODE=TRUE).

@@ -417,6 +417,11 @@ const ESQUEMA = {
     // CAMAS_ESTADO. Aquí importa aún más: los días del archivo están
     // CONGELADOS, así que una corrección de fecha los recalcula.  — AL FINAL
     ['CORRECCIONES_JSON','json'],
+    // Instantánea para DESHACER un egreso del mismo día (oct-2026): fila
+    // completa de CAMAS_ESTADO antes del alta + ids de las evoluciones
+    // archivadas + ID_HITO del egreso. La escribe darAltaPaciente y la lee
+    // desegresarPaciente; NUNCA viaja al front ni al log.  — AL FINAL
+    ['DESEGRESO_JSON','json'],
   ]},
   // ── Ventiladores de la unidad: inventario vivo + trazabilidad de movimientos ──
   VENTILADORES: { headerRows: 1, cols: [
