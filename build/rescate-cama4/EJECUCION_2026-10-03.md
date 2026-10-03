@@ -176,3 +176,11 @@ Planilla viva (solo lectura): existe la pestaña RESPALDO_REVERSION; última fil
 App web (/exec, pestaña nueva, solo lectura, sin abrir formularios): cabecera «Camas 15/20 · VM 11», fecha 03/10/2026, turno Día. Cama 4 aparece OCUPADA (punto rojo), paciente 19 a · M, diagnóstico «Estatus epiléptico no convulsivo», chips «Día 1» y «TOT», insumo «Mek 16», turno ACR, botones Evolución / Hist. / + / Egr. (nombre visible en pantalla, no transcrito aquí).
 
 Veredicto: RESCATE COMPLETO, criterios cumplidos (duplicados=0, hitos de egreso=0, cama 4 ocupada con su episodio, vía aérea TOT). Pendiente de Manuel: borrar FOTO_CAMAS y el archivo rescate_cama4; verificar clínicamente el chip «Día 1» (observación sin verificar: podría ser el conteo de VM del episodio, no se contrastó).
+
+## Paso 5 — limpieza (3-oct-2026, autorizado por Manuel: solo estas tres eliminaciones)
+
+1. Planilla viva: pestaña `FOTO_CAMAS` (gid 1739331512) eliminada. Antes del borrado se verificó que era la pestaña activa (clase docs-sheet-active-tab). Después: la lista queda con CAMAS_ESTADO y RESPALDO_REVERSION presentes, FOTO_CAMAS ausente.
+2. Editor Apps Script: archivo `rescate_cama4.gs` eliminado (el diálogo nombraba exactamente ese archivo). Quedan 13 archivos: appsscript.json, index.html, api.gs, dominio.gs, esquema.gs, infra.gs, mantenimiento.gs, repo.gs, servicios.gs, spike.gs, spike_gis.html, webapp.gs, diagnostico.gs. No se ejecutó nada ni se tocaron implementaciones.
+3. Drive: «Copia de RCE KINE VERSION 3.0 - 3 de octubre, 11:36» (ID 1BJZjdvY32dn…) movida a la papelera (aviso «archivo enviado a la papelera»). Papelera NO vaciada. La planilla viva (14YkAbeK…) y RCE_KINE_backup_2026-10-03_18-05 siguen en los resultados.
+
+Anomalías: (a) la pestaña del editor (1421707803) salió del grupo de pestañas; se reusó 1421707797 y luego una pestaña nueva para Drive. (b) El editor quedó marcando «cambios sin guardar» al navegar (diálogo «Leave site?»); no se forzó, se abrió Drive en otra pestaña; la lista de 13 archivos se leyó del DOM, no se confirmó que el borrado haya persistido tras recargar.
