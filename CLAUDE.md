@@ -645,6 +645,8 @@ no por nombre:
 
 ### Esperando decisión de Diego
 
+- 📱 **Control de cabecera (2-nov-2026, Manuel)**: registrar desde el teléfono las casillas de las hojas del día para retirar el papel y prellenar la evolución. **NO programado**: borrador en `PRD_CONTROL_DE_CABECERA.md`, con 13 pendientes; la autorización de Calidad bloquea el retiro del papel.
+
 - ✅ ⏱️ **FECHA DE INGRESO ESCRITA (fecha + hora, sugerida = AHORA) Y DÍAS DE VM
   POR BLOQUES DE 24 h — PROGRAMADO en la v6.26 (11-sep-2026), rama
   `ingreso-manual-y-vm-por-horas` salida de `develop` (incluye la v6.25 de la

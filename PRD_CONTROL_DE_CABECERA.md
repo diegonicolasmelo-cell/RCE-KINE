@@ -1,0 +1,161 @@
+# PRD — Control de cabecera: la hoja del día, en el teléfono
+
+**Estado:** Borrador, esperando decisiones de Diego y Manuel (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
+
+**Maqueta (datos ficticios):** `https://claude.ai/artifact/CYGQVyAULnDiq4HjHLVKc7`. Es privada: hay que compartirla para que Diego la abra.
+
+**Alcance:** registrar desde el teléfono, junto a la cama, las casillas de las hojas del día (`RK_PG1` y `RK_PG2`, la hoja de registro de dos carillas); ver e imprimir esa hoja con lo registrado; y prellenar con ella la evolución que después se pega en ALMA.
+
+**NO toca:** las 396 columnas de `EVOLUCIONES`, el cálculo del REM y de los indicadores, el formulario largo `#kf` (salvo el prellenado de §4), la hoja PVE, la APK, la RHB y el login real (`PRD_PWA_Y_LOGIN_REAL.md`). No hay integración con ALMA ni TrakCare.
+
+---
+
+## 1 · Resumen
+
+**Hoy:** los controles de signos vitales, sedación, DVA y VM se anotan a mano en la hoja impresa, y después se vuelven a escribir en la app y en ALMA.
+
+**Después:** cada kinesiólogo anota esas mismas casillas en el teléfono, junto a la cama. La hoja se arma sola, la evolución sale prellenada y el papel queda solo como respaldo.
+
+## 2 · La historia
+
+> ⚠️ Escrita a partir del pedido de Manuel (2-nov-2026). Él debe confirmar que refleja el turno real: los detalles de la escena no se midieron.
+
+**ANTES.** Manuel está de turno en la UCI. Junto a la cama controla a su paciente y anota los valores en la hoja impresa: frecuencia cardíaca, presión, Glasgow, SAS, DVA y los parámetros del ventilador. Al evolucionar, abre la app y vuelve a escribir lo que ya tiene en el papel. Después pega el texto en ALMA. El mismo dato se registró dos veces, y lo anotado durante el turno solo existe en una hoja que nadie más puede consultar desde otro lugar.
+
+**DESPUÉS.** Manuel saca el teléfono junto a la cama y toca la cama. Aparecen las mismas casillas de su hoja, con la toma anterior en gris. Cambia lo distinto y guarda. Esa toma ocupa la siguiente columna de la hoja, igual que en papel. Al evolucionar, el texto ya trae lo que anotó: solo escribe su juicio clínico y lo que la hoja no sabe, lo revisa, lo guarda y lo pega en ALMA.
+
+## 3 · Objetivos y no-objetivos
+
+- **O1 · Las mismas casillas.** Cada rótulo de `RK_PG1` y `RK_PG2` existe en la hoja digital con su mismo nombre. Se comprueba contra la plantilla, no a ojo.
+- **O2 · Una toma rápida.** Registrar una toma no pasa por el formulario de la evolución ni por su guardado de 13 a 17 viajes (medido el 8-ago-2026). Su tiempo real se mide en la planilla antes de prometer una cifra.
+- **O3 · Usable con una mano.** A 390 px, sin desborde horizontal y con objetivos de toque de al menos 44 px.
+- **O4 · Hoja completa.** La hoja digital y su impresión muestran lo registrado en las mismas posiciones del papel.
+- **O5 · Evolución prellenada.** Lo anotado llega a la evolución sin volver a escribirlo, salvo los casos de R9.
+- **O6 · Cifras intactas.** El REM y los indicadores dan lo mismo antes y después de instalar esto.
+- **O7 · Retiro con respaldo.** El papel se retira solo con autorización escrita, piloto cumplido y plan de caída.
+
+- **NO1 ·** No rediseña el formulario largo ni la barra móvil. El control es una entrada corta al lado de ellos.
+- **NO2 ·** No cambia ni agrega columnas a `EVOLUCIONES`.
+- **NO3 ·** No trae categorías del RCE a la hoja. Las casillas son las del papel.
+- **NO4 ·** No se integra con ALMA ni TrakCare: el paso es copiar y pegar.
+- **NO5 ·** No automatiza eventos de vía aérea, que siguen siendo manuales por decisión de Diego.
+- **NO6 ·** No agrega login ni app instalable. FIRMA sigue siendo declarada mientras no exista identidad real.
+- **NO7 ·** No se cachean datos clínicos entre peticiones.
+
+## 4 · Cómo funciona hoy → cómo va a funcionar
+
+```
+HOY                                      DESPUÉS
+Imprimir hoja del día                    Tocar la cama en el teléfono
+Anotar a mano junto a la cama            Registrar la toma (hasta 9 en la hoja)
+Volver a escribir en #kf                 Abrir #kf ya prellenado
+Guardar evolución (13-17 viajes)         Completar y guardar evolución (igual que hoy)
+Copiar texto → pegar en ALMA             Copiar texto → pegar en ALMA
+La hoja queda en papel                   La hoja queda en la base; impresa solo si se pide
+```
+
+**Cuatro pantallas de registro, todas con rótulos del papel:**
+
+| Pantalla | Casillas | Cuántas veces |
+|---|---|---|
+| Toma | Monitorización: HORA, Frec. Cardiaca, P. Arterial, P. A. Media, PIC/PPC, Glasgow, S5Q, SAS/Escalón, DVA. Terapia ventilatoria: Modo, Vol. Tidial, F Max/T ins, Frecuencia, PEEP/EPAP, P Sop/IPAP, P. Máxima, P. Media, P. Plateau, P. Distensión, Compliance, Auto PEEP, Relación I:E, I. Tobin, Vol. Minuto, FiO2, SpO2, FIRMA | Hasta 9 por hoja |
+| Turno | Sop. ventilatorio/O2, Horario atención (4), Auscultación (2 líneas), Sec. Bronquiales (2 líneas) | Día y Noche |
+| Lab. | HORA, GSA: Ph, PaCO2, PaO2, HCO3, EB, Sat O2, PaFi, Lactato, PCR, PCT; Procedimientos y observaciones | 6 columnas; la primera sigue viniendo del gas importado |
+| Carilla 2 | Contraindicación Absoluta y Relativa con Observación; MRC-ss; FSS-ICU; Protocolo de weaning; evaluaciones adicionales de fuerza muscular y de pacientes neurológicos y neuroquirúrgicos | Según corresponda |
+
+**Piezas que se reutilizan:** `rkHojaHTML` y sus comodines para imprimir; `_fechaPapel` y `_turnoLogico` para fechar; `conLock`, `repoInsertar` y `_repoAsegurarFilas` para guardar; el borrador local sin identidad (`_BORR_SIN_IDENTIDAD`) ante una falla; `copiar()` para el portapapeles; `esMovil()` y el corte de 740 px; el interruptor en `CONFIG`, como `PLANTILLAS_ACTIVAS`.
+
+**Etapas:**
+
+1. **Piloto:** pantallas de registro, hoja digital e impresión llena, encendidas por `CONFIG` en 2 o 3 camas. El papel sigue en paralelo.
+2. **Evolución:** prellenado de `#kf` y copia de la tabla de tomas, en los dos motores.
+3. **Retiro:** se deja de imprimir en blanco, cumplido O7.
+
+## 5 · Los datos
+
+**Disparador:** el kinesiólogo guarda una toma o una pantalla de la hoja. Nada se escribe solo.
+
+**Hoja nueva `CONTROLES`:** una fila por cada columna de la grilla.
+
+- Identifica: identificador propio de la toma, `PATIENT_ID`, `ID_CAMA`, fecha de la hoja, turno y momento de guardado.
+- Registra: una columna por cada casilla de Monitorización y Terapia ventilatoria, como texto tal como se escribió. Admite coma decimal y «118/64».
+- Corrige: marca de anulada y referencia a la fila que la reemplaza, igual que `EVALUACIONES` (`ANULADA`).
+- No lleva nombre ni RUT.
+
+**Hoja nueva `HOJA_DIA`:** las demás casillas (Turno, Lab., Carilla 2), una fila por casilla o por bloque según convenga al programar, con la misma identificación y las mismas reglas. El formato interno lo define el agente, cuidando que siga siendo legible en la planilla.
+
+**Candados:**
+
+- `CONFIG.CONTROL_CABECERA_ACTIVO` nace en `FALSE`: sin él, producción no cambia.
+- Un identificador generado en el cliente evita que un reintento duplique la toma.
+- Las escrituras corren en `conLock`.
+- El tope de 9 columnas se aplica según la decisión P01.
+
+**Inventario de consumidores.** Medido con `grep` sobre `develop` (`e15b5fb`). Antes de programar, hay que confirmarlo con el RAG.
+
+| Pieza | Dónde | Qué pasa |
+|---|---|---|
+| Esquema | `esquema.gs` (`testEsquema`, :992) | Se agregan las hojas y sube el conteo. Exige `crearORepararEstructura()` |
+| Despachador | `api.gs:12` | Acciones nuevas de lectura y escritura. Las escrituras pasan por `_auditar` |
+| Reseteo | `mantenimiento.gs:161`, guardia `reset.js` | Las hojas nuevas son dato clínico y se van con el reseteo |
+| Traslado de cama | `_reetiquetarEpisodioACama`, `svc_camas.gs:514`; guardia `mover_camas.js` | Debe re-estampar `ID_CAMA` en las hojas nuevas |
+| Alta | `darAltaPaciente`, `svc_camas.gs:180`; `_archivarEvolucionesDeCama`, :709 | Las hojas nuevas no se archivan, como `EVALUACIONES`: quedan por `PATIENT_ID`. Hay que probarlo |
+| Deshacer egreso | `desegresarPaciente`, `svc_camas.gs:364`; guardia `desegreso.js` | Tras deshacer, la hoja del episodio sigue visible. 7.06 aún no está publicada |
+| Impresión | `rkHojaHTML`, `index.html:17566`; `RK_PG1` y `RK_PG2`, :17459 y :17468; `_rkConteo`, :17863; guardias `hoja_registro_dia.js`, `hojas_dia.js` | Llena las celdas, sin cambiar filas de 14 px ni una carilla por página. Se mide el alto |
+| Prellenado | `fillFormReplica`, `index.html:6511`; `_HER_CAMPOS`, :7157; tabla `_CASCADAS` | Etapa 2. No debe disparar cascadas clínicas ni marcar el formulario como modificado |
+| Texto | `genTexto`, `index.html:10136`; `generarTextoEvolucion`, `dominio_texto.gs:42` | Los motores no cambian salvo P03: leen los mismos campos del formulario |
+| Hoja UCI | `HJ_F`, `index.html:9203`; guardia `hoja_uci.js` | Sin cambios en esta tanda: sigue con un valor por turno |
+| Móvil | `abrirPanel`, `index.html:5486`; `esMovil`, :11974; guardias `movil.js`, `movil_panel.js` | Entrada nueva desde la tarjeta. El acordeón y `.mnav` no se tocan |
+| Entrega al editor | `build/que_pegar.js`, `paquete.js`, cohete; nuevo `svc_*.gs` se fusiona en `servicios.gs` | Revisar nombres con `grep`: el espacio global es único |
+
+## 6 · Reglas y promesas — el acuerdo
+
+- **R1 · Manda el papel.** Una casilla del papel es una casilla en el teléfono, con el mismo rótulo. P. Arterial y Glasgow son una sola casilla.
+- **R2 · Se guarda tal cual.** Modo, DVA y demás son texto libre. Solo SI / NO se marca, porque así viene impreso.
+- **R3 · Lo impreso sigue saliendo solo.** Identificación, vía aérea artificial, VT por talla, gas importado, último cultivo y fechas de filtros no se piden.
+- **R4 · Referencia, no copia.** El valor de la toma anterior aparece en gris y se confirma al guardar. Un control no hecho queda vacío.
+- **R5 · Hora.** HORA nace con la hora actual y se puede cambiar.
+- **R6 · Ayudas opcionales.** P. A. Media, P. Distensión, Compliance, Relación I:E, I. Tobin y Vol. Minuto se sugieren desde lo anotado. Lo escrito a mano manda y una sugerencia no lo pisa. Los subtotales de MRC-ss y FSS-ICU se suman solos. Las fórmulas son las que la app ya usa, no unas nuevas.
+- **R7 · Firma.** FIRMA se precarga con la firma elegida en ese navegador y se trata como declarada, igual que hoy.
+- **R8 · Corrección.** Corregir no borra: la fila queda anulada y se agrega otra.
+- **R9 · Solo se prellena lo que pasa sin adivinar.** Un número de casilla directa va a su campo: Vol. Tidial, Frecuencia, PEEP, P. Máxima, FiO2, SpO2. «9T» no se parte en O, V y M, y «NA 0,1» no se convierte en dosis baja, media o alta. Esos campos los sigue pidiendo el formulario, porque el REM y el texto los necesitan.
+- **R10 · La regla madre sigue.** Una toma nueva no pisa un texto editado ni una evolución guardada. La app pregunta antes.
+- **R11 · Juicio clínico.** «HDN estable», interacción paciente-ventilador, plan y eventos de vía aérea los escribe el kinesiólogo.
+- **R12 · El episodio manda, con su límite.** La hoja se guarda por `PATIENT_ID`. Si una cama se limpia a mano y se re-ingresa, `ingresarPaciente` estrena `pid` y las tomas anteriores dejan de verse en esa pantalla. Ese caso debe mostrar un aviso con cuántas tomas quedaron en el episodio anterior de la cama, sin mezclarlas. Lo reproducirá una guardia: es la misma familia del error de la pronación (6-ago-2026).
+- **R13 · Falla de red.** Si la toma no se guarda, la app lo dice en el cuadro central, conserva lo escrito con el borrador local sin identidad y permite reintentar. Nunca muestra «guardado» sin confirmación del servidor.
+- **R14 · Datos clínicos en el teléfono.** Lo escrito se guarda en el teléfono solo si falla el guardado, sin nombre, RUT ni diagnóstico, y se borra al confirmarse.
+- **R15 · Blanco y negro.** La impresión no depende del color.
+- **R16 · Prueba de cada guardia.** Cada guardia nueva se ve roja contra el código sin arreglar y usa rutas reales de la pantalla, con fechas relativas y hora fijada.
+- **R17 · Lado simétrico.** Toda prueba clínica pregunta también qué dato verdadero deja de verse.
+
+**Promesas:**
+
+- Con el interruptor apagado, la app se comporta igual que hoy.
+- Las cifras del REM y de los indicadores no cambian.
+- Una toma guardada no se pierde con otra acción que no sea anularla.
+- Nombre y RUT no entran a las hojas nuevas ni a ninguna exportación.
+- Ninguna toma se copia sola de la anterior.
+
+## 7 · Pendientes — lo que falta decidir
+
+**Clínicas y de uso (Manuel y Diego):**
+
+- **P01 · Las 9 columnas.** ¿Cuántas tomas se hacen por turno y cómo se reparten las columnas? La franja superior separa Día y Noche, pero la grilla no. Propuesta: llenarlas en orden y avisar al llegar a 9. Hasta decidir, no se fija el reparto.
+- **P02 · Qué toma escribe la evolución.** Propuesta: la última del turno. Sin esta decisión no parte la etapa 2.
+- **P03 · FC y P. Arterial en el texto.** La evolución de hoy no las narra. Propuesta: mantenerlo y llevarlas en la tabla de tomas. Si se agregan, cambian los dos motores y hay que revisar `paridad_v3` y las plantillas.
+- **P04 · Qué se pega en ALMA y desde dónde.** ¿Solo la evolución o también la tabla? ¿ALMA se abre en el teléfono o solo en el PC? El portapapeles del teléfono no llega al PC. Si es solo PC, se copia desde la app abierta allí.
+- **P05 · Fecha de la hoja.** El papel se fecha con el reloj (`_fechaPapel`), y el turno noche llega hasta las 9 del día siguiente (`_turnoLogico`). Propuesta: la hoja digital agrupa Día y Noche de la misma fecha de turno; una toma de las 02:00 va en la noche del día anterior. Falta confirmar que así se usa el papel.
+- **P06 · Historia.** Manuel confirma o corrige §2.
+- **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
+
+**Institucionales (bloquean la etapa 3, no el piloto con papel en paralelo):**
+
+- **P08 · Autorización.** La hoja lleva pie de Calidad y Seguridad del Paciente, y RCE-KINE no tiene autorización formal escrita (nota de Manuel, 26-oct-2026). Retirar el papel requiere esa autorización. Le toca a Manuel y Diego con jefatura y Calidad.
+- **P09 · Identidad y teléfonos personales.** Según `CLAUDE.md`, sigue `AUTH_DEV_MODE=TRUE`; falta revisar la planilla real. ¿Basta firma declarada durante el piloto? ¿Se permite registrar datos clínicos desde teléfonos personales con acceso abierto? Rige la Ley 19.628. Además, queda por confirmar el cable anotado el 2-sep: que la planilla no siga compartida como «cualquiera con el enlace».
+- **P10 · Red y plan de caída.** ¿Cómo es la señal junto a la cama? Si la app cae, ¿quién imprime la hoja con lo registrado y dónde queda? Sin red no hay guardado, así que el piloto mide cuántas tomas fallan.
+
+**Técnicos (antes de programar):**
+
+- **P11 · Base de código.** La rama parte de `develop` (7.06, no publicada), y `main` va en 7.04. Falta confirmar qué versión corre en producción y en qué orden se publica.
+- **P12 · Canal.** Antes de programar hay que leer `#mejoras-rce`: esta redacción no pudo, porque Slack no estaba conectado en la sesión.
+- **P13 · Volumen.** Medir cuánto crecen las hojas nuevas con 17 camas y 9 tomas diarias frente al límite de 10 millones de celdas (`BITACORA.md`) y si la lectura por episodio sigue rápida.
