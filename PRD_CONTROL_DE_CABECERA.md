@@ -142,7 +142,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 
 - Con el interruptor apagado, la app se comporta igual que hoy.
 - Las cifras del REM y de los indicadores no cambian.
-- Un control guardado no se pierde con otra acción que no sea anularla.
+- Un control guardado no se pierde con otra acción que no sea anularlo.
 - Nombre y RUT no entran a las hojas nuevas ni a ninguna exportación.
 - Ninguna control se copia sola de la anterior.
 
