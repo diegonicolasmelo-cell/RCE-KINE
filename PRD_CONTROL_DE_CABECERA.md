@@ -20,7 +20,7 @@
 
 > Escrita a partir del pedido de Manuel y confirmada por él (2-nov-2026). Los detalles de la escena no se midieron.
 
-**ANTES.** Manuel está de turno en la UCI. Junto a la cama controla a su paciente y anota los valores en la hoja impresa: frecuencia cardíaca, presión, Glasgow, SAS, DVA y los parámetros del ventilador. Al evolucionar, abre la app y vuelve a escribir lo que ya tiene en el papel. Después pega el texto en ALMA. El mismo dato se registró dos veces, y lo anotado durante el turno solo existe en una hoja que nadie más puede consultar desde otro lugar.
+**ANTES.** Manuel está de turno en la UCI. Junto a la cama controla a su paciente y anota los valores en la hoja impresa: frecuencia cardíaca, presión, Glasgow, SAS, DVA y los parámetros del ventilador. Al evolucionar, abre la app y vuelve a escribir lo que ya tiene en el papel. Después pega el texto en ALMA y traspasa los controles de ventilación a su formulario. El mismo dato se registró dos veces, y lo anotado durante el turno solo existe en una hoja que nadie más puede consultar desde otro lugar.
 
 **DESPUÉS.** Manuel saca el teléfono junto a la cama y toca la cama. Aparecen las mismas casillas de su hoja, con la toma anterior en gris. Cambia lo distinto y guarda. Esa toma ocupa la siguiente columna de la hoja, igual que en papel. Después, en el computador, ve la hoja completa. Al evolucionar, el texto ya trae lo que anotó: solo escribe su juicio clínico y lo que la hoja no sabe, lo revisa, lo guarda y lo pega en ALMA.
 
@@ -50,7 +50,7 @@ Imprimir hoja del día                    Tocar la cama en el teléfono
 Anotar a mano junto a la cama            Registrar la toma (mínimo 3 por turno)
 Volver a escribir en #kf                 En el PC: abrir #kf ya prellenado
 Guardar evolución (13-17 viajes)         Completar y guardar evolución (igual que hoy)
-Copiar texto → pegar en ALMA             En el PC: copiar evolución y controles de VM → pegar en ALMA
+Copiar texto → pegar en ALMA             En el PC: copiar evolución → pegar en ALMA; traspasar controles de VM con la vista para ALMA
 La hoja queda en papel                   La hoja queda en la base; se ve en el PC e impresa si se pide
 ```
 
@@ -68,7 +68,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 **Etapas:**
 
 1. **Piloto:** pantallas de registro en el teléfono; hoja digital e impresión llena en el computador. Se encienden por `CONFIG` en 2 o 3 camas. El papel sigue en paralelo.
-2. **Evolución:** prellenado de `#kf`, que se va actualizando según R19, y dos copias desde el computador: la evolución y los controles de VM en el orden de ALMA (R23). La segunda no se programa sin P15.
+2. **Evolución:** prellenado de `#kf`, que se va actualizando según R19, copia de la evolución y vista para ALMA en el computador (R23 y R24). La vista no se programa sin P15.
 3. **Retiro:** se deja de imprimir en blanco, cumplido O7.
 
 ## 5 · Los datos
@@ -132,7 +132,8 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - **R20 · FC y P. Arterial.** No se narran en el texto de la evolución. Van en la tabla de tomas.
 - **R21 · Fecha de la hoja.** La hoja del 2 de noviembre reúne el Día del 2 y la Noche que empieza ese día, incluida la madrugada del 3. Una toma de las 02:00 del 3 va en esa hoja. La hoja con registros se fecha con el turno, aunque se imprima de madrugada: hoy `_fechaPapel` usa el reloj y le pondría 3 de noviembre.
 - **R22 · Teléfono y computador.** En el teléfono, el control de cabecera solo muestra las pantallas de registro, con la toma anterior en gris como referencia (R4). La hoja, la impresión, la evolución y la copia hacia ALMA se usan en el computador. La vista móvil que ya existe no se retira (NO1).
-- **R23 · Dos pegados en ALMA.** En ALMA se pega la evolución en el menú de nota clínica y, además, los controles de ventilación mecánica. Los controles llevan el orden propio de ALMA, distinto del de la ficha y del papel, así que son una copia aparte. Ese orden solo cambia lo que se copia: las casillas de la hoja siguen con el rótulo y la posición del papel (R1).
+- **R23 · Dos pegados en ALMA.** En ALMA se pega la evolución en el menú de nota clínica y, además, los controles de ventilación mecánica. Los controles llevan el orden propio de ALMA, distinto del de la ficha y del papel. Ese orden solo cambia cómo se muestran para traspasarlos: las casillas de la hoja siguen con el rótulo y la posición del papel (R1).
+- **R24 · Vista para ALMA.** El formulario «Ventilación Mecánica Invasiva» de ALMA se llena campo por campo, con listas de búsqueda, y registra una fecha y hora por vez, con usuario y contraseña. Por eso un bloque pegado no lo llena. Propuesta: en el computador, una vista de una toma muestra sus valores en el orden de ALMA, cada uno con su botón de copiar, y deja en blanco lo que no se registró. No llena ALMA por sí sola ni guarda su contraseña (NO4). Un valor solo se muestra si P15 confirma a qué campo corresponde: no se adivina (R9).
 
 **Promesas:**
 
@@ -153,7 +154,15 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
 - ✅ **P06 · Historia.** Manuel confirmó §2 (2-nov-2026), incluida la frase sobre el computador.
 - **P14 · Más de 9 tomas al imprimir.** La carilla trae 9 columnas. Propuesta: una hoja de continuación con las mismas casillas, solo cuando haga falta. Le toca a Manuel y Diego. Mientras no se decida, la toma se guarda y se ve en el computador, y la impresión avisa cuántas tomas no caben.
-- **P15 · El formato de los controles en ALMA.** Falta que Manuel entregue una captura sin datos de paciente o la lista de campos, y responda: ¿cuál es el orden exacto?, ¿se pega en un solo bloque o campo por campo?, ¿separado por qué?, ¿van todas las tomas del turno o solo una?, ¿incluye FC y P. Arterial o solo la ventilación? Sin esto no se programa esa copia; la etapa 1 no depende de esto.
+- **P15 · Los controles en ALMA.** Manuel entregó fotos del formulario el 2-nov-2026. Orden visto (fotos con cortes: falta confirmar que no se salta ningún campo entre CPAP y Volumen de Soporte):
+  - **Sedación y equipo:** SAS · RASS · Modelo Ventilador · Monitoreo BIS · Modo de Ventilación · Tipo de Humidificación · % de Soporte.
+  - **Frecuencia y volumen:** FR programada · FR total · Vol. Corriente Programado · Vol. Corriente Espirado · Vol. Minuto.
+  - **Presiones:** Pico · Meseta (Pº Media) · Soporte · Soporte sobre PEEP · Control · CPAP · Volumen de Soporte · PEEP Programado · PEEP Paciente.
+  - **Oxigenación y mecánica:** FiO2 Programado · Gases-PaO2 · Sensibilidad/Trigger · Relación I:E · Rampa · Compliance Estática · Compliance Dinámica · Auto PEEP · SpO2 · ETCO2 · CO2 Espirado · PaFi · IOx.
+  - **Vía aérea y humidificación:** Pº Cuff · TET Comisura labial · TET Tipo · Alarmas Ventilador Activas · Alarma Presión media VA activa · Temperatura de Humidificación · Revisión Nivel de Agua Humidificación.
+  - **Cierre:** Fecha, Hora, Ubicación (obligatorios) · Comentarios · Usuario · Contraseña.
+
+  FC, P. Arterial, Glasgow y DVA no aparecen en este formulario, así que no entran en la vista. Falta que Manuel responda: ¿cómo se traspasa hoy: se teclea campo por campo o algo se pega, por ejemplo en Comentarios?; ¿se registra una vez por toma o una por turno?; ¿qué campos se llenan siempre?; y a qué campo va cada casilla ambigua del papel: Vol. Tidial (programado o espirado), Frecuencia (programada o total), P Sop (Soporte o Soporte sobre PEEP), Compliance (estática o dinámica), P. Media y P. Plateau (ALMA muestra una sola «Meseta (Pº Media)»), SAS/Escalón (ALMA pide solo SAS). Sin esto no se programa la vista; la etapa 1 no depende de esto.
 - **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
 
 **Institucionales (bloquean la etapa 3, no el piloto con papel en paralelo):**
