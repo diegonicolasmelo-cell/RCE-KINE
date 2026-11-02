@@ -32,7 +32,7 @@
 - **O4 · Hoja completa, en el computador.** En el computador, la hoja digital y su impresión muestran lo registrado en las mismas posiciones del papel. En el teléfono, el control solo registra.
 - **O5 · Evolución prellenada.** Lo anotado llega a la evolución sin volver a escribirlo, salvo los casos de R9.
 - **O6 · Cifras intactas.** El REM y los indicadores dan lo mismo antes y después de instalar esto.
-- **O7 · Retiro con respaldo.** El papel se retira solo con autorización escrita, piloto cumplido y plan de caída.
+- **O7 · Retiro con respaldo.** El papel se retira solo con la decisión de Diego, piloto cumplido y plan de caída.
 
 - **NO1 ·** No rediseña el formulario largo ni la barra móvil. El control es una entrada corta al lado de ellos.
 - **NO2 ·** No cambia ni agrega columnas a `EVOLUCIONES`.
