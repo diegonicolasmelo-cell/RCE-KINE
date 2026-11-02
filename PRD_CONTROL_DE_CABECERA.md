@@ -22,12 +22,12 @@
 
 **ANTES.** Manuel está de turno en la UCI. Junto a la cama controla a su paciente y anota los valores en la hoja impresa: frecuencia cardíaca, presión, Glasgow, SAS, DVA y los parámetros del ventilador. Al evolucionar, abre la app y vuelve a escribir lo que ya tiene en el papel. Después pega el texto en ALMA y traspasa los controles de ventilación a su formulario. El mismo dato se registró dos veces, y lo anotado durante el turno solo existe en una hoja que nadie más puede consultar desde otro lugar.
 
-**DESPUÉS.** Manuel saca el teléfono junto a la cama y toca la cama. Aparecen las mismas casillas de su hoja, con la toma anterior en gris. Cambia lo distinto y guarda. Esa toma ocupa la siguiente columna de la hoja, igual que en papel. Después, en el computador, ve la hoja completa. Al evolucionar, el texto ya trae lo que anotó: solo escribe su juicio clínico y lo que la hoja no sabe, lo revisa, lo guarda y lo pega en ALMA.
+**DESPUÉS.** Manuel saca el teléfono junto a la cama y toca la cama. Aparecen las mismas casillas de su hoja, con el control anterior en gris. Cambia lo distinto y guarda. Ese control ocupa la siguiente columna de la hoja, igual que en papel. Después, en el computador, ve la hoja completa. Al evolucionar, el texto ya trae lo que anotó: solo escribe su juicio clínico y lo que la hoja no sabe, lo revisa, lo guarda y lo pega en ALMA.
 
 ## 3 · Objetivos y no-objetivos
 
 - **O1 · Las mismas casillas.** Cada rótulo de `RK_PG1` y `RK_PG2` existe en la hoja digital con su mismo nombre. Se comprueba contra la plantilla, no a ojo.
-- **O2 · Una toma rápida.** Registrar una toma no pasa por el formulario de la evolución ni por su guardado de 13 a 17 viajes (medido el 8-ago-2026). Su tiempo real se mide en la planilla antes de prometer una cifra.
+- **O2 · Un control rápido.** Registrar un control no pasa por el formulario de la evolución ni por su guardado de 13 a 17 viajes (medido el 8-ago-2026). Su tiempo real se mide en la planilla antes de prometer una cifra.
 - **O3 · Usable con una mano.** A 390 px, sin desborde horizontal y con objetivos de toque de al menos 44 px.
 - **O4 · Hoja completa, en el computador.** En el computador, la hoja digital y su impresión muestran lo registrado en las mismas posiciones del papel. En el teléfono, el control solo registra.
 - **O5 · Evolución prellenada.** Lo anotado llega a la evolución sin volver a escribirlo, salvo los casos de R9.
@@ -47,7 +47,7 @@
 ```
 HOY                                      DESPUÉS
 Imprimir hoja del día                    Tocar la cama en el teléfono
-Anotar a mano junto a la cama            Registrar la toma (mínimo 3 por turno)
+Anotar a mano junto a la cama            Registrar el control (mínimo 3 por turno)
 Volver a escribir en #kf                 En el PC: abrir #kf ya prellenado
 Guardar evolución (13-17 viajes)         Completar y guardar evolución (igual que hoy)
 Copiar texto → pegar en ALMA             En el PC: copiar evolución → pegar en ALMA; traspasar controles de VM con la vista para ALMA
@@ -58,7 +58,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 
 | Pantalla | Casillas | Cuántas veces |
 |---|---|---|
-| Toma | Monitorización: HORA, Frec. Cardiaca, P. Arterial, P. A. Media, PIC/PPC, Glasgow, S5Q, SAS/Escalón, DVA. Terapia ventilatoria: Modo, Vol. Tidial, F Max/T ins, Frecuencia, PEEP/EPAP, P Sop/IPAP, P. Máxima, P. Media, P. Plateau, P. Distensión, Compliance, Auto PEEP, Relación I:E, I. Tobin, Vol. Minuto, FiO2, SpO2, FIRMA | Mínimo 3 por turno; pueden ser más (R18) |
+| Control | Monitorización: HORA, Frec. Cardiaca, P. Arterial, P. A. Media, PIC/PPC, Glasgow, S5Q, SAS/Escalón, DVA. Terapia ventilatoria: Modo, Vol. Tidial, F Max/T ins, Frecuencia, PEEP/EPAP, P Sop/IPAP, P. Máxima, P. Media, P. Plateau, P. Distensión, Compliance, Auto PEEP, Relación I:E, I. Tobin, Vol. Minuto, FiO2, SpO2, FIRMA | Mínimo 3 por turno; pueden ser más (R18) |
 | Turno | Sop. ventilatorio/O2, Horario atención (4), Auscultación (2 líneas), Sec. Bronquiales (2 líneas) | Día y Noche |
 | Lab. | HORA, GSA: Ph, PaCO2, PaO2, HCO3, EB, Sat O2, PaFi, Lactato, PCR, PCT; Procedimientos y observaciones | 6 columnas; la primera sigue viniendo del gas importado |
 | Carilla 2 | Contraindicación Absoluta y Relativa con Observación; MRC-ss; FSS-ICU; Protocolo de weaning; evaluaciones adicionales de fuerza muscular y de pacientes neurológicos y neuroquirúrgicos | Según corresponda |
@@ -73,11 +73,11 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 
 ## 5 · Los datos
 
-**Disparador:** el kinesiólogo guarda una toma o una pantalla de la hoja. Nada se escribe solo.
+**Disparador:** el kinesiólogo guarda un control o una pantalla de la hoja. Nada se escribe solo.
 
 **Hoja nueva `CONTROLES`:** una fila por cada columna de la grilla.
 
-- Identifica: identificador propio de la toma, `PATIENT_ID`, `ID_CAMA`, fecha de la hoja, turno y momento de guardado.
+- Identifica: identificador propio del control, `PATIENT_ID`, `ID_CAMA`, fecha de la hoja, turno y momento de guardado.
 - Registra: una columna por cada casilla de Monitorización y Terapia ventilatoria, como texto tal como se escribió. Admite coma decimal y «118/64». Suma Glasgow O, V y M, y la dosis de DVA, que no están en el papel y rellenan el formulario (R9).
 - Corrige: marca de anulada y referencia a la fila que la reemplaza, igual que `EVALUACIONES` (`ANULADA`).
 - No lleva nombre ni RUT.
@@ -87,9 +87,9 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 **Candados:**
 
 - `CONFIG.CONTROL_CABECERA_ACTIVO` nace en `FALSE`: sin él, producción no cambia.
-- Un identificador generado en el cliente evita que un reintento duplique la toma.
+- Un identificador generado en el cliente evita que un reintento duplique el control.
 - Las escrituras corren en `conLock`.
-- No hay tope de tomas: la décima se guarda igual (R18).
+- No hay tope de controles: el décimo se guarda igual (R18).
 
 **Inventario de consumidores.** Medido con `grep` sobre `develop` (`e15b5fb`). Antes de programar, hay que confirmarlo con el RAG.
 
@@ -113,27 +113,27 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - **R1 · Manda el papel.** Una casilla del papel es una casilla en el teléfono, con el mismo rótulo. P. Arterial y Glasgow son una sola casilla.
 - **R2 · Se guarda tal cual.** Modo, DVA y demás son texto libre. Solo SI / NO se marca, porque así viene impreso.
 - **R3 · Lo impreso sigue saliendo solo.** Identificación, vía aérea artificial, VT por talla, gas importado, último cultivo y fechas de filtros no se piden.
-- **R4 · Referencia, no copia.** El valor de la toma anterior aparece en gris y se confirma al guardar. Un control no hecho queda vacío.
+- **R4 · Referencia, no copia.** El valor del control anterior aparece en gris y se confirma al guardar. Un control no hecho queda vacío.
 - **R5 · Hora.** HORA nace con la hora actual y se puede cambiar.
 - **R6 · Ayudas opcionales.** P. A. Media, P. Distensión, Compliance, Relación I:E, I. Tobin y Vol. Minuto se sugieren desde lo anotado. Lo escrito a mano manda y una sugerencia no lo pisa. Los subtotales de MRC-ss y FSS-ICU se suman solos. Las fórmulas son las que la app ya usa, no unas nuevas.
 - **R7 · Firma.** FIRMA se precarga con la firma elegida en ese navegador y se trata como declarada, igual que hoy.
 - **R8 · Corrección.** Corregir no borra: la fila queda anulada y se agrega otra.
 - **R9 · El teléfono rellena lo que hoy se escribe a mano (pedido de Manuel, 2-nov-2026).** Todo lo que el formulario pide y la casilla trae sin adivinar se rellena. Pasan directo: Vol. Tidial, F Max/T ins, Frecuencia, PEEP/EPAP, P Sop/IPAP, P. Máxima, P. Media, P. Plateau, Auto PEEP, FiO2, SpO2, el gas, MRC-ss, FSS-ICU y Pimáx. Pasan con una conversión segura: SAS/Escalón («4/3» a SAS 4 y escalón 3) y S5Q (0-2 o 3-5). Modo, Auscultación y Sec. Bronquiales solo si el texto calza exacto con el catálogo del formulario. Lo que no calza no se adivina: el formulario lo sigue pidiendo y la app no inventa el dato. Los eventos (intubación, extubación, PVE, TQT, decanulación, prono) nunca se rellenan solos. El rellenado respeta el orden de las reglas clínicas del formulario (sedación antes que evaluaciones), porque hoy una sedación puede borrar evaluaciones ya cargadas. Glasgow y DVA: el teléfono pide O, V y M (V admite 1T) y la dosis (sin requerimientos, baja, media o alta), porque sin ese detalle no se rellenan (Manuel, 2-nov-2026). La casilla Glasgow de la hoja se arma sola, por ejemplo «9T», y la casilla DVA sigue libre, así la hoja se ve como el papel. Frec. Cardiaca queda en P16.
-- **R10 · La regla madre sigue.** Una toma nueva no pisa un texto editado ni una evolución guardada. La app pregunta antes.
+- **R10 · La regla madre sigue.** Un control nueva no pisa un texto editado ni una evolución guardada. La app pregunta antes.
 - **R11 · Juicio clínico.** «HDN estable», interacción paciente-ventilador, plan y eventos de vía aérea los escribe el kinesiólogo.
-- **R12 · El episodio manda, con su límite.** La hoja se guarda por `PATIENT_ID`. Si una cama se limpia a mano y se re-ingresa, `ingresarPaciente` estrena `pid` y las tomas anteriores dejan de verse en esa pantalla. Ese caso debe mostrar un aviso con cuántas tomas quedaron en el episodio anterior de la cama, sin mezclarlas. Lo reproducirá una guardia: es la misma familia del error de la pronación (6-ago-2026).
-- **R13 · Falla de red.** Si la toma no se guarda, la app lo dice en el cuadro central, conserva lo escrito con el borrador local sin identidad y permite reintentar. Nunca muestra «guardado» sin confirmación del servidor.
+- **R12 · El episodio manda, con su límite.** La hoja se guarda por `PATIENT_ID`. Si una cama se limpia a mano y se re-ingresa, `ingresarPaciente` estrena `pid` y los controles anteriores dejan de verse en esa pantalla. Ese caso debe mostrar un aviso con cuántas controles quedaron en el episodio anterior de la cama, sin mezclarlas. Lo reproducirá una guardia: es la misma familia del error de la pronación (6-ago-2026).
+- **R13 · Falla de red.** Si el control no se guarda, la app lo dice en el cuadro central, conserva lo escrito con el borrador local sin identidad y permite reintentar. Nunca muestra «guardado» sin confirmación del servidor.
 - **R14 · Datos clínicos en el teléfono.** Lo escrito se guarda en el teléfono solo si falla el guardado, sin nombre, RUT ni diagnóstico, y se borra al confirmarse.
 - **R15 · Blanco y negro.** La impresión no depende del color.
 - **R16 · Prueba de cada guardia.** Cada guardia nueva se ve roja contra el código sin arreglar y usa rutas reales de la pantalla, con fechas relativas y hora fijada.
 - **R17 · Lado simétrico.** Toda prueba clínica pregunta también qué dato verdadero deja de verse.
-- **R18 · Tomas.** El mínimo es de 3 tomas por turno y pueden ser más. Las columnas se llenan en orden. El mínimo no bloquea el guardado ni genera alertas. Al llegar a 9, la app avisa, y la toma siguiente se guarda igual y se ve en el computador. Al imprimir, lo que no cabe sigue en una hoja de continuación (P14).
-- **R19 · La evolución sigue a las tomas.** La primera toma del turno prellena la evolución. Desde la segunda, cada toma nueva actualiza ese prellenado, de modo que siempre refleja la última. R9 limita qué campos se llenan y R10 sigue mandando: ante un texto editado o una evolución guardada, la app pregunta antes.
-- **R20 · FC y P. Arterial.** No se narran en el texto de la evolución. Van en la tabla de tomas.
-- **R21 · Fecha de la hoja.** La hoja del 2 de noviembre reúne el Día del 2 y la Noche que empieza ese día, incluida la madrugada del 3. Una toma de las 02:00 del 3 va en esa hoja. La hoja con registros se fecha con el turno, aunque se imprima de madrugada: hoy `_fechaPapel` usa el reloj y le pondría 3 de noviembre.
-- **R22 · Teléfono y computador.** En el teléfono, el control de cabecera solo muestra las pantallas de registro, con la toma anterior en gris como referencia (R4). La hoja, la impresión, la evolución y la copia hacia ALMA se usan en el computador. La vista móvil que ya existe no se retira (NO1).
+- **R18 · Controles.** El mínimo es de 3 controles por turno y pueden ser más. Las columnas se llenan en orden. El mínimo no bloquea el guardado ni genera alertas. Al llegar a 9, la app avisa, y el control siguiente se guarda igual y se ve en el computador. Al imprimir, lo que no cabe sigue en una hoja de continuación (P14).
+- **R19 · La evolución sigue a los controles.** El primer control del turno prellena la evolución. Desde el segundo, cada control nuevo actualiza ese prellenado, de modo que siempre refleja la última. R9 limita qué campos se llenan y R10 sigue mandando: ante un texto editado o una evolución guardada, la app pregunta antes.
+- **R20 · FC y P. Arterial.** No se narran en el texto de la evolución. Van en la tabla de controles.
+- **R21 · Fecha de la hoja.** La hoja del 2 de noviembre reúne el Día del 2 y la Noche que empieza ese día, incluida la madrugada del 3. Un control de las 02:00 del 3 va en esa hoja. La hoja con registros se fecha con el turno, aunque se imprima de madrugada: hoy `_fechaPapel` usa el reloj y le pondría 3 de noviembre.
+- **R22 · Teléfono y computador.** En el teléfono, el control de cabecera solo muestra las pantallas de registro, con el control anterior en gris como referencia (R4). La hoja, la impresión, la evolución y la copia hacia ALMA se usan en el computador. La vista móvil que ya existe no se retira (NO1).
 - **R23 · Dos pasos en ALMA.** En ALMA se pega la evolución en el menú de nota clínica y, además, se teclean campo por campo los controles de ventilación mecánica (confirmado por Manuel, 2-nov-2026). Los controles llevan el orden propio de ALMA, distinto del de la ficha y del papel. Ese orden solo cambia cómo se muestran para traspasarlos: las casillas de la hoja siguen con el rótulo y la posición del papel (R1).
-- **R24 · Vista para ALMA.** El formulario «Ventilación Mecánica Invasiva» de ALMA se llena campo por campo, con listas de búsqueda, y registra una fecha y hora por vez, con usuario y contraseña. Por eso un bloque pegado no lo llena. En ALMA se hace un registro por cada toma (Manuel, 2-nov-2026), o sea al menos 3 por turno. Propuesta: en el computador, una vista permite elegir la toma, muestra su fecha y hora para el registro de ALMA y sus valores en el orden de ALMA para leerlos y teclearlos, y deja en blanco lo que no se registró. No lleva un botón de copiar por campo: para un número corto, cambiar de ventana y pegar cuesta más que teclearlo. No llena ALMA por sí sola ni guarda su contraseña (NO4). Un valor solo se muestra en un campo si R25 dice a cuál corresponde: no se adivina (R9).
+- **R24 · Vista para ALMA.** El formulario «Ventilación Mecánica Invasiva» de ALMA se llena campo por campo, con listas de búsqueda, y registra una fecha y hora por vez, con usuario y contraseña. Por eso un bloque pegado no lo llena. En ALMA se hace un registro por cada control (Manuel, 2-nov-2026), o sea al menos 3 por turno. Propuesta: en el computador, una vista permite elegir el control, muestra su fecha y hora para el registro de ALMA y sus valores en el orden de ALMA para leerlos y teclearlos, y deja en blanco lo que no se registró. No lleva un botón de copiar por campo: para un número corto, cambiar de ventana y pegar cuesta más que teclearlo. No llena ALMA por sí sola ni guarda su contraseña (NO4). Un valor solo se muestra en un campo si R25 dice a cuál corresponde: no se adivina (R9).
 - **R25 · A qué campo de ALMA va cada casilla (Manuel, 2-nov-2026).** Vol. Tidial va en Vol. Corriente Programado con el modo AC, y en Espirado con presión soporte o presión control. Frecuencia va en FR programada con AC, presión control y modos parecidos, y en FR total con presión soporte. P Sop/IPAP va en Soporte con CPAP + PS, y en Control con presión control. Compliance va en Compliance Estática. P. Media va en Meseta (Pº Media). P. Plateau, P. Distensión y F Max van en Comentarios. De SAS/Escalón va solo el SAS; el escalón se omite. Si el modo anotado no es uno de los nombrados, el Vol. Tidial, la Frecuencia y P Sop/IPAP se muestran aparte, sin campo asignado, para que quien traspasa decida. Modo es casilla libre: qué escrituras cuentan como cada modo se fija al programar, con los que usa la unidad.
 - **R26 · Campos de ALMA que se llenan siempre (Manuel, 2-nov-2026).** SAS, Modo, Frecuencia Respiratoria, Volumen Corriente, Volumen Minuto, Presión Pico, Presión Media, PEEP Programado, FiO2 Programado, Relación I:E, Compliance Estática, Auto PEEP y SpO2. Además, Soporte con CPAP + PS y Control con presión control. La vista para ALMA (R24) muestra estos campos, en el orden de ALMA. Plateau, distensión y flujo se muestran aparte, para Comentarios (R25).
 - **R27 · Vía aérea artificial en el teléfono (pedido de Manuel, 2-nov-2026).** Mientras se registra, una franja de una línea queda fija arriba con el dispositivo y calibre, Cms., Días y días de VM. Al tocarla muestra Reintub., talla, peso ideal y el VT ajustado a talla. Es de solo lectura: viene de la cama y cambia solo con un evento en la evolución, que sigue siendo manual. Una cama sin vía aérea artificial no la lleva.
@@ -142,21 +142,21 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 
 - Con el interruptor apagado, la app se comporta igual que hoy.
 - Las cifras del REM y de los indicadores no cambian.
-- Una toma guardada no se pierde con otra acción que no sea anularla.
+- Un control guardado no se pierde con otra acción que no sea anularla.
 - Nombre y RUT no entran a las hojas nuevas ni a ninguna exportación.
-- Ninguna toma se copia sola de la anterior.
+- Ninguna control se copia sola de la anterior.
 
 ## 7 · Pendientes — lo que falta decidir
 
 **Clínicas y de uso (Manuel y Diego):**
 
-- ✅ **P01 · Las 9 columnas.** Respondido por Manuel (2-nov-2026): mínimo 3 tomas, pueden ser más; el teléfono solo registra y los registros se ven en el computador. Ver R18 y R22. Lo que faltaba quedó en P14.
-- ✅ **P02 · Qué toma escribe la evolución.** Respondido por Manuel (2-nov-2026): se va actualizando desde la segunda toma en adelante. Ver R19.
+- ✅ **P01 · Las 9 columnas.** Respondido por Manuel (2-nov-2026): mínimo 3 controles, pueden ser más; el teléfono solo registra y los registros se ven en el computador. Ver R18 y R22. Lo que faltaba quedó en P14.
+- ✅ **P02 · Qué control escribe la evolución.** Respondido por Manuel (2-nov-2026): se va actualizando desde la segundo control en adelante. Ver R19.
 - ✅ **P03 · FC y P. Arterial en el texto.** Manuel aceptó la propuesta (2-nov-2026). Ver R20.
 - ✅ **P04 · Qué se pega en ALMA y desde dónde.** Respondido por Manuel (2-nov-2026): la evolución se copia desde la app abierta en el computador y se pega en el menú de nota clínica; los controles de ventilación mecánica se teclean además campo por campo, en el orden propio de ALMA. Ver R23. Lo que falta está en P15.
 - ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
 - ✅ **P06 · Historia.** Manuel confirmó §2 (2-nov-2026), incluida la frase sobre el computador.
-- ✅ **P14 · Más de 9 tomas al imprimir.** Respondido por Manuel (2-nov-2026): la carilla trae 9 columnas y lo que no cabe sigue en una hoja de continuación con las mismas casillas, solo cuando haga falta.
+- ✅ **P14 · Más de 9 controles al imprimir.** Respondido por Manuel (2-nov-2026): la carilla trae 9 columnas y lo que no cabe sigue en una hoja de continuación con las mismas casillas, solo cuando haga falta.
 - ✅ **P15 · Los controles en ALMA.** Manuel entregó fotos del formulario el 2-nov-2026. Orden visto (Manuel confirmó que no falta ningún campo entre CPAP y Volumen de Soporte):
   - **Sedación y equipo:** SAS · RASS · Modelo Ventilador · Monitoreo BIS · Modo de Ventilación · Tipo de Humidificación · % de Soporte.
   - **Frecuencia y volumen:** FR programada · FR total · Vol. Corriente Programado · Vol. Corriente Espirado · Vol. Minuto.
@@ -173,10 +173,10 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 
 - ✅ **P08 · Autorización.** Manuel definió (2-nov-2026) que no se pedirán autorizaciones, por ser un sistema no oficial y de código abierto. La hoja en papel lleva pie de Calidad y Seguridad del Paciente: retirarla es decisión de Diego, que lo ve en su revisión.
 - **P09 · Identidad y teléfonos personales.** Según `CLAUDE.md`, sigue `AUTH_DEV_MODE=TRUE`; falta revisar la planilla real. ¿Basta firma declarada durante el piloto? ¿Se permite registrar datos clínicos desde teléfonos personales con acceso abierto? Rige la Ley 19.628. Además, queda por confirmar el cable anotado el 2-sep: que la planilla no siga compartida como «cualquiera con el enlace».
-- **P10 · Red y plan de caída.** ¿Cómo es la señal junto a la cama? Si la app cae, ¿quién imprime la hoja con lo registrado y dónde queda? Sin red no hay guardado, así que el piloto mide cuántas tomas fallan.
+- **P10 · Red y plan de caída.** ¿Cómo es la señal junto a la cama? Si la app cae, ¿quién imprime la hoja con lo registrado y dónde queda? Sin red no hay guardado, así que el piloto mide cuántas controles fallan.
 
 **Técnicos (antes de programar):**
 
 - **P11 · Base de código.** La rama parte de `develop` (7.06, no publicada), y `main` va en 7.04. Falta confirmar qué versión corre en producción y en qué orden se publica.
 - **P12 · Canal.** Antes de programar hay que leer `#mejoras-rce`: esta redacción no pudo, porque Slack no estaba conectado en la sesión.
-- **P13 · Volumen.** Medir cuánto crecen las hojas nuevas con 17 camas y 9 tomas diarias frente al límite de 10 millones de celdas (`BITACORA.md`) y si la lectura por episodio sigue rápida.
+- **P13 · Volumen.** Medir cuánto crecen las hojas nuevas con 17 camas y 9 controles diarias frente al límite de 10 millones de celdas (`BITACORA.md`) y si la lectura por episodio sigue rápida.
