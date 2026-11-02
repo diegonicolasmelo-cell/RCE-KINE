@@ -1,6 +1,6 @@
 # PRD — Control de cabecera: la hoja del día, en el teléfono
 
-**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; sigue abierto P15 en cuatro confirmaciones (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
+**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; sigue abierto P15 en una confirmación (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
 
 **Maqueta (datos ficticios):** `https://claude.ai/artifact/CYGQVyAULnDiq4HjHLVKc7`. Es privada: hay que compartirla para que Diego la abra.
 
@@ -164,7 +164,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
   - **Vía aérea y humidificación:** Pº Cuff · TET Comisura labial · TET Tipo · Alarmas Ventilador Activas · Alarma Presión media VA activa · Temperatura de Humidificación · Revisión Nivel de Agua Humidificación.
   - **Cierre:** Fecha, Hora, Ubicación (obligatorios) · Comentarios · Usuario · Contraseña.
 
-  FC, P. Arterial, Glasgow y DVA no aparecen en este formulario, así que no entran en la vista. Las casillas ambiguas quedaron en R25. Los campos que se llenan siempre quedaron en R26. Falta que Manuel confirme: con presión soporte, la Frecuencia va en FR total (su respuesta quedó cortada en ese punto); «observaciones» es el campo Comentarios de ALMA; driving pressure y flujo son P. Distensión y F Max de la hoja; y la presión control se anota en la casilla P Sop/IPAP, porque la hoja no trae otra. Sin esto no se programa la vista; la etapa 1 no depende de esto.
+  FC, P. Arterial, Glasgow y DVA no aparecen en este formulario, así que no entran en la vista. Las casillas ambiguas quedaron en R25. Los campos que se llenan siempre quedaron en R26. Manuel confirmó (2-nov-2026) que con presión soporte la Frecuencia va en FR total, que «observaciones» es el campo Comentarios de ALMA y que driving pressure y flujo son P. Distensión y F Max de la hoja. Falta que confirme que la presión control se anota en la casilla P Sop/IPAP, porque la hoja no trae otra. Sin esto no se programa la vista; la etapa 1 no depende de esto.
 - **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
 
 **Institucionales (bloquean la etapa 3, no el piloto con papel en paralelo):**
