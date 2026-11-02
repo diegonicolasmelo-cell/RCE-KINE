@@ -1,6 +1,6 @@
 # PRD — Control de cabecera: la hoja del día, en el teléfono
 
-**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; siguen abiertos P14 y P15 (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
+**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; sigue abierto P15 en los campos que se llenan siempre (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
 
 **Maqueta (datos ficticios):** `https://claude.ai/artifact/CYGQVyAULnDiq4HjHLVKc7`. Es privada: hay que compartirla para que Diego la abra.
 
@@ -127,13 +127,14 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - **R15 · Blanco y negro.** La impresión no depende del color.
 - **R16 · Prueba de cada guardia.** Cada guardia nueva se ve roja contra el código sin arreglar y usa rutas reales de la pantalla, con fechas relativas y hora fijada.
 - **R17 · Lado simétrico.** Toda prueba clínica pregunta también qué dato verdadero deja de verse.
-- **R18 · Tomas.** El mínimo es de 3 tomas por turno y pueden ser más. Las columnas se llenan en orden. El mínimo no bloquea el guardado ni genera alertas. Al llegar a 9, la app avisa, y la toma siguiente se guarda igual y se ve en el computador. Cómo se imprime queda en P14.
+- **R18 · Tomas.** El mínimo es de 3 tomas por turno y pueden ser más. Las columnas se llenan en orden. El mínimo no bloquea el guardado ni genera alertas. Al llegar a 9, la app avisa, y la toma siguiente se guarda igual y se ve en el computador. Al imprimir, lo que no cabe sigue en una hoja de continuación (P14).
 - **R19 · La evolución sigue a las tomas.** La primera toma del turno prellena la evolución. Desde la segunda, cada toma nueva actualiza ese prellenado, de modo que siempre refleja la última. R9 limita qué campos se llenan y R10 sigue mandando: ante un texto editado o una evolución guardada, la app pregunta antes.
 - **R20 · FC y P. Arterial.** No se narran en el texto de la evolución. Van en la tabla de tomas.
 - **R21 · Fecha de la hoja.** La hoja del 2 de noviembre reúne el Día del 2 y la Noche que empieza ese día, incluida la madrugada del 3. Una toma de las 02:00 del 3 va en esa hoja. La hoja con registros se fecha con el turno, aunque se imprima de madrugada: hoy `_fechaPapel` usa el reloj y le pondría 3 de noviembre.
 - **R22 · Teléfono y computador.** En el teléfono, el control de cabecera solo muestra las pantallas de registro, con la toma anterior en gris como referencia (R4). La hoja, la impresión, la evolución y la copia hacia ALMA se usan en el computador. La vista móvil que ya existe no se retira (NO1).
 - **R23 · Dos pasos en ALMA.** En ALMA se pega la evolución en el menú de nota clínica y, además, se teclean campo por campo los controles de ventilación mecánica (confirmado por Manuel, 2-nov-2026). Los controles llevan el orden propio de ALMA, distinto del de la ficha y del papel. Ese orden solo cambia cómo se muestran para traspasarlos: las casillas de la hoja siguen con el rótulo y la posición del papel (R1).
-- **R24 · Vista para ALMA.** El formulario «Ventilación Mecánica Invasiva» de ALMA se llena campo por campo, con listas de búsqueda, y registra una fecha y hora por vez, con usuario y contraseña. Por eso un bloque pegado no lo llena. En ALMA se hace un registro por cada toma (Manuel, 2-nov-2026), o sea al menos 3 por turno. Propuesta: en el computador, una vista permite elegir la toma, muestra su fecha y hora para el registro de ALMA y sus valores en el orden de ALMA para leerlos y teclearlos, y deja en blanco lo que no se registró. No lleva un botón de copiar por campo: para un número corto, cambiar de ventana y pegar cuesta más que teclearlo. No llena ALMA por sí sola ni guarda su contraseña (NO4). Un valor solo se muestra si P15 confirma a qué campo corresponde: no se adivina (R9).
+- **R24 · Vista para ALMA.** El formulario «Ventilación Mecánica Invasiva» de ALMA se llena campo por campo, con listas de búsqueda, y registra una fecha y hora por vez, con usuario y contraseña. Por eso un bloque pegado no lo llena. En ALMA se hace un registro por cada toma (Manuel, 2-nov-2026), o sea al menos 3 por turno. Propuesta: en el computador, una vista permite elegir la toma, muestra su fecha y hora para el registro de ALMA y sus valores en el orden de ALMA para leerlos y teclearlos, y deja en blanco lo que no se registró. No lleva un botón de copiar por campo: para un número corto, cambiar de ventana y pegar cuesta más que teclearlo. No llena ALMA por sí sola ni guarda su contraseña (NO4). Un valor solo se muestra en un campo si R25 dice a cuál corresponde: no se adivina (R9).
+- **R25 · A qué campo de ALMA va cada casilla (Manuel, 2-nov-2026).** Vol. Tidial va en Vol. Corriente Programado con el modo AC, y en Espirado con presión soporte o presión control. Frecuencia va en FR programada con AC, presión control y modos parecidos, y en FR total con presión soporte. P Sop/IPAP va en Soporte. Compliance va en Compliance Estática. P. Media va en Meseta (Pº Media). P. Plateau, P. Distensión y F Max van en Comentarios. De SAS/Escalón va solo el SAS; el escalón se omite. Si el modo anotado no es uno de los nombrados, el Vol. Tidial y la Frecuencia se muestran aparte, sin campo asignado, para que quien traspasa decida.
 
 **Promesas:**
 
@@ -147,14 +148,14 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 
 **Clínicas y de uso (Manuel y Diego):**
 
-- ✅ **P01 · Las 9 columnas.** Respondido por Manuel (2-nov-2026): mínimo 3 tomas, pueden ser más; el teléfono solo registra y los registros se ven en el computador. Ver R18 y R22. Lo que falta está en P14.
+- ✅ **P01 · Las 9 columnas.** Respondido por Manuel (2-nov-2026): mínimo 3 tomas, pueden ser más; el teléfono solo registra y los registros se ven en el computador. Ver R18 y R22. Lo que faltaba quedó en P14.
 - ✅ **P02 · Qué toma escribe la evolución.** Respondido por Manuel (2-nov-2026): se va actualizando desde la segunda toma en adelante. Ver R19.
 - ✅ **P03 · FC y P. Arterial en el texto.** Manuel aceptó la propuesta (2-nov-2026). Ver R20.
 - ✅ **P04 · Qué se pega en ALMA y desde dónde.** Respondido por Manuel (2-nov-2026): la evolución se copia desde la app abierta en el computador y se pega en el menú de nota clínica; los controles de ventilación mecánica se teclean además campo por campo, en el orden propio de ALMA. Ver R23. Lo que falta está en P15.
 - ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
 - ✅ **P06 · Historia.** Manuel confirmó §2 (2-nov-2026), incluida la frase sobre el computador.
-- **P14 · Más de 9 tomas al imprimir.** La carilla trae 9 columnas. Propuesta: una hoja de continuación con las mismas casillas, solo cuando haga falta. Le toca a Manuel y Diego. Mientras no se decida, la toma se guarda y se ve en el computador, y la impresión avisa cuántas tomas no caben.
-- **P15 · Los controles en ALMA.** Manuel entregó fotos del formulario el 2-nov-2026. Orden visto (fotos con cortes: falta confirmar que no se salta ningún campo entre CPAP y Volumen de Soporte):
+- ✅ **P14 · Más de 9 tomas al imprimir.** Respondido por Manuel (2-nov-2026): la carilla trae 9 columnas y lo que no cabe sigue en una hoja de continuación con las mismas casillas, solo cuando haga falta.
+- **P15 · Los controles en ALMA.** Manuel entregó fotos del formulario el 2-nov-2026. Orden visto (Manuel confirmó que no falta ningún campo entre CPAP y Volumen de Soporte):
   - **Sedación y equipo:** SAS · RASS · Modelo Ventilador · Monitoreo BIS · Modo de Ventilación · Tipo de Humidificación · % de Soporte.
   - **Frecuencia y volumen:** FR programada · FR total · Vol. Corriente Programado · Vol. Corriente Espirado · Vol. Minuto.
   - **Presiones:** Pico · Meseta (Pº Media) · Soporte · Soporte sobre PEEP · Control · CPAP · Volumen de Soporte · PEEP Programado · PEEP Paciente.
@@ -162,7 +163,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
   - **Vía aérea y humidificación:** Pº Cuff · TET Comisura labial · TET Tipo · Alarmas Ventilador Activas · Alarma Presión media VA activa · Temperatura de Humidificación · Revisión Nivel de Agua Humidificación.
   - **Cierre:** Fecha, Hora, Ubicación (obligatorios) · Comentarios · Usuario · Contraseña.
 
-  FC, P. Arterial, Glasgow y DVA no aparecen en este formulario, así que no entran en la vista. Falta que Manuel responda: ¿qué campos se llenan siempre?; y a qué campo va cada casilla ambigua del papel: Vol. Tidial (programado o espirado), Frecuencia (programada o total), P Sop (Soporte o Soporte sobre PEEP), Compliance (estática o dinámica), P. Media y P. Plateau (ALMA muestra una sola «Meseta (Pº Media)»), SAS/Escalón (ALMA pide solo SAS). Sin esto no se programa la vista; la etapa 1 no depende de esto.
+  FC, P. Arterial, Glasgow y DVA no aparecen en este formulario, así que no entran en la vista. Las casillas ambiguas quedaron en R25. Falta que Manuel responda: ¿qué campos se llenan siempre?; que confirme que con presión soporte la Frecuencia va en FR total (su respuesta quedó cortada en ese punto) y que «observaciones» es el campo Comentarios de ALMA. Sin esto no se programa la vista; la etapa 1 no depende de esto.
 - **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
 
 **Institucionales (bloquean la etapa 3, no el piloto con papel en paralelo):**
