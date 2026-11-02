@@ -1,10 +1,10 @@
 # PRD — Control de cabecera: la hoja del día, en el teléfono
 
-**Estado:** Borrador, esperando decisiones de Diego y Manuel (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
+**Estado:** Borrador. Manuel respondió P01 a P05 el 2-nov-2026; falta P06 y la revisión de Diego (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
 
 **Maqueta (datos ficticios):** `https://claude.ai/artifact/CYGQVyAULnDiq4HjHLVKc7`. Es privada: hay que compartirla para que Diego la abra.
 
-**Alcance:** registrar desde el teléfono, junto a la cama, las casillas de las hojas del día (`RK_PG1` y `RK_PG2`, la hoja de registro de dos carillas); ver e imprimir esa hoja con lo registrado; y prellenar con ella la evolución que después se pega en ALMA.
+**Alcance:** registrar desde el teléfono, junto a la cama, las casillas de las hojas del día (`RK_PG1` y `RK_PG2`, la hoja de registro de dos carillas); ver e imprimir esa hoja con lo registrado desde la app en el computador; y prellenar con ella la evolución que después se pega en ALMA.
 
 **NO toca:** las 396 columnas de `EVOLUCIONES`, el cálculo del REM y de los indicadores, el formulario largo `#kf` (salvo el prellenado de §4), la hoja PVE, la APK, la RHB y el login real (`PRD_PWA_Y_LOGIN_REAL.md`). No hay integración con ALMA ni TrakCare.
 
@@ -22,14 +22,14 @@
 
 **ANTES.** Manuel está de turno en la UCI. Junto a la cama controla a su paciente y anota los valores en la hoja impresa: frecuencia cardíaca, presión, Glasgow, SAS, DVA y los parámetros del ventilador. Al evolucionar, abre la app y vuelve a escribir lo que ya tiene en el papel. Después pega el texto en ALMA. El mismo dato se registró dos veces, y lo anotado durante el turno solo existe en una hoja que nadie más puede consultar desde otro lugar.
 
-**DESPUÉS.** Manuel saca el teléfono junto a la cama y toca la cama. Aparecen las mismas casillas de su hoja, con la toma anterior en gris. Cambia lo distinto y guarda. Esa toma ocupa la siguiente columna de la hoja, igual que en papel. Al evolucionar, el texto ya trae lo que anotó: solo escribe su juicio clínico y lo que la hoja no sabe, lo revisa, lo guarda y lo pega en ALMA.
+**DESPUÉS.** Manuel saca el teléfono junto a la cama y toca la cama. Aparecen las mismas casillas de su hoja, con la toma anterior en gris. Cambia lo distinto y guarda. Esa toma ocupa la siguiente columna de la hoja, igual que en papel. Después, en el computador, ve la hoja completa. Al evolucionar, el texto ya trae lo que anotó: solo escribe su juicio clínico y lo que la hoja no sabe, lo revisa, lo guarda y lo pega en ALMA.
 
 ## 3 · Objetivos y no-objetivos
 
 - **O1 · Las mismas casillas.** Cada rótulo de `RK_PG1` y `RK_PG2` existe en la hoja digital con su mismo nombre. Se comprueba contra la plantilla, no a ojo.
 - **O2 · Una toma rápida.** Registrar una toma no pasa por el formulario de la evolución ni por su guardado de 13 a 17 viajes (medido el 8-ago-2026). Su tiempo real se mide en la planilla antes de prometer una cifra.
 - **O3 · Usable con una mano.** A 390 px, sin desborde horizontal y con objetivos de toque de al menos 44 px.
-- **O4 · Hoja completa.** La hoja digital y su impresión muestran lo registrado en las mismas posiciones del papel.
+- **O4 · Hoja completa, en el computador.** En el computador, la hoja digital y su impresión muestran lo registrado en las mismas posiciones del papel. En el teléfono, el control solo registra.
 - **O5 · Evolución prellenada.** Lo anotado llega a la evolución sin volver a escribirlo, salvo los casos de R9.
 - **O6 · Cifras intactas.** El REM y los indicadores dan lo mismo antes y después de instalar esto.
 - **O7 · Retiro con respaldo.** El papel se retira solo con autorización escrita, piloto cumplido y plan de caída.
@@ -47,28 +47,28 @@
 ```
 HOY                                      DESPUÉS
 Imprimir hoja del día                    Tocar la cama en el teléfono
-Anotar a mano junto a la cama            Registrar la toma (hasta 9 en la hoja)
-Volver a escribir en #kf                 Abrir #kf ya prellenado
+Anotar a mano junto a la cama            Registrar la toma (mínimo 3 por turno)
+Volver a escribir en #kf                 En el PC: abrir #kf ya prellenado
 Guardar evolución (13-17 viajes)         Completar y guardar evolución (igual que hoy)
-Copiar texto → pegar en ALMA             Copiar texto → pegar en ALMA
-La hoja queda en papel                   La hoja queda en la base; impresa solo si se pide
+Copiar texto → pegar en ALMA             En el PC: copiar texto → pegar en ALMA
+La hoja queda en papel                   La hoja queda en la base; se ve en el PC e impresa si se pide
 ```
 
 **Cuatro pantallas de registro, todas con rótulos del papel:**
 
 | Pantalla | Casillas | Cuántas veces |
 |---|---|---|
-| Toma | Monitorización: HORA, Frec. Cardiaca, P. Arterial, P. A. Media, PIC/PPC, Glasgow, S5Q, SAS/Escalón, DVA. Terapia ventilatoria: Modo, Vol. Tidial, F Max/T ins, Frecuencia, PEEP/EPAP, P Sop/IPAP, P. Máxima, P. Media, P. Plateau, P. Distensión, Compliance, Auto PEEP, Relación I:E, I. Tobin, Vol. Minuto, FiO2, SpO2, FIRMA | Hasta 9 por hoja |
+| Toma | Monitorización: HORA, Frec. Cardiaca, P. Arterial, P. A. Media, PIC/PPC, Glasgow, S5Q, SAS/Escalón, DVA. Terapia ventilatoria: Modo, Vol. Tidial, F Max/T ins, Frecuencia, PEEP/EPAP, P Sop/IPAP, P. Máxima, P. Media, P. Plateau, P. Distensión, Compliance, Auto PEEP, Relación I:E, I. Tobin, Vol. Minuto, FiO2, SpO2, FIRMA | Mínimo 3 por turno; pueden ser más (R18) |
 | Turno | Sop. ventilatorio/O2, Horario atención (4), Auscultación (2 líneas), Sec. Bronquiales (2 líneas) | Día y Noche |
 | Lab. | HORA, GSA: Ph, PaCO2, PaO2, HCO3, EB, Sat O2, PaFi, Lactato, PCR, PCT; Procedimientos y observaciones | 6 columnas; la primera sigue viniendo del gas importado |
 | Carilla 2 | Contraindicación Absoluta y Relativa con Observación; MRC-ss; FSS-ICU; Protocolo de weaning; evaluaciones adicionales de fuerza muscular y de pacientes neurológicos y neuroquirúrgicos | Según corresponda |
 
-**Piezas que se reutilizan:** `rkHojaHTML` y sus comodines para imprimir; `_fechaPapel` y `_turnoLogico` para fechar; `conLock`, `repoInsertar` y `_repoAsegurarFilas` para guardar; el borrador local sin identidad (`_BORR_SIN_IDENTIDAD`) ante una falla; `copiar()` para el portapapeles; `esMovil()` y el corte de 740 px; el interruptor en `CONFIG`, como `PLANTILLAS_ACTIVAS`.
+**Piezas que se reutilizan:** `rkHojaHTML` y sus comodines para imprimir; `_turnoLogico` para fechar la hoja con registros (R21); `conLock`, `repoInsertar` y `_repoAsegurarFilas` para guardar; el borrador local sin identidad (`_BORR_SIN_IDENTIDAD`) ante una falla; `copiar()` para el portapapeles; `esMovil()` y el corte de 740 px; el interruptor en `CONFIG`, como `PLANTILLAS_ACTIVAS`.
 
 **Etapas:**
 
-1. **Piloto:** pantallas de registro, hoja digital e impresión llena, encendidas por `CONFIG` en 2 o 3 camas. El papel sigue en paralelo.
-2. **Evolución:** prellenado de `#kf` y copia de la tabla de tomas, en los dos motores.
+1. **Piloto:** pantallas de registro en el teléfono; hoja digital e impresión llena en el computador. Se encienden por `CONFIG` en 2 o 3 camas. El papel sigue en paralelo.
+2. **Evolución:** prellenado de `#kf`, que se va actualizando según R19, y copia de la tabla de tomas desde el computador.
 3. **Retiro:** se deja de imprimir en blanco, cumplido O7.
 
 ## 5 · Los datos
@@ -89,7 +89,7 @@ La hoja queda en papel                   La hoja queda en la base; impresa solo 
 - `CONFIG.CONTROL_CABECERA_ACTIVO` nace en `FALSE`: sin él, producción no cambia.
 - Un identificador generado en el cliente evita que un reintento duplique la toma.
 - Las escrituras corren en `conLock`.
-- El tope de 9 columnas se aplica según la decisión P01.
+- No hay tope de tomas: la décima se guarda igual (R18).
 
 **Inventario de consumidores.** Medido con `grep` sobre `develop` (`e15b5fb`). Antes de programar, hay que confirmarlo con el RAG.
 
@@ -101,9 +101,9 @@ La hoja queda en papel                   La hoja queda en la base; impresa solo 
 | Traslado de cama | `_reetiquetarEpisodioACama`, `svc_camas.gs:514`; guardia `mover_camas.js` | Debe re-estampar `ID_CAMA` en las hojas nuevas |
 | Alta | `darAltaPaciente`, `svc_camas.gs:180`; `_archivarEvolucionesDeCama`, :709 | Las hojas nuevas no se archivan, como `EVALUACIONES`: quedan por `PATIENT_ID`. Hay que probarlo |
 | Deshacer egreso | `desegresarPaciente`, `svc_camas.gs:364`; guardia `desegreso.js` | Tras deshacer, la hoja del episodio sigue visible. 7.06 aún no está publicada |
-| Impresión | `rkHojaHTML`, `index.html:17566`; `RK_PG1` y `RK_PG2`, :17459 y :17468; `_rkConteo`, :17863; guardias `hoja_registro_dia.js`, `hojas_dia.js` | Llena las celdas, sin cambiar filas de 14 px ni una carilla por página. Se mide el alto |
+| Impresión | `rkHojaHTML`, `index.html:17566`; `RK_PG1` y `RK_PG2`, :17459 y :17468; `_rkConteo`, :17863; `_fechaPapel`, :17480; guardias `hoja_registro_dia.js`, `hojas_dia.js` | Llena las celdas, sin cambiar filas de 14 px ni una carilla por página. Se mide el alto. La hoja con registros usa la fecha de turno (R21); la hoja en blanco sigue con el reloj |
 | Prellenado | `fillFormReplica`, `index.html:6511`; `_HER_CAMPOS`, :7157; tabla `_CASCADAS` | Etapa 2. No debe disparar cascadas clínicas ni marcar el formulario como modificado |
-| Texto | `genTexto`, `index.html:10136`; `generarTextoEvolucion`, `dominio_texto.gs:42` | Los motores no cambian salvo P03: leen los mismos campos del formulario |
+| Texto | `genTexto`, `index.html:10136`; `generarTextoEvolucion`, `dominio_texto.gs:42` | Los motores no cambian: leen los mismos campos del formulario, y FC y P. Arterial siguen fuera del texto (R20) |
 | Hoja UCI | `HJ_F`, `index.html:9203`; guardia `hoja_uci.js` | Sin cambios en esta tanda: sigue con un valor por turno |
 | Móvil | `abrirPanel`, `index.html:5486`; `esMovil`, :11974; guardias `movil.js`, `movil_panel.js` | Entrada nueva desde la tarjeta. El acordeón y `.mnav` no se tocan |
 | Entrega al editor | `build/que_pegar.js`, `paquete.js`, cohete; nuevo `svc_*.gs` se fusiona en `servicios.gs` | Revisar nombres con `grep`: el espacio global es único |
@@ -127,6 +127,11 @@ La hoja queda en papel                   La hoja queda en la base; impresa solo 
 - **R15 · Blanco y negro.** La impresión no depende del color.
 - **R16 · Prueba de cada guardia.** Cada guardia nueva se ve roja contra el código sin arreglar y usa rutas reales de la pantalla, con fechas relativas y hora fijada.
 - **R17 · Lado simétrico.** Toda prueba clínica pregunta también qué dato verdadero deja de verse.
+- **R18 · Tomas.** El mínimo es de 3 tomas por turno y pueden ser más. Las columnas se llenan en orden. El mínimo no bloquea el guardado ni genera alertas. Al llegar a 9, la app avisa, y la toma siguiente se guarda igual y se ve en el computador. Cómo se imprime queda en P14.
+- **R19 · La evolución sigue a las tomas.** La primera toma del turno prellena la evolución. Desde la segunda, cada toma nueva actualiza ese prellenado, de modo que siempre refleja la última. R9 limita qué campos se llenan y R10 sigue mandando: ante un texto editado o una evolución guardada, la app pregunta antes.
+- **R20 · FC y P. Arterial.** No se narran en el texto de la evolución. Van en la tabla de tomas.
+- **R21 · Fecha de la hoja.** La hoja del 2 de noviembre reúne el Día del 2 y la Noche que empieza ese día, incluida la madrugada del 3. Una toma de las 02:00 del 3 va en esa hoja. La hoja con registros se fecha con el turno, aunque se imprima de madrugada: hoy `_fechaPapel` usa el reloj y le pondría 3 de noviembre.
+- **R22 · Teléfono y computador.** En el teléfono, el control de cabecera solo muestra las pantallas de registro, con la toma anterior en gris como referencia (R4). La hoja, la impresión, la evolución y la copia hacia ALMA se usan en el computador. La vista móvil que ya existe no se retira (NO1).
 
 **Promesas:**
 
@@ -140,12 +145,13 @@ La hoja queda en papel                   La hoja queda en la base; impresa solo 
 
 **Clínicas y de uso (Manuel y Diego):**
 
-- **P01 · Las 9 columnas.** ¿Cuántas tomas se hacen por turno y cómo se reparten las columnas? La franja superior separa Día y Noche, pero la grilla no. Propuesta: llenarlas en orden y avisar al llegar a 9. Hasta decidir, no se fija el reparto.
-- **P02 · Qué toma escribe la evolución.** Propuesta: la última del turno. Sin esta decisión no parte la etapa 2.
-- **P03 · FC y P. Arterial en el texto.** La evolución de hoy no las narra. Propuesta: mantenerlo y llevarlas en la tabla de tomas. Si se agregan, cambian los dos motores y hay que revisar `paridad_v3` y las plantillas.
-- **P04 · Qué se pega en ALMA y desde dónde.** ¿Solo la evolución o también la tabla? ¿ALMA se abre en el teléfono o solo en el PC? El portapapeles del teléfono no llega al PC. Si es solo PC, se copia desde la app abierta allí.
-- **P05 · Fecha de la hoja.** El papel se fecha con el reloj (`_fechaPapel`), y el turno noche llega hasta las 9 del día siguiente (`_turnoLogico`). Propuesta: la hoja digital agrupa Día y Noche de la misma fecha de turno; una toma de las 02:00 va en la noche del día anterior. Falta confirmar que así se usa el papel.
-- **P06 · Historia.** Manuel confirma o corrige §2.
+- ✅ **P01 · Las 9 columnas.** Respondido por Manuel (2-nov-2026): mínimo 3 tomas, pueden ser más; el teléfono solo registra y los registros se ven en el computador. Ver R18 y R22. Lo que falta está en P14.
+- ✅ **P02 · Qué toma escribe la evolución.** Respondido por Manuel (2-nov-2026): se va actualizando desde la segunda toma en adelante. Ver R19.
+- ✅ **P03 · FC y P. Arterial en el texto.** Manuel aceptó la propuesta (2-nov-2026). Ver R20.
+- 🟡 **P04 · Qué se pega en ALMA y desde dónde.** Manuel aceptó la propuesta (2-nov-2026): se copia desde la app abierta en el computador, porque el portapapeles del teléfono no llega al PC. Falta decidir si se pega solo la evolución o también la tabla de tomas. La etapa 2 no fija esa copia hasta decidirlo.
+- ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
+- **P06 · Historia.** Manuel confirma o corrige §2. Sigue abierto, y la frase nueva sobre el computador también queda por confirmar.
+- **P14 · Más de 9 tomas al imprimir.** La carilla trae 9 columnas. Propuesta: una hoja de continuación con las mismas casillas, solo cuando haga falta. Le toca a Manuel y Diego. Mientras no se decida, la toma se guarda y se ve en el computador, y la impresión avisa cuántas tomas no caben.
 - **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
 
 **Institucionales (bloquean la etapa 3, no el piloto con papel en paralelo):**
