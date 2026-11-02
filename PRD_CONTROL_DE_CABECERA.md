@@ -31,12 +31,12 @@
 - **O3 · Usable con una mano.** A 390 px, sin desborde horizontal y con objetivos de toque de al menos 44 px.
 - **O4 · Hoja completa, en el computador.** En el computador, la hoja digital y su impresión muestran lo registrado en las mismas posiciones del papel. En el teléfono, el control solo registra.
 - **O5 · Evolución prellenada.** Lo anotado llega a la evolución sin volver a escribirlo, salvo los casos de R9.
-- **O6 · Cifras intactas.** El REM y los indicadores dan lo mismo antes y después de instalar esto.
+- **O6 · Cifras intactas.** El REM y los indicadores dan lo mismo antes y después de instalar esto. Registrar un control no suma sesiones: al REM llegan las atenciones declaradas, como hoy (R37).
 - **O7 · Retiro con respaldo.** Retirar el papel no es opcional: la revisión lo describe como una orden prácticamente del gobierno, con ALMA como registro clínico digital (sin documento a la vista). Lo que se decide es cuándo: con piloto cumplido y plan de caída.
 
 - **NO1 ·** No rediseña el formulario largo ni la barra móvil. El control es una entrada corta al lado de ellos.
 - **NO2 ·** No cambia ni agrega columnas a `EVOLUCIONES`.
-- **NO3 ·** No trae categorías del RCE a la hoja. Las casillas son las del papel. Excepciones: Glasgow O, V y M y la dosis de DVA, solo en el teléfono (R9), y la anotación de procedimientos (R33).
+- **NO3 ·** No trae categorías del RCE a la hoja. Las casillas son las del papel. Excepciones: Glasgow O, V y M y la dosis de DVA, solo en el teléfono (R9), y la anotación de procedimientos (R33). También, los eventos de riesgo (R39) y los campos del manual de Diego (R40).
 - **NO4 ·** No se integra con ALMA ni TrakCare: el paso es copiar y pegar.
 - **NO5 ·** No automatiza eventos de vía aérea, que siguen siendo manuales por decisión de Diego.
 - **NO6 ·** No agrega app instalable ni diseña el login aquí: eso vive en `PRD_PWA_Y_LOGIN_REAL.md`. Pero el piloto con teléfonos personales no parte con acceso abierto (P09 y P20).
@@ -64,6 +64,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 | Submenú Cuidados neuromusculares | Contraindicación Absoluta y Relativa con Observación; MRC-ss; FSS-ICU; evaluaciones adicionales de fuerza muscular y de pacientes neurológicos y neuroquirúrgicos | Según corresponda |
 | Submenú Protocolo de weaning | Parámetros de evaluación previa, INICIO PVE con su conteo (R31) y Extubación fuera de protocolo | Según corresponda |
 | Procedimientos | Procedimiento, hora y detalle opcional | Los que ocurran (R33) |
+| Evento de riesgo | Evento, hora y descripción breve (R39) | Los que ocurran |
 
 **Piezas que se reutilizan:** `rkHojaHTML` y sus comodines para imprimir; `_turnoLogico` para fechar la hoja con registros (R21); `conLock`, `repoInsertar` y `_repoAsegurarFilas` para guardar; el borrador local sin identidad (`_BORR_SIN_IDENTIDAD`) ante una falla; `copiar()` para el portapapeles; `esMovil()` y el corte de 740 px; el interruptor en `CONFIG`, como `PLANTILLAS_ACTIVAS`.
 
@@ -108,6 +109,8 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 | Texto | `genTexto`, `index.html:10136`; `generarTextoEvolucion`, `dominio_texto.gs:42` | Los motores no cambian: leen los mismos campos del formulario, y FC y P. Arterial siguen fuera del texto (R20) |
 | Tamizaje de PVE | `candidatoPve`, chips en `index.html:5255` y `:17317` | No se toca. Antes de programar R31 hay que comparar sus criterios con los del protocolo: no pueden decir cosas distintas sobre el mismo paciente |
 | Procedimientos del turno | Catálogo en `index.html:11785`; hoja `PROCEDIMIENTOS` | El catálogo se reutiliza para elegir (R33). La hoja `PROCEDIMIENTOS` no se escribe desde el teléfono |
+| Buzón y campana | `notifRegistrar`, `svc_notificaciones.gs:25`; hoja `NOTIFICACIONES`; guardia `buzon_campana.js` | Tipo nuevo para el evento de riesgo (R39). El registro sigue siendo de solo agregar |
+| Copia de la evolución | `copiar()`, `index.html:9921`, con `data-nodirty` | Deja la marca «Transcrito» (R38) sin marcar el formulario como modificado |
 | Hoja UCI | `HJ_F`, `index.html:9203`; guardia `hoja_uci.js` | Sin cambios en esta tanda: sigue con un valor por turno |
 | Móvil | `abrirPanel`, `index.html:5486`; `esMovil`, :11974; guardias `movil.js`, `movil_panel.js` | Entrada nueva desde la tarjeta. El acordeón y `.mnav` no se tocan |
 | Entrega al editor | `build/que_pegar.js`, `paquete.js`, cohete; nuevo `svc_*.gs` se fusiona en `servicios.gs` | Revisar nombres con `grep`: el espacio global es único |
@@ -150,6 +153,10 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - **R34 · DVA con droga y cantidad (Manuel, 2-nov-2026).** Bajo la dosis, cada fila pide cuál droga y qué cantidad, y un botón + suma otra, hasta 6 como el formulario. Se sugieren nombres, pero se puede escribir otro. La casilla DVA de la hoja se arma sola, por ejemplo «NA 0,1 + Vasopresina 0,03». Con dos o más drogas, el formulario queda en «drogas en paralelo» con su número. Los motores de texto no cambian, así que la evolución sigue diciendo la dosis, sin nombrar la droga. Baja, media y alta se siguen marcando a mano mientras no haya cortes (P22).
 - **R35 · Auscultación y secreciones (Manuel, 2-nov-2026).** Tienen una pestaña chica propia, con las mismas opciones y reglas del RCE: Murmullo Pulmonar, Ruidos Agregados con Localización y «+ ruido», Características, Reología (bloqueada sin Características) y Cantidad. Hay un solo registro por turno, Día y Noche (Manuel, 2-nov-2026): guardar de nuevo lo corrige, sin borrar el anterior (R8). «Tose y deglute» aparece solo sin vía aérea artificial, igual que hoy. Cada registro rellena la evolución de su turno y va en su columna de la hoja.
 - **R36 · Sin laboratorio en el teléfono (Manuel, 2-nov-2026).** De momento, el teléfono sirve para registrar controles y tener información rápida a mano: no anota laboratorio. El gas importado sigue saliendo en la hoja del computador (R3), y el resto del laboratorio se anota como hoy.
+- **R37 · Atenciones y REM (Manuel, 2-nov-2026: «la sesion suma todas las atenciones del dia al rem»).** Todas las atenciones del día suman al REM. Hoy el cálculo ya lo hace: `svc_rem.gs` suma `RESP_KTR_CANT` y `KTM_CANT` de cada evolución, así que no cambia. Lectura de esta redacción, por confirmar en P24: un control de cabecera que solo anota parámetros no es una atención y no suma.
+- **R38 · Transcrito (manual de Diego).** Cada evolución muestra en el computador si está «Pendiente» o «Transcrito». Copiarla con el botón de la app la deja «Transcrito», con hora y firma. Si después se edita, vuelve a «Pendiente». La marca dice que se copió, no que ALMA la recibió, y no cubre los controles que se teclean aparte (R24 y R28). Se guarda en `HOJA_DIA` (NO2).
+- **R39 · Evento de riesgo (manual de Diego).** Desde el teléfono se elige el evento (por ejemplo, autoextubación), se pone la hora exacta y una descripción breve. Eso deja un aviso en el buzón y la campana del computador y arma un informe prellenado para copiar. El aviso nombra la cama, sin nombre ni RUT. Nada sale por correo. Igual que en R33, anotarlo no registra el evento ni cuenta para el REM o los indicadores: al abrir la evolución, la app recuerda registrarlo allí (NO5). El formato del informe depende de P25.
+- **R40 · Campos nuevos (manual de Diego).** El teléfono suma, opcionales: Flujo Pico de Tos, NIF y qué bloqueador neuromuscular se usa. No están en el papel: se guardan en `HOJA_DIA` y se ven en el computador, sin agregar columnas (NO2) ni rellenar el formulario. El semáforo del Flujo Pico (55-60 L/min) es solo orientación. Ver P26.
 
 **Promesas:**
 
@@ -183,7 +190,12 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - **P17 · Ventana aparte en el hospital.** Falta probar en el Chrome del hospital que el RCE, servido por Apps Script, pueda abrir la ventana angosta, y que ALMA se pueda usar en el ancho que queda libre. Le toca a Manuel, en terreno.
 - ✅ **P18 · SAS 1 y S5Q 2 frente a MRC y FSS.** Respondido en la revisión (2-nov-2026): «está bien mantenerlo así». Se lee como lo que este punto ya proponía: esos datos no se rellenan, la hoja los conserva como se anotaron y el formulario mantiene sus reglas.
 - **P19 · Auto PEEP 0 se guarda vacío.** En la prueba, el guardado actual convirtió el 0 en nulo. Es independiente del control de cabecera y conviene arreglarlo aparte; falta confirmar si llega así a la planilla real. Les toca a Manuel y a Diego.
-- **P22 · Unidad y cortes de DVA.** ¿En qué unidad se anota la cantidad? ¿Hay cortes por droga para calcular baja, media y alta? Le toca a Diego; mientras tanto, cantidad libre y dosis a mano.
+- **P22 · Unidad y cortes de DVA.** ¿En qué unidad se anota la cantidad? ¿Hay cortes por droga para calcular baja, media y alta? Le toca a Diego; mientras tanto, cantidad libre y dosis a mano. Su manual propone, para noradrenalina en mcg/kg/min: baja bajo 0,1; media de 0,1 a 0,3; alta sobre 0,3. Falta que confirme si es la regla de la unidad y qué pasa con 0,3 justo: hoy las pautas de la app dicen «≥0.3» en un lugar y «>0.3» en otro.
+- **P24 · Qué es una atención para el REM.** Manuel fijó que suman todas las del día (R37). Falta confirmar con Diego que un control sin terapia no suma, y si «Horario atención» debe sugerir la cantidad de sesiones. Mientras tanto, la cantidad se declara en la evolución, como hoy.
+- **P25 · Informe de evento de riesgo.** ¿Qué formato usa la unidad para la notificación y a quién se le entrega? Sin ese formato, el informe de R39 no se cierra. Le toca a Diego.
+- **P26 · NIF y Pimáx.** ¿El NIF del manual es distinto del Pimáx que ya se registra (`fPIM`)? Si es lo mismo, no se agrega otra casilla. Le toca a Diego.
+- **P27 · Dosis de sedantes.** Manuel aceptó registrar dosis de fármacos (2-nov-2026), lo que revierte el «no se registran dosis» de `PRD_SAS_REAL.md`, decisión de Diego. La DVA ya está en R34. Los sedantes no entran en esta tanda: tocan el formulario y los motores de texto, y necesitan su OK y su propio PRD.
+- **P28 · APK digital.** Manuel confirma que técnicamente se puede (2-nov-2026). Sigue fuera de este PRD. Cuando se haga, no se valida con un solo clic como propone el manual: cada criterio se marca por separado, porque es una firma de seguridad.
 - ✅ **P23 · Auscultación y secreciones por turno.** Respondido por Manuel (2-nov-2026): uno por turno. Ver R35.
 - **P07 · Criterios del protocolo de weaning.** La revisión confirmó que el protocolo trae menos de 8 y que debe calcularse (R31). Falta que Diego confirme si son los 7 parámetros impresos y si la fila en blanco se elimina, y qué cuenta como «cumple» en cada uno. Mientras tanto, R31 no se programa.
 
