@@ -1,6 +1,6 @@
 # PRD — Control de cabecera: la hoja del día, en el teléfono
 
-**Estado:** Borrador. Manuel respondió P01 a P05 el 2-nov-2026; falta P06 y la revisión de Diego (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
+**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; siguen abiertos parte de P04 y P14 (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
 
 **Maqueta (datos ficticios):** `https://claude.ai/artifact/CYGQVyAULnDiq4HjHLVKc7`. Es privada: hay que compartirla para que Diego la abra.
 
@@ -18,7 +18,7 @@
 
 ## 2 · La historia
 
-> ⚠️ Escrita a partir del pedido de Manuel (2-nov-2026). Él debe confirmar que refleja el turno real: los detalles de la escena no se midieron.
+> Escrita a partir del pedido de Manuel y confirmada por él (2-nov-2026). Los detalles de la escena no se midieron.
 
 **ANTES.** Manuel está de turno en la UCI. Junto a la cama controla a su paciente y anota los valores en la hoja impresa: frecuencia cardíaca, presión, Glasgow, SAS, DVA y los parámetros del ventilador. Al evolucionar, abre la app y vuelve a escribir lo que ya tiene en el papel. Después pega el texto en ALMA. El mismo dato se registró dos veces, y lo anotado durante el turno solo existe en una hoja que nadie más puede consultar desde otro lugar.
 
@@ -150,7 +150,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - ✅ **P03 · FC y P. Arterial en el texto.** Manuel aceptó la propuesta (2-nov-2026). Ver R20.
 - 🟡 **P04 · Qué se pega en ALMA y desde dónde.** Manuel aceptó la propuesta (2-nov-2026): se copia desde la app abierta en el computador, porque el portapapeles del teléfono no llega al PC. Falta decidir si se pega solo la evolución o también la tabla de tomas. La etapa 2 no fija esa copia hasta decidirlo.
 - ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
-- **P06 · Historia.** Manuel confirma o corrige §2. Sigue abierto, y la frase nueva sobre el computador también queda por confirmar.
+- ✅ **P06 · Historia.** Manuel confirmó §2 (2-nov-2026), incluida la frase sobre el computador.
 - **P14 · Más de 9 tomas al imprimir.** La carilla trae 9 columnas. Propuesta: una hoja de continuación con las mismas casillas, solo cuando haga falta. Le toca a Manuel y Diego. Mientras no se decida, la toma se guarda y se ve en el computador, y la impresión avisa cuántas tomas no caben.
 - **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
 
