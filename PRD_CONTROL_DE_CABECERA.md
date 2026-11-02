@@ -1,6 +1,6 @@
 # PRD — Control de cabecera: la hoja del día, en el teléfono
 
-**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; sigue abierto P15 en una confirmación (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
+**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
 
 **Maqueta (datos ficticios):** `https://claude.ai/artifact/CYGQVyAULnDiq4HjHLVKc7`. Es privada: hay que compartirla para que Diego la abra.
 
@@ -68,7 +68,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 **Etapas:**
 
 1. **Piloto:** pantallas de registro en el teléfono; hoja digital e impresión llena en el computador. Se encienden por `CONFIG` en 2 o 3 camas. El papel sigue en paralelo.
-2. **Evolución:** prellenado de `#kf`, que se va actualizando según R19, copia de la evolución y vista para ALMA en el computador (R23 y R24). La vista no se programa sin P15.
+2. **Evolución:** prellenado de `#kf`, que se va actualizando según R19, copia de la evolución y vista para ALMA en el computador (R23 y R24).
 3. **Retiro:** se deja de imprimir en blanco, cumplido O7.
 
 ## 5 · Los datos
@@ -156,7 +156,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
 - ✅ **P06 · Historia.** Manuel confirmó §2 (2-nov-2026), incluida la frase sobre el computador.
 - ✅ **P14 · Más de 9 tomas al imprimir.** Respondido por Manuel (2-nov-2026): la carilla trae 9 columnas y lo que no cabe sigue en una hoja de continuación con las mismas casillas, solo cuando haga falta.
-- **P15 · Los controles en ALMA.** Manuel entregó fotos del formulario el 2-nov-2026. Orden visto (Manuel confirmó que no falta ningún campo entre CPAP y Volumen de Soporte):
+- ✅ **P15 · Los controles en ALMA.** Manuel entregó fotos del formulario el 2-nov-2026. Orden visto (Manuel confirmó que no falta ningún campo entre CPAP y Volumen de Soporte):
   - **Sedación y equipo:** SAS · RASS · Modelo Ventilador · Monitoreo BIS · Modo de Ventilación · Tipo de Humidificación · % de Soporte.
   - **Frecuencia y volumen:** FR programada · FR total · Vol. Corriente Programado · Vol. Corriente Espirado · Vol. Minuto.
   - **Presiones:** Pico · Meseta (Pº Media) · Soporte · Soporte sobre PEEP · Control · CPAP · Volumen de Soporte · PEEP Programado · PEEP Paciente.
@@ -164,7 +164,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
   - **Vía aérea y humidificación:** Pº Cuff · TET Comisura labial · TET Tipo · Alarmas Ventilador Activas · Alarma Presión media VA activa · Temperatura de Humidificación · Revisión Nivel de Agua Humidificación.
   - **Cierre:** Fecha, Hora, Ubicación (obligatorios) · Comentarios · Usuario · Contraseña.
 
-  FC, P. Arterial, Glasgow y DVA no aparecen en este formulario, así que no entran en la vista. Las casillas ambiguas quedaron en R25. Los campos que se llenan siempre quedaron en R26. Manuel confirmó (2-nov-2026) que con presión soporte la Frecuencia va en FR total, que «observaciones» es el campo Comentarios de ALMA y que driving pressure y flujo son P. Distensión y F Max de la hoja. Falta que confirme que la presión control se anota en la casilla P Sop/IPAP, porque la hoja no trae otra. Sin esto no se programa la vista; la etapa 1 no depende de esto.
+  FC, P. Arterial, Glasgow y DVA no aparecen en este formulario, así que no entran en la vista. Las casillas ambiguas quedaron en R25. Los campos que se llenan siempre quedaron en R26. Manuel confirmó (2-nov-2026) que con presión soporte la Frecuencia va en FR total, que «observaciones» es el campo Comentarios de ALMA que driving pressure y flujo son P. Distensión y F Max de la hoja, y que la presión control se anota en la casilla P Sop/IPAP, porque la hoja no trae otra.
 - **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
 
 **Institucionales (bloquean la etapa 3, no el piloto con papel en paralelo):**
