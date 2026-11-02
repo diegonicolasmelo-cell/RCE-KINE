@@ -1,6 +1,6 @@
 # PRD — Control de cabecera: la hoja del día, en el teléfono
 
-**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; siguen abiertos parte de P04 y P14 (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
+**Estado:** Aprobado por Manuel (2-nov-2026), pendiente de la revisión de Diego. No se programa hasta esa revisión; siguen abiertos P14 y P15 (§7) · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-02
 
 **Maqueta (datos ficticios):** `https://claude.ai/artifact/CYGQVyAULnDiq4HjHLVKc7`. Es privada: hay que compartirla para que Diego la abra.
 
@@ -50,7 +50,7 @@ Imprimir hoja del día                    Tocar la cama en el teléfono
 Anotar a mano junto a la cama            Registrar la toma (mínimo 3 por turno)
 Volver a escribir en #kf                 En el PC: abrir #kf ya prellenado
 Guardar evolución (13-17 viajes)         Completar y guardar evolución (igual que hoy)
-Copiar texto → pegar en ALMA             En el PC: copiar texto → pegar en ALMA
+Copiar texto → pegar en ALMA             En el PC: copiar evolución y controles de VM → pegar en ALMA
 La hoja queda en papel                   La hoja queda en la base; se ve en el PC e impresa si se pide
 ```
 
@@ -68,7 +68,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 **Etapas:**
 
 1. **Piloto:** pantallas de registro en el teléfono; hoja digital e impresión llena en el computador. Se encienden por `CONFIG` en 2 o 3 camas. El papel sigue en paralelo.
-2. **Evolución:** prellenado de `#kf`, que se va actualizando según R19, y copia de la tabla de tomas desde el computador.
+2. **Evolución:** prellenado de `#kf`, que se va actualizando según R19, y dos copias desde el computador: la evolución y los controles de VM en el orden de ALMA (R23). La segunda no se programa sin P15.
 3. **Retiro:** se deja de imprimir en blanco, cumplido O7.
 
 ## 5 · Los datos
@@ -132,6 +132,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - **R20 · FC y P. Arterial.** No se narran en el texto de la evolución. Van en la tabla de tomas.
 - **R21 · Fecha de la hoja.** La hoja del 2 de noviembre reúne el Día del 2 y la Noche que empieza ese día, incluida la madrugada del 3. Una toma de las 02:00 del 3 va en esa hoja. La hoja con registros se fecha con el turno, aunque se imprima de madrugada: hoy `_fechaPapel` usa el reloj y le pondría 3 de noviembre.
 - **R22 · Teléfono y computador.** En el teléfono, el control de cabecera solo muestra las pantallas de registro, con la toma anterior en gris como referencia (R4). La hoja, la impresión, la evolución y la copia hacia ALMA se usan en el computador. La vista móvil que ya existe no se retira (NO1).
+- **R23 · Dos pegados en ALMA.** En ALMA se pega la evolución en el menú de nota clínica y, además, los controles de ventilación mecánica. Los controles llevan el orden propio de ALMA, distinto del de la ficha y del papel, así que son una copia aparte. Ese orden solo cambia lo que se copia: las casillas de la hoja siguen con el rótulo y la posición del papel (R1).
 
 **Promesas:**
 
@@ -148,10 +149,11 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - ✅ **P01 · Las 9 columnas.** Respondido por Manuel (2-nov-2026): mínimo 3 tomas, pueden ser más; el teléfono solo registra y los registros se ven en el computador. Ver R18 y R22. Lo que falta está en P14.
 - ✅ **P02 · Qué toma escribe la evolución.** Respondido por Manuel (2-nov-2026): se va actualizando desde la segunda toma en adelante. Ver R19.
 - ✅ **P03 · FC y P. Arterial en el texto.** Manuel aceptó la propuesta (2-nov-2026). Ver R20.
-- 🟡 **P04 · Qué se pega en ALMA y desde dónde.** Manuel aceptó la propuesta (2-nov-2026): se copia desde la app abierta en el computador, porque el portapapeles del teléfono no llega al PC. Falta decidir si se pega solo la evolución o también la tabla de tomas. La etapa 2 no fija esa copia hasta decidirlo.
+- ✅ **P04 · Qué se pega en ALMA y desde dónde.** Respondido por Manuel (2-nov-2026): se copia desde la app abierta en el computador; la evolución va al menú de nota clínica y los controles de ventilación mecánica se pegan además, en el orden propio de ALMA. Ver R23. Lo que falta está en P15.
 - ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
 - ✅ **P06 · Historia.** Manuel confirmó §2 (2-nov-2026), incluida la frase sobre el computador.
 - **P14 · Más de 9 tomas al imprimir.** La carilla trae 9 columnas. Propuesta: una hoja de continuación con las mismas casillas, solo cuando haga falta. Le toca a Manuel y Diego. Mientras no se decida, la toma se guarda y se ve en el computador, y la impresión avisa cuántas tomas no caben.
+- **P15 · El formato de los controles en ALMA.** Falta que Manuel entregue una captura sin datos de paciente o la lista de campos, y responda: ¿cuál es el orden exacto?, ¿se pega en un solo bloque o campo por campo?, ¿separado por qué?, ¿van todas las tomas del turno o solo una?, ¿incluye FC y P. Arterial o solo la ventilación? Sin esto no se programa esa copia; la etapa 1 no depende de esto.
 - **P07 · La fila en blanco del weaning.** El papel dice «cumple con 8 criterios» y trae 7 parámetros con una fila en blanco. Se mantiene igual hasta que Diego diga si falta un criterio.
 
 **Institucionales (bloquean la etapa 3, no el piloto con papel en paralelo):**
