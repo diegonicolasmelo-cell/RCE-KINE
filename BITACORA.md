@@ -19,6 +19,20 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.04-aviso-de-error-al-centro (13-sep-2026) — «No se guardó» deja de ser una píldora
+
+Pedido de Manuel desde el turno: el aviso de error de carga o guardado debe
+verse al centro, grande, con «Reintentar». Hasta la 7.03 el fallo era la
+píldora `#gEstadoGuardado` de la cabecera: a las 3 de la mañana no se ve y la
+evolución se pierde. Un solo componente `#avErrOvl` (patrón `.uc-ovl`), con dos
+modos: guardado (BLOQUEANTE, remanda los mismos datos) y carga (cerrable;
+`arcCargar` y `vmCargar`). La píldora queda como estado persistente. Guardia
+`aviso_error_al_centro.js` (roja primero: 23 fallos). Sello en los cuatro
+sitios. Batería: 140 guardias, 137 verdes, 3 rojas heredadas. Fusionada a
+`main` y publicada como **Versión 60** (`21498b0`).
+
+---
+
 ## v7.03-guardado-obligatorio (13-sep-2026) — la v7.02 y el guardado obligatorio, en la misma rama
 
 Manuel: «fusionar y subir todo, para no borrar o romper nada». Había dos ramas

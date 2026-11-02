@@ -170,8 +170,8 @@ ciegas):
   `~/.ssh/config` (`Host github.com` → `IdentityFile`, `IdentitiesOnly yes`).
   No hay token de por medio: si `git push` pide usuario y contraseña, el
   problema es esa configuración, no las credenciales.
-  El proyecto GAS de producción usa un layout de 9 .gs: los 19 `svc_*.gs`
-  (de 35 `.gs` en `v2/`) viajan fusionados como `servicios.gs`
+  El proyecto GAS de producción usa un layout de 9 .gs: los 20 `svc_*.gs`
+  (de 36 `.gs` en `v2/`) viajan fusionados como `servicios.gs`
   (`build/fusionar_servicios.js`, que los toma por glob: la cifra sube sola al
   agregar un servicio).
 - `api.gs`: dispatcher único `api(accion, datos, token)`; escrituras pasan
@@ -223,7 +223,7 @@ missing / @userCodeAppPanel...`. Lo aprendido, pagado caro:
 
 ## Verificación (skill `verificar`)
 
-**127 guardias** en `build/checks/*.js` (12-sep-2026); poco más de la mitad usan navegador
+**140 guardias** en `build/checks/*.js` (13-sep-2026); poco más de la mitad usan navegador
 (`chromium.launch`) y el resto son Node puro. Se juzgan **SOLO por el código de
 salida** (`0` = pasa) — varias imprimen a propósito fallos SIMULADOS para
 demostrar que los detectan, así que leer el texto y no el exit code lleva a
@@ -235,7 +235,7 @@ node build/verificar.js eventos          # solo las que contengan «eventos»
 node build/verificar.js --ver arranque   # la salida completa de una
 ```
 
-**Estado al 12-sep-2026: 127 verdes, 0 rojas** (rama `v7-episodio-turno-con-relojes`: v7.00 + v6.26 + la resiembra de plantillas de Manuel; `develop` sigue en 124). El corredor
+**Estado al 13-sep-2026: 137 verdes, 3 rojas HEREDADAS** (`main` en 7.04): `panel_no_pisa_datos` (ruta cableada a `/home/user/RCE-KINE`), `pve_no_toca_los_dias` (mide con `VM_POR_HORAS` apagado) y `vm_por_horas` (espera 15 días de estadía donde el formulario muestra 14). Vienen así de sus ramas de origen; arreglarlas o borrarlas con su razón escrita. El corredor
 (`build/verificar.js`, ago-2026) **busca el Chromium de Playwright solo** y se
 lo pasa a cada hijo: antes eso se exportaba a mano y era la causa de la mayoría
 de las «rojas» —el navegador no estaba y el código estaba sano—. `rendimiento.js`
@@ -325,7 +325,33 @@ ya trae vivas + archivadas); no hubo cambios de servidor.
   truncaba — usar `_hjNum`. Guardia: `checks/hoja_uci.js`.
 
 
-## Estado vivo (14-ago-2026)
+## Estado vivo (actualizado 2-nov-2026; la base es 13-sep)
+
+### 🟢 Lo último medido en `main` (13-sep-2026) — leer ANTES que el resto
+
+- **`main` = `develop` = 7.04, y está PUBLICADO como Versión 60** (mensaje de
+  la fusión `21498b0`, de Manuel: «el /exec sirve
+  7.04-aviso-de-error-al-centro»). Sello en cuatro sitios: meta `rce-version`,
+  watchdog del boot, `build/empaquetar_cohete.js` y el espejo
+  «V3 colaborativa» (`paridad_v3` lo vigila).
+- **Ya NO hay rama paralela**: la v7 (episodio y turno, relojes de VM por
+  horas, hoja `EVALUACIONES`, resiembra de plantillas de Manuel) y el
+  **guardado obligatorio** (PRD aprobado el 13-sep: modal de cierre de tres
+  acciones, confirmación con hora, fallo visible, borrador local, cero
+  minimizar, aviso de fin de turno, anotar el evento de vía aérea olvidado)
+  se fusionaron en la v7.03 y salieron a producción. Lo que dice abajo de
+  `separacion-episodio-turno` («NO se fusiona…») es historia de antes de esa
+  fusión. Detalle: BITACORA v7.03, v6.27 y v7.00–v7.02.
+- **v7.04**: el error de guardado/carga pasa de pildora en la cabecera a un
+  cuadro al centro (`#avErrOvl`, 560×244 px). El de guardado «No se guardó»
+  es BLOQUEANTE (ni Escape ni clic fuera; sale por «Reintentar» o «Seguir
+  editando»); el de carga es cerrable. La pildora sigue como estado
+  persistente. Guardia `aviso_error_al_centro.js`.
+- **Contadores**: 36 `.gs` en `v2/`, 20 `svc_*.gs`, 140 guardias.
+- 🔴 Lo de abajo («Publicado en producción: Versión 38…») está **vencido**; la
+  cifra buena es V60 / 7.04. Como siempre: confirmar contra el editor antes de
+  armar una entrega.
+
 
 Lo que está abierto. **El historial completo —cada versión, qué se midió y con
 qué trampa se tropezó— vive en `BITACORA.md`**, que se consulta cuando hace
