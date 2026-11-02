@@ -144,7 +144,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - Las cifras del REM y de los indicadores no cambian.
 - Un control guardado no se pierde con otra acción que no sea anularlo.
 - Nombre y RUT no entran a las hojas nuevas ni a ninguna exportación.
-- Ninguna control se copia sola de la anterior.
+- Ningún control se copia solo del anterior.
 
 ## 7 · Pendientes — lo que falta decidir
 
