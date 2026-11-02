@@ -128,7 +128,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 - **R16 · Prueba de cada guardia.** Cada guardia nueva se ve roja contra el código sin arreglar y usa rutas reales de la pantalla, con fechas relativas y hora fijada.
 - **R17 · Lado simétrico.** Toda prueba clínica pregunta también qué dato verdadero deja de verse.
 - **R18 · Controles.** El mínimo es de 3 controles por turno y pueden ser más. Las columnas se llenan en orden. El mínimo no bloquea el guardado ni genera alertas. Al llegar a 9, la app avisa, y el control siguiente se guarda igual y se ve en el computador. Al imprimir, lo que no cabe sigue en una hoja de continuación (P14).
-- **R19 · La evolución sigue a los controles.** El primer control del turno prellena la evolución. Desde el segundo, cada control nuevo actualiza ese prellenado, de modo que siempre refleja la última. R9 limita qué campos se llenan y R10 sigue mandando: ante un texto editado o una evolución guardada, la app pregunta antes.
+- **R19 · La evolución sigue a los controles.** El primer control del turno prellena la evolución. Desdel segundo, cada control nuevo actualiza ese prellenado, de modo que siempre refleja la última. R9 limita qué campos se llenan y R10 sigue mandando: ante un texto editado o una evolución guardada, la app pregunta antes.
 - **R20 · FC y P. Arterial.** No se narran en el texto de la evolución. Van en la tabla de controles.
 - **R21 · Fecha de la hoja.** La hoja del 2 de noviembre reúne el Día del 2 y la Noche que empieza ese día, incluida la madrugada del 3. Un control de las 02:00 del 3 va en esa hoja. La hoja con registros se fecha con el turno, aunque se imprima de madrugada: hoy `_fechaPapel` usa el reloj y le pondría 3 de noviembre.
 - **R22 · Teléfono y computador.** En el teléfono, el control de cabecera solo muestra las pantallas de registro, con el control anterior en gris como referencia (R4). La hoja, la impresión, la evolución y la copia hacia ALMA se usan en el computador. La vista móvil que ya existe no se retira (NO1).
@@ -151,7 +151,7 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 **Clínicas y de uso (Manuel y Diego):**
 
 - ✅ **P01 · Las 9 columnas.** Respondido por Manuel (2-nov-2026): mínimo 3 controles, pueden ser más; el teléfono solo registra y los registros se ven en el computador. Ver R18 y R22. Lo que faltaba quedó en P14.
-- ✅ **P02 · Qué control escribe la evolución.** Respondido por Manuel (2-nov-2026): se va actualizando desde la segundo control en adelante. Ver R19.
+- ✅ **P02 · Qué control escribe la evolución.** Respondido por Manuel (2-nov-2026): se va actualizando desdel segundo control en adelante. Ver R19.
 - ✅ **P03 · FC y P. Arterial en el texto.** Manuel aceptó la propuesta (2-nov-2026). Ver R20.
 - ✅ **P04 · Qué se pega en ALMA y desde dónde.** Respondido por Manuel (2-nov-2026): la evolución se copia desde la app abierta en el computador y se pega en el menú de nota clínica; los controles de ventilación mecánica se teclean además campo por campo, en el orden propio de ALMA. Ver R23. Lo que falta está en P15.
 - ✅ **P05 · Fecha de la hoja.** Respondido por Manuel (2-nov-2026). Ver R21.
@@ -179,4 +179,4 @@ La hoja queda en papel                   La hoja queda en la base; se ve en el P
 
 - **P11 · Base de código.** La rama parte de `develop` (7.06, no publicada), y `main` va en 7.04. Falta confirmar qué versión corre en producción y en qué orden se publica.
 - **P12 · Canal.** Antes de programar hay que leer `#mejoras-rce`: esta redacción no pudo, porque Slack no estaba conectado en la sesión.
-- **P13 · Volumen.** Medir cuánto crecen las hojas nuevas con 17 camas y 9 controles diarias frente al límite de 10 millones de celdas (`BITACORA.md`) y si la lectura por episodio sigue rápida.
+- **P13 · Volumen.** Medir cuánto crecen las hojas nuevas con 17 camas y 9 controles diarios frente al límite de 10 millones de celdas (`BITACORA.md`) y si la lectura por episodio sigue rápida.
