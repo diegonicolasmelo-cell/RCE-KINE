@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.06-deshacer-egreso-foto-segura">
+<meta name="rce-version" content="7.07-cero-clinico">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -7323,6 +7323,8 @@ function _herTouch(ev){
 function guardar() {
   const id=v('cBed'), fecha=v('gDate')||hoy(), tkey=`${fecha}-${SHIFT}`;
   const n=x=>parseFloat(x)||null;
+  // Donde el 0 es un valor clínico (ZEEP, AutoPEEP 0, EB 0…): el || de arriba lo volvería null. Guardia: cero_clinico.
+  const n0=x=>{ const k=parseFloat(x); return isNaN(k)?null:k; };
   const bv=id=>$(id)?.checked||false;
   const _cR=calcCatResp(), _cM=calcCatMotor();
   // ★ Firma OBLIGATORIA — no se puede guardar sin firma del kinesiólogo ★
@@ -7552,8 +7554,8 @@ function guardar() {
     SED_GCS_TOT:$('lblGCS')?.textContent||'', SED_BNM:bv('cBNM'),
     HEMO_ESTADO:v('fHEst'), HEMO_DVA:v('fDVA'), HEMO_MULTI_DVA:bv('cMultiDVA'),
     HEMO_NUM_DVA:v('fDVAcnt'), HEMO_TENDENCIA:bv('cHTrend'), HEMO_TEND_TIPO:v('fHTT'),
-    HEMO_FC:v('fFC'), HEMO_PIC:n(v('fPIC')), HEMO_PPC:n(v('fPPC')),
-    NEURO_DVE:bv('cDVE'), NEURO_DVE_ALTURA:n(v('fDVEalt')), NEURO_PIC_CAPTOR:bv('cPICcaptor'),
+    HEMO_FC:v('fFC'), HEMO_PIC:n0(v('fPIC')), HEMO_PPC:n0(v('fPPC')),
+    NEURO_DVE:bv('cDVE'), NEURO_DVE_ALTURA:n0(v('fDVEalt')), NEURO_PIC_CAPTOR:bv('cPICcaptor'),
     HEMO_ARRITMIA:bv('cArritmia'), HEMO_ARRITMIA_TIPO:bv('cArritmia')?v('fArritmiaTipo'):'',
     HEMO_META_PAM:bv('cMetaPAM'), HEMO_PAM:bv('cMetaPAM')?n(v('fPAM')):'',
     EX_MP:     v('fMPVal'),
@@ -7565,14 +7567,14 @@ function guardar() {
     VENT_H_ACTIVA:bv('cHAct'), KTM_UMA:v('r_uma')||'',
     // '' = no evaluado (parte vacío, Diego ago-2026); true/false solo si se eligió
     VENT_ADAPTADO: ($('sAdapt') && v('sAdapt')) ? (v('sAdapt')==='Sincrónico') : '',
-    VENT_VT:n(v('r_vt')), VENT_FR:n(v('r_fr')), VENT_PEEP:n(v('r_peep')),
+    VENT_VT:n(v('r_vt')), VENT_FR:n(v('r_fr')), VENT_PEEP:n0(v('r_peep')),
     VENT_PMAX:n(v('r_pmax')), VENT_PMEDIA:n(v('r_pmedia')), VENT_PPL:n(v('r_ppl')),
-    VENT_PS:n(v('r_ps')), VENT_IPAP:n(v('r_ipap')), VENT_IPAP_MAX:n(v('r_ipapmax')), VENT_EPAP:n(v('r_epap')),
+    VENT_PS:n0(v('r_ps')), VENT_IPAP:n(v('r_ipap')), VENT_IPAP_MAX:n(v('r_ipapmax')), VENT_EPAP:n0(v('r_epap')),
     VENT_PINSP:n(v('r_pinsp')), VENT_FIO2:n(v('r_fio2')), VENT_SPO2:n(v('r_spo2')), VENT_PAFI:n(v('r_pafi')),
     VENT_FLUJO:n(v('r_flujo')), VENT_TI:n(v('r_ti')), VENT_TEMP:n(v('r_temp')),
     VENT_LITROS:n(v('r_litros')),
-    VENT_AUTOPEEP:n(v('r_autopeep')), VENT_P01:n(v('r_p01')), VENT_DPOCC:n(v('r_dpocc')),
-    VENT_PMUSC:n(v('r_pmusc')),
+    VENT_AUTOPEEP:n0(v('r_autopeep')), VENT_P01:n0(v('r_p01')), VENT_DPOCC:n0(v('r_dpocc')),
+    VENT_PMUSC:n0(v('r_pmusc')),
     VENT_FECHA_SONDA:v('fFecSonda'),
     DISP_HME_FECHA:v('fFecHME'), DISP_HEPA_FECHA:v('fFecHEPA'), DISP_HUMID_FECHA:v('fFecHumid'),
     EX_RUIDOS_JSON: ruidosExtraJSON(),
@@ -7585,10 +7587,10 @@ function guardar() {
     REINTUB_SOP_POST:_rSuf()?v('poReintubSop'):'',
     REINTUB_PARAMS: _rSuf()?_paramsTxt('pr_','prl_'):'',
     REINTUB_VT:_rSuf()?n(v('pr_vt')):'', REINTUB_FR:_rSuf()?n(v('pr_fr')):'',
-    REINTUB_PEEP:_rSuf()?n(v('pr_peep')):'', REINTUB_FIO2:_rSuf()?n(v('pr_fio2')):'',
+    REINTUB_PEEP:_rSuf()?n0(v('pr_peep')):'', REINTUB_FIO2:_rSuf()?n(v('pr_fio2')):'',
     REINTUB_SPO2:_rSuf()?n(v('pr_spo2')):'', REINTUB_PMAX:_rSuf()?n(v('pr_pmax')):'',
-    REINTUB_PPL:_rSuf()?n(v('pr_ppl')):'', REINTUB_AUTOPEEP:_rSuf()?n(v('pr_autopeep')):'',
-    REINTUB_PS:_rSuf()?n(v('pr_ps')):'', REINTUB_PAFI:_rSuf()?n(v('pr_pafi')):'',
+    REINTUB_PPL:_rSuf()?n(v('pr_ppl')):'', REINTUB_AUTOPEEP:_rSuf()?n0(v('pr_autopeep')):'',
+    REINTUB_PS:_rSuf()?n0(v('pr_ps')):'', REINTUB_PAFI:_rSuf()?n(v('pr_pafi')):'',
     KTM_REALIZADA:bv('cKTMr'), KTM_SUSPENDIDA:bv('cKTMs'),
     KTM_CONTRA_TIPO:v('fKTMct'), KTM_CONTRA_CAT:v('fKTMcat'),
     KTM_CONTRA_RAZON:v('fKTMraz'), KTM_CONTRA_MANUAL:v('fKTMman'),
@@ -7654,7 +7656,7 @@ function guardar() {
     VENT_CUFF_EST:    (v('fVA')==='TOT'||v('fVA')==='TQT') ? v('fCuffEst') : '',
     VENT_CUFF_CMH2O:  v('fCuffEst')==='ajuste' ? v('fCuffVal') : '',
     EVAL_T_CUAD_D:n(v('fCuadD')), EVAL_T_CUAD_I:n(v('fCuadI')), EVAL_T_HECKMATT:v('fHeckmatt'),
-    EVAL_T_FED_D:n(v('fFedD')), EVAL_T_FED_I:n(v('fFedI')), EVAL_T_EXC_D:n(v('fExcD')), EVAL_T_EXC_I:n(v('fExcI')),
+    EVAL_T_FED_D:n0(v('fFedD')), EVAL_T_FED_I:n0(v('fFedI')), EVAL_T_EXC_D:n0(v('fExcD')), EVAL_T_EXC_I:n0(v('fExcI')),
     EVAL_FSS_IT1:v('fFssIt1'), EVAL_FSS_IT2:v('fFssIt2'), EVAL_FSS_IT3:v('fFssIt3'), EVAL_FSS_IT4:v('fFssIt4'), EVAL_FSS_IT5:v('fFssIt5'),
     EVAL_MRC_D1:v('fMrcD1'), EVAL_MRC_D2:v('fMrcD2'), EVAL_MRC_D3:v('fMrcD3'), EVAL_MRC_D4:v('fMrcD4'), EVAL_MRC_D5:v('fMrcD5'), EVAL_MRC_D6:v('fMrcD6'),
     EVAL_MRC_I1:v('fMrcI1'), EVAL_MRC_I2:v('fMrcI2'), EVAL_MRC_I3:v('fMrcI3'), EVAL_MRC_I4:v('fMrcI4'), EVAL_MRC_I5:v('fMrcI5'), EVAL_MRC_I6:v('fMrcI6'),
@@ -7676,7 +7678,7 @@ function guardar() {
     GSA_PAO2:    bv('cGSA') ? n(v('fGsaPao2')) : '',
     GSA_PACO2:   bv('cGSA') ? n(v('fGsaPaco2')) : '',
     GSA_HCO3:    bv('cGSA') ? n(v('fGsaHco3')) : '',
-    GSA_EB:      bv('cGSA') ? n(v('fGsaEb')) : '',
+    GSA_EB:      bv('cGSA') ? n0(v('fGsaEb')) : '',
     GSA_LACTATO: bv('cGSA') ? n(v('fGsaLact')) : '',
     GSA_SAO2:    bv('cGSA') ? n(v('fGsaSao2')) : '',
     GSA_FIO2:    bv('cGSA') ? n(v('fGsaFio2')) : '',
@@ -7765,14 +7767,14 @@ function guardar() {
     INTUB_TOT_CM:    bv('cIntubO') ? v('poIntubTotCm') : '',
     INTUB_VT:        bv('cIntubO') ? n(v('pi_vt')) : '',
     INTUB_FR:        bv('cIntubO') ? n(v('pi_fr')) : '',
-    INTUB_PEEP:      bv('cIntubO') ? n(v('pi_peep')) : '',
+    INTUB_PEEP:      bv('cIntubO') ? n0(v('pi_peep')) : '',
     INTUB_FIO2:      bv('cIntubO') ? n(v('pi_fio2')) : '',
     INTUB_SPO2:      bv('cIntubO') ? n(v('pi_spo2')) : '',
     INTUB_PMAX:      bv('cIntubO') ? n(v('pi_pmax')) : '',
     INTUB_PPL:       bv('cIntubO') ? n(v('pi_ppl')) : '',
     INTUB_PMEDIA:    bv('cIntubO') ? n(v('pi_pmedia')) : '',
-    INTUB_AUTOPEEP:  bv('cIntubO') ? n(v('pi_autopeep')) : '',
-    INTUB_PS:        bv('cIntubO') ? n(v('pi_ps')) : '',
+    INTUB_AUTOPEEP:  bv('cIntubO') ? n0(v('pi_autopeep')) : '',
+    INTUB_PS:        bv('cIntubO') ? n0(v('pi_ps')) : '',
     INTUB_PINSP:     bv('cIntubO') ? n(v('pi_pinsp')) : '',
     INTUB_FLUJO:     bv('cIntubO') ? n(v('pi_flujo')) : '',
     INTUB_TI:        bv('cIntubO') ? n(v('pi_ti')) : '',
@@ -7781,9 +7783,9 @@ function guardar() {
     TQT_MODO_POST:   bv('cTqtO') ? v('poTqtModo') : '',
     TQT_PARAMS:      bv('cTqtO') ? _paramsTxt('pt_','ptl_') : '',
     TQT_VT:bv('cTqtO')?n(v('pt_vt')):'', TQT_FR:bv('cTqtO')?n(v('pt_fr')):'',
-    TQT_PEEP:bv('cTqtO')?n(v('pt_peep')):'', TQT_FIO2:bv('cTqtO')?n(v('pt_fio2')):'',
+    TQT_PEEP:bv('cTqtO')?n0(v('pt_peep')):'', TQT_FIO2:bv('cTqtO')?n(v('pt_fio2')):'',
     TQT_SPO2:bv('cTqtO')?n(v('pt_spo2')):'', TQT_PMAX:bv('cTqtO')?n(v('pt_pmax')):'',
-    TQT_PPL:bv('cTqtO')?n(v('pt_ppl')):'', TQT_PS:bv('cTqtO')?n(v('pt_ps')):'',
+    TQT_PPL:bv('cTqtO')?n(v('pt_ppl')):'', TQT_PS:bv('cTqtO')?n0(v('pt_ps')):'',
     TQT_PAFI:bv('cTqtO')?n(v('pt_pafi')):'',
     PROC_JSON: JSON.stringify(Array.from(new Set([...(PROCS||[]), ..._autoProcs()]))),
     PROC_RESUMEN: Array.from(new Set([...(PROCS||[]), ..._autoProcs()])).join(', '),
@@ -9185,6 +9187,8 @@ const HJ_RANGOS=[[7,'Últimos 7 días'],[14,'14 días'],[999,'Toda la estadía']
 const _hjT   = x => x===true||x==='TRUE';
 const _hjNum = x => { if(x===''||x==null) return null;
   const n=parseFloat(String(x).replace(',','.')); return isFinite(n)?n:null; };
+// El primer valor registrado, con el 0 incluido y como texto: el pintor hace `f(e)||''`.
+const _hj0   = (...xs) => { const x=xs.find(k=>k!==''&&k!=null); return x==null?'':(x===0?'0':x); };
 const _hjChip= (t,c) => `<span class="hjc hjc-${c}">${t}</span>`;
 const _hjJson= s => { try{ return JSON.parse(s||'[]')||[]; }catch(e){ return []; } };
 /** Día n de la vida de un dispositivo respecto de la fecha de la columna. */
@@ -9231,15 +9235,15 @@ const HJ_F = {
             return v+(e.CALC_ML_KG?' · <b>'+e.CALC_ML_KG+'</b>':''); }, spark:e=>_hjNum(e.CALC_ML_KG)},
   flujo: {l:'Flujo / T. insp', per:'t', f:e=>e.VENT_FLUJO?(e.VENT_FLUJO+' L'):(e.VENT_TI?(e.VENT_TI+' s'):'')},
   fr:    {l:'Frecuencia', per:'t', f:e=>e.VENT_FR||'', spark:e=>_hjNum(e.VENT_FR)},
-  peep:  {l:'PEEP / EPAP', per:'t', f:e=>e.VENT_PEEP||e.VENT_EPAP||'', spark:e=>_hjNum(e.VENT_PEEP||e.VENT_EPAP)},
-  ps:    {l:'P. Soporte / IPAP', per:'t', f:e=>e.VENT_PS||e.VENT_IPAP||'', spark:e=>_hjNum(e.VENT_PS||e.VENT_IPAP)},
+  peep:  {l:'PEEP / EPAP', per:'t', f:e=>_hj0(e.VENT_PEEP,e.VENT_EPAP), spark:e=>_hjNum(_hj0(e.VENT_PEEP,e.VENT_EPAP))},
+  ps:    {l:'P. Soporte / IPAP', per:'t', f:e=>_hj0(e.VENT_PS,e.VENT_IPAP), spark:e=>_hjNum(_hj0(e.VENT_PS,e.VENT_IPAP))},
   pmax:  {l:'P. Máxima', per:'t', f:e=>e.VENT_PMAX||''},
   pmed:  {l:'P. Media', per:'t', f:e=>e.VENT_PMEDIA||''},
   pplat: {l:'P. Plateau', per:'t', f:e=>e.VENT_PPL||''},
   dp:    {l:'P. Distensión', per:'t', f:e=>{ const n=_hjNum(e.CALC_DP); if(n==null) return '';
             return n<=15?_hjChip('✓ '+e.CALC_DP,'ok'):_hjChip('⚠ '+e.CALC_DP,'warn'); }, spark:e=>_hjNum(e.CALC_DP)},
   compl: {l:'Compliance', per:'t', f:e=>e.CALC_CESR||''},
-  apeep: {l:'Auto PEEP', per:'t', f:e=>e.VENT_AUTOPEEP||''},
+  apeep: {l:'Auto PEEP', per:'t', f:e=>_hj0(e.VENT_AUTOPEEP)},
   ie:    {l:'Relación I:E', per:'t', f:e=>e.CALC_IE||''},
   tobin: {l:'Índice de Tobin', per:'t', f:e=>{ const n=_hjNum(e.CALC_TOBIN); if(n==null) return '';
             return n<105?_hjChip('✓ '+e.CALC_TOBIN,'ok'):_hjChip('⚠ '+e.CALC_TOBIN,'warn'); }, spark:e=>_hjNum(e.CALC_TOBIN)},
@@ -9334,7 +9338,7 @@ const HJ_F = {
   pimpem:{l:'PIM / PEM / FEM', per:'d', f:e=>{ const a=[e.EVAL_T_PIM,e.EVAL_T_PEM,e.EVAL_T_FEM];
             return a.some(x=>x!==''&&x!=null)?a.map(x=>x||'—').join(' / '):''; }},
   eco:   {l:'Eco diafragma', per:'d', f:e=>{ const g=e.EVAL_T_GROSOR, fd=e.EVAL_T_FED_D;
-            if(!g&&!fd) return ''; return [g?g+' mm':'', fd?'FED '+fd+'%':''].filter(Boolean).join(' · '); }},
+            const fv=_hj0(fd); if(!g&&fv==='') return ''; return [g?g+' mm':'', fv!==''?'FED '+fv+'%':''].filter(Boolean).join(' · '); }},
   degl:  {l:'Deglución', per:'d', f:e=>{ const d=e.EVAL_DEGLUCION||''; if(!d) return '';
             return /adecuada/i.test(d)?_hjChip('✓ '+d,'ok'):_hjChip('⚠ '+d,'warn'); }},
   ptt:   {l:'P. transtraqueal (VF)', per:'d', f:e=>{ const n=_hjNum(e.EVAL_T_PMANT_VA); if(n==null) return '';
