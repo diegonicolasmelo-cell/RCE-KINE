@@ -19,6 +19,31 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.07-cero-clinico (2-nov-2026) — un 0 escrito ya no se guarda como vacío
+
+Salió de una prueba con datos ficticios para el control de cabecera: un AutoPEEP
+de 0 llegaba vacío a la planilla. Causa: `guardar()` arma 73 campos con
+`n=x=>parseFloat(x)||null`, y ese `||` convierte el 0 en null, sin aviso.
+
+- **Se creó `n0` y se aplicó SOLO a 23 campos donde el 0 es clínico**: PEEP, PS,
+  EPAP, AutoPEEP, P0.1, ΔPocc, Pmusc (más PEEP/AutoPEEP/PS de los paneles de
+  intubación, TQT y reintubación), PIC, PPC, altura de DVE, EB, FED y excursión
+  diafragmática. Los otros 50 (VT, FR, FiO₂, pH, grosor de cuádriceps…) siguen
+  igual a propósito: ahí un 0 es un error de tipeo, y guardarlo ensuciaría los
+  promedios. **La lista la tiene que revisar clínica**; está en la guardia.
+- **La hoja UCI también escondía el 0** (`e.X||''`, y su pintor hace
+  `f(e)||''`): PEEP, PS, AutoPEEP y FED pasan por `_hj0`, que lo devuelve como
+  texto.
+- **Sin cambiar, a propósito**: el texto de la evolución sigue sin narrar
+  «AutoPEEP 0» en los parámetros (`_np()?` y `peep>0`): es redacción y la decide
+  Diego. `svc_stats.gs:431` también muestra vacío el PEEP 0.
+- **Consecuencia**: con PS 0 guardado, `ULT_PS` pasa a 0 y puede encender la
+  campana de pimometría («soporte 0»). Antes quedaba el PS anterior.
+- 🔴 **Lo ya guardado no se puede reparar solo**: en esas filas el 0 quedó como
+  celda vacía, igual que «no medido». Guardia: `cero_clinico.js`.
+
+---
+
 ## v7.03-guardado-obligatorio (13-sep-2026) — la v7.02 y el guardado obligatorio, en la misma rama
 
 Manuel: «fusionar y subir todo, para no borrar o romper nada». Había dos ramas

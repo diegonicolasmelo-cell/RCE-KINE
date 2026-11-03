@@ -11,8 +11,11 @@ function _agregarHitoInternoSinSync(hito) {
     const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(hito.idCama));
     if (c && c.PATIENT_ID) patId = c.PATIENT_ID;
   }
+  // Devuelve el ID_HITO (oct-2026): el egreso lo guarda en su instantánea
+  // para que «deshacer egreso» borre exactamente ese hito y ningún otro.
+  const idHito = uid('HITO');
   repoInsertar('TIMELINE', {
-    ID_HITO:     uid('HITO'),
+    ID_HITO:     idHito,
     ID_CAMA:     String(hito.idCama || ''),
     PATIENT_ID:  patId,
     FECHA:       hito.fecha || hoyISO(),
@@ -27,12 +30,13 @@ function _agregarHitoInternoSinSync(hito) {
     // escribe el guardado del turno para cada evento de vía aérea.
     DATOS_JSON:  hito.datos ? (typeof hito.datos === 'string' ? hito.datos : JSON.stringify(hito.datos)) : '',
   });
+  return idHito;
 }
 
 function _agregarHitoInterno(hito) {
-  _agregarHitoInternoSinSync(hito);
+  const idHito = _agregarHitoInternoSinSync(hito);
   _sincronizarTimelineCama(String(hito.idCama));
-  return { accion: 'hito_agregado' };
+  return { accion: 'hito_agregado', idHito: idHito };
 }
 
 /**
