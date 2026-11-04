@@ -334,6 +334,7 @@ está allá.
 
 ### Dónde está el código
 
+- 🎨 **7.08 · Piel Kaironda «vidrio claro» (4-nov-2026, rama `feature/piel-kaironda-vidrio`, sin fusionar ni publicar)**: capa apagable `data-forma="kaironda"` sobre la piel inst, forma y paleta de Kaironda; solo index, sin esquema. Detalle en BITACORA v7.08; guardia `piel_kaironda.js`.
 - 🚧 **Rama paralela `separacion-episodio-turno` — v7.00 PROGRAMADA (11-sep),
   esperando que Diego la instale en SU planilla nueva.** Paquete de 12
   archivos + paso a paso en `INSTALAR_PLANILLA_NUEVA.md`; detalle en
