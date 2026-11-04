@@ -1,6 +1,6 @@
 # PRD — Dosis de sedantes: se anotan en el teléfono, el RCE no cambia (P27)
 
-**Estado:** Borrador, espera el OK de Diego · **Dueño:** Diego Melo Villagrán (decide) · propuesto por Manuel Fuentes · **Creado:** 04-11-2026 · **Revisado:** 04-11-2026 (P01 respondida por Manuel: reversión parcial)
+**Estado:** Borrador, espera el OK de Diego · **Dueño:** Diego Melo Villagrán (decide) · propuesto por Manuel Fuentes · **Creado:** 04-11-2026 · **Revisado:** 04-11-2026 (P01 respondida por Manuel: reversión parcial · P03 unidades confirmadas)
 **Alcance:** la fila de Sedación del teléfono (control de cabecera) y la hoja `CONTROLES`, donde queda guardada la dosis. Es un PRD hijo de `PRD_CONTROL_DE_CABECERA.md` y entra en su tanda.
 **NO toca:** el formulario de evolución (`#kf`), `EVOLUCIONES` y sus 396 columnas, los dos motores de texto, la entrega, la hoja UCI, la hoja impresa, el REM ni los indicadores. No hace falta correr `crearORepararEstructura()` por este PRD.
 
@@ -44,7 +44,7 @@
 - **Promesas:** ninguna evolución cambia, ni las guardadas ni las nuevas · la batería del RCE no se toca por este PRD · la dosis nunca sale con nombre ni RUT.
 - ✅ **P01 · Revertir NO1 de `PRD_SAS_REAL.md`.** Respondida por Manuel (04-11-2026): **parcialmente**. La dosis va en el teléfono; el RCE guarda sus datos como hoy. Falta el OK de **Diego**.
 - **P02 · Catálogo.** En parte respondida por Manuel (04-11-2026). **Remifentanilo sale del teléfono**, porque no se usa en la UCI. **Dexmedetomidina y Precedex son el mismo fármaco**: el teléfono dice Dexmedetomidina y la evolución marca Precedex. Queda abierta **Morfina**: ¿se agrega al RCE o sale del teléfono? Mientras no se decida, el teléfono la anota con dosis y la evolución no la marca. **Diego.**
-- **P03 · Unidades del teléfono.** Las eligió Claude; Manuel las está revisando (04-11-2026): fentanilo y dexmedetomidina mcg/kg/h, midazolam, propofol y ketamina mg/kg/h, morfina mg/h. ¿Son las de las bombas de la unidad? **Diego.**
+- ✅ **P03 · Unidades del teléfono.** Confirmadas por Manuel (04-11-2026): fentanilo y dexmedetomidina mcg/kg/h · midazolam, propofol y ketamina mg/kg/h · morfina mg/h. Falta el visto bueno de **Diego**.
 - **P04 · ¿El RCE muestra la dosis?** Es solo lectura, junto a «Sedantes en uso» y tomada del último control, para interpretar el SAS al evolucionar. Se mostraría sin guardarla en la evolución. Si se quiere, va en la vista de controles del PRD padre, no en el formulario. **Diego.**
 
 *Este documento fija la estructura, no la implementación. Se programa dentro de la tanda de control de cabecera, cuando Diego dé el OK.*
