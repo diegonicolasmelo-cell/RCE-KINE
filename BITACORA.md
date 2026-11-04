@@ -5973,3 +5973,5 @@ tandas A y B que él aprobó tras el mockup.
 - Batería: **109 verdes, 0 rojas**. Espejo «V3 colaborativa» regenerado (la
   guardia `paridad_v3` de Manuel lo pidió, y funcionó). Sin cambio de esquema.
 
+
+- **Arreglo posterior (misma tanda):** `.hbtn` también vive sobre superficies claras (fila «¿Qué pasó hoy con la vía aérea?», MRC/FSS/CPAx, botones de impresión del historial). El vidrio translúcido de la cabecera los dejaba en letra blanca sobre fondo claro, ilegibles. Ahora el vidrio queda solo en `.hdr .hbtn` y afuera son sólidos tinta (#1f4a54) con letra blanca. La guardia `piel_kaironda` lo vigila y se comprobó roja sin el arreglo y verde con él.

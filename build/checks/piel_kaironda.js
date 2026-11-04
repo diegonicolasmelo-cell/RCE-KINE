@@ -113,6 +113,10 @@ eq('ningún backdrop-filter en piezas de la tarjeta de cama', /\.(bcard|bhdr|bbo
     r.btnImg = cs('#btnGuardar').backgroundImage;
     r.manrope = document.fonts.check('800 16px Manrope');
     r.losa = cs('#tcG', '::after').pointerEvents + '|' + cs('#tcG', '::after').zIndex;
+    // .hbtn fuera de la cabecera (fila de eventos de via aerea): letra blanca sobre fondo SOLIDO
+    r.evvaBg = cs('.ev-va') ? cs('.ev-va').backgroundColor : 'sin-elemento';
+    r.evvaTx = cs('.ev-va') ? cs('.ev-va').color : 'sin-elemento';
+    r.hdrHbtnBg = cs('.hdr .hbtn').backgroundColor;
     return r;
   });
 
@@ -133,6 +137,9 @@ eq('ningún backdrop-filter en piezas de la tarjeta de cama', /\.(bcard|bhdr|bbo
   eq('botón primario: texto tinta', ON.btnColor, 'rgb(18, 44, 52)');
   eq('botón primario: degradado turquesa', /rgb\(20, 184, 166\)/.test(ON.btnImg), true);
   eq('losa decorativa sin clics y detrás del contenido', ON.losa, 'none|0');
+  eq('hbtn fuera de la cabecera: fondo sólido (no vidrio translúcido)', /^rgb\(/.test(ON.evvaBg), true);
+  eq('hbtn fuera de la cabecera: letra blanca', ON.evvaTx, 'rgb(255, 255, 255)');
+  eq('hbtn de la cabecera sigue de vidrio', /^rgba\(/.test(ON.hdrHbtnBg), true);
 
   // ── Un diálogo ABIERTO sí lleva vidrio (cerrado, no: ver arriba) ──
   const DLG = await p.evaluate(async () => {

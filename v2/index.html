@@ -1885,8 +1885,13 @@ html[data-piel="inst"][data-forma="kaironda"] .stat-val{font-weight:800;letter-s
 
 /* ── Cabecera: tinta profunda con filete ámbar ── */
 html[data-piel="inst"][data-forma="kaironda"] .hdr{background:linear-gradient(120deg,#122C34,#123c42);border-bottom:3px solid var(--k-ambar);box-shadow:inset 0 1px 0 #ffffff26;}
-html[data-piel="inst"][data-forma="kaironda"] .hbtn{background:#ffffff14;border-color:#ffffff38;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff30;}
-html[data-piel="inst"][data-forma="kaironda"] .hbtn:hover{background:#ffffff26;}
+/* .hbtn vive en la cabecera oscura Y sobre superficies claras (fila de eventos de
+   via aerea, MRC/FSS/CPAx, botones de impresion). El vidrio translucido solo sirve
+   sobre la cabecera: afuera seria letra blanca sobre fondo claro. */
+html[data-piel="inst"][data-forma="kaironda"] .hbtn{background:#1f4a54;border-color:#2d6470;color:#fff;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff30;}
+html[data-piel="inst"][data-forma="kaironda"] .hbtn:hover{background:#285c68;}
+html[data-piel="inst"][data-forma="kaironda"] .hdr .hbtn{background:#ffffff14;border-color:#ffffff38;}
+html[data-piel="inst"][data-forma="kaironda"] .hdr .hbtn:hover{background:#ffffff26;}
 /* El estado de sesión sigue mandando sobre la piel (ámbar / verde) */
 html[data-piel="inst"][data-forma="kaironda"] .hdr .hses .hses-abierto{background:#b45309;border-color:#f59e0b;color:#fff;}
 html[data-piel="inst"][data-forma="kaironda"] .hdr .hses .hses-ok{background:#166534;border-color:#22c55e;color:#fff;}
