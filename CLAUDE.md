@@ -176,7 +176,7 @@ ciegas):
   agregar un servicio).
 - `api.gs`: dispatcher único `api(accion, datos, token)`; escrituras pasan
   por `_auditar`. `GET_LOGIN_INFO` es pre-auth (público).
-- `esquema.gs`: 26 hojas (24 NOTIFICACIONES —buzón, de SOLO agregar—, 25 GSA_IMPORTADAS —gases del laboratorio, sin RUT—, 26 PLANTILLAS_EVOLUCION —catálogo, se conserva en el reset—); **EVOLUCIONES tiene 396 columnas** y `testEsquema`
+- `esquema.gs`: 27 hojas (24 NOTIFICACIONES —buzón, de SOLO agregar—, 25 GSA_IMPORTADAS —gases del laboratorio, sin RUT—, 26 PLANTILLAS_EVOLUCION —catálogo, se conserva en el reset—, 27 EVALUACIONES —serie fechada con firma—, y desde la v7.05 CHECK_EQUIPOS —check de equipos por cama y turno, de solo agregar—); **EVOLUCIONES tiene 396 columnas** y `testEsquema`
   las asserta — al agregar columnas, SIEMPRE al final de la lista (la
   reparación reescribe encabezados: insertar al medio desalinea los datos)
   y avisar que hay que correr `crearORepararEstructura()`.
@@ -223,7 +223,7 @@ missing / @userCodeAppPanel...`. Lo aprendido, pagado caro:
 
 ## Verificación (skill `verificar`)
 
-**127 guardias** en `build/checks/*.js` (12-sep-2026); poco más de la mitad usan navegador
+**144 guardias** en `build/checks/*.js` (14-sep-2026); poco más de la mitad usan navegador
 (`chromium.launch`) y el resto son Node puro. Se juzgan **SOLO por el código de
 salida** (`0` = pasa) — varias imprimen a propósito fallos SIMULADOS para
 demostrar que los detectan, así que leer el texto y no el exit code lleva a
@@ -235,7 +235,7 @@ node build/verificar.js eventos          # solo las que contengan «eventos»
 node build/verificar.js --ver arranque   # la salida completa de una
 ```
 
-**Estado al 12-sep-2026: 127 verdes, 0 rojas** (rama `v7-episodio-turno-con-relojes`: v7.00 + v6.26 + la resiembra de plantillas de Manuel; `develop` sigue en 124). El corredor
+**Estado al 14-sep-2026: 144 verdes, 0 rojas** (rama `ventiladores-por-cama`, v7.06, sobre develop 7.04). 🪤 **Una guardia no fija su propio sello**: `aviso_error_al_centro.js` exigía `/^7\.04-/` y se puso roja sola con la versión siguiente — se fija la línea (`7.x`), no la entrega. El corredor
 (`build/verificar.js`, ago-2026) **busca el Chromium de Playwright solo** y se
 lo pasa a cada hijo: antes eso se exportaba a mano y era la causa de la mayoría
 de las «rojas» —el navegador no estaba y el código estaba sano—. `rendimiento.js`
@@ -334,7 +334,44 @@ está allá.
 
 ### Dónde está el código
 
+- 🔗 **7.09 · Ventiladores + develop (4-nov-2026, rama `feature/fusion-ventiladores-con-develop`, PR a develop, sin publicar)**: une `ventiladores-por-cama` (lo que tiene pegado el editor) con 7.06 desegreso, 7.07 ceros y 7.08 piel. Sello único `7.09-ventiladores-y-piel`. Se pegan index + servicios + api + esquema + mantenimiento, luego `crearORepararEstructura()` y `cuadrarEncabezados()`. Detalle en BITACORA v7.09.
 - 🎨 **7.08 · Piel Kaironda «vidrio claro» (4-nov-2026, rama `feature/piel-kaironda-vidrio`, sin fusionar ni publicar)**: capa apagable `data-forma="kaironda"` sobre la piel inst, forma y paleta de Kaironda; solo index, sin esquema. Detalle en BITACORA v7.08; guardia `piel_kaironda.js`.
+- 🔴 **`develop` YA TRAE LA LÍNEA 7 (medido el 14-sep-2026):** Manuel fusionó el
+  13-sep la v7.02 (episodio/turno) con el guardado obligatorio 6.27 → **7.03**, y
+  el cuadro de error al centro → **7.04** (`0c6d338`). O sea el párrafo de abajo
+  sobre «rama paralela sin fusionar» quedó **superado**: lo que Diego prueba en
+  `/dev` de la oficial es la línea 7 y develop la contiene. Lo que sigue sin
+  saberse es qué versión está PUBLICADA en `/exec` (preguntar o mirar el editor).
+- 🚧 **Rama `ventiladores-por-cama` — v7.05 PROGRAMADA (14-sep-2026), salida de
+  develop 7.04, SIN fusionar hasta que Diego la pruebe.** La pestaña Ventiladores
+  abre en una LISTA por cama (la hoja de entrega de turno en papel), con modo
+  Ronda y el tablero de arrastre como tercera vista; check por cama y turno
+  (hoja `CHECK_EQUIPOS`), «VM en uso» del equipo (`VENTILADORES.EN_USO`), y las
+  fechas de filtro editables desde la lista con la regla **«manda la última
+  edición»** (`DISP_EDIT_JSON` + `DISP_ORIG_JSON` transitorio). Se pegan index +
+  servicios + api + esquema + mantenimiento y se corre `crearORepararEstructura()`.
+  Detalle y trampas en BITACORA v7.05. Decisiones de Diego del 14-sep: A + ronda ·
+  las dos puertas escriben · check se reinicia cada turno · bodega por nombre ·
+  «puede tener VM sin uso o no existir VM en esa sala».
+  · 🆕 **La misma rama trae ahora la v7.06 (14-sep), con lo que Diego devolvió al
+    probarla**: ① **velocidad** —«está muy lento y de golpe me apareció que había
+    guardado correctamente»: la pantalla cambia AL TOCAR y la escritura va por
+    detrás (`_eqGuardar`), si el servidor rechaza se deshace y se dice, nada
+    recarga la grilla entera, y cambiar de ventilador es UN viaje
+    (`MOVER_VENTILADORES_LOTE`)—; ② la **ronda en su propio modal**, con elegir,
+    fechar y ficha DENTRO y «← Volver»; ③ **VNI, CNAF y apoyo agregables** desde
+    el ＋ de cada fila (iban con el paciente, no con la cama); ④ el **inventario
+    real** de la unidad en `inventarioReconciliarSIMULACRO/CONFIRMAR`.
+    🔑 Lo que lo sostiene: la ubicación de cada equipo vive en UN solo sitio del
+    cliente (`EQ.eq`) y camas, bodega y selector se DERIVAN de ahí.
+    · 🪤 **Los Puritan Bennett se llaman «PB 1»/«PB 2», nunca «Puritan Bennet 1»**:
+    `CONFIG.HEPA_FIJO_EQUIPOS` compara por PREFIJO del nombre, así que el nombre
+    largo hace que la app les pida cambio de HEPA cada 3 días.
+    · 🪤 **La reconciliación deja los 20 de sala en PASILLO**, no en camas: Diego
+    dio los nombres, no las camas. El «⚠️ paciente en VM sin ventilador» que sale
+    en cada cama ventilada es el recordatorio, no un defecto.
+    · v7.06 **NO cambia esquema**: se pegan index + servicios + api + mantenimiento,
+    sin `crearORepararEstructura()` (la v7.05 sí lo pide, si aún no se corrió).
 - 🚧 **Rama paralela `separacion-episodio-turno` — v7.00 PROGRAMADA (11-sep),
   esperando que Diego la instale en SU planilla nueva.** Paquete de 12
   archivos + paso a paso en `INSTALAR_PLANILLA_NUEVA.md`; detalle en
@@ -1526,6 +1563,8 @@ pestaña 🔐 COORDINACIÓN — sin abrir el editor.
 · `corregirPronosRepetidos` · `resellarDiasSoporte*` · `corregirIngresos*` ·
 `archivarAnioHistorico*` · `resetearBaseDeDatos*` · `cargarInventarioInicial` ·
 `medirArranque` · `medirGuardado` · `verificarTablero` / `medirTablero` ·
+`medirGrilla` (cuánto tarda la lista de ventiladores; solo lectura) ·
+`inventarioReconciliarSIMULACRO` / `inventarioReconciliarCONFIRMAR` ·
 `plantillasResembrarSimular` / `plantillasResembrarAplicarAhora` /
 `plantillasRestaurarDesde`. El detalle de cada una, en `BITACORA.md`.
 

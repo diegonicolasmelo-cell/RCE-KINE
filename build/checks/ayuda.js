@@ -103,7 +103,20 @@ const { chromium } = require('playwright-core');
     r.anillos = [];
     for (let i = 1; i < TUT_PASOS.length; i++) {
       tutSiguiente();
+      // 🪤 (4-nov-2026, fusión 7.09) Antes esperaba 400 ms fijos: el anillo
+      // tiene transición de 0,25 s y el scroll suave tarda más con la máquina
+      // cargada, así que en la batería en paralelo salía «2 de 4» una de cada
+      // ~5 corridas con el código sano. Se espera a que el anillo se QUEDE
+      // quieto (dos lecturas iguales), con tope de 2 s: la propiedad medida
+      // es la misma, solo deja de depender de la carga.
       await new Promise(res => setTimeout(res, 400));
+      for (let t = 0, prev = ''; t < 16; t++) {
+        const rr = $('tutRing').getBoundingClientRect();
+        const k = Math.round(rr.left) + ',' + Math.round(rr.top) + ',' + Math.round(rr.width);
+        if (k === prev) break;
+        prev = k;
+        await new Promise(res => setTimeout(res, 100));
+      }
       const card = document.querySelector('[data-vm="TUT_DEMO"]');
       const ring = $('tutRing').getBoundingClientRect();
       r.anillos.push({

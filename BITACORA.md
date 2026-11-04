@@ -19,6 +19,60 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.09-ventiladores-y-piel (4-nov-2026) — la rama de ventiladores se une a develop
+
+Manuel: «Fusionar ventiladores». El editor de Apps Script tiene pegado el código
+de `ventiladores-por-cama` (3 commits sobre `0c6d338`, la base 7.04: hoja de
+entrega en el teléfono, inventario real y capnógrafos de las camas 5 y 16), que
+nunca llegó a `develop`/`main`. `develop` traía por su lado 7.06 desegreso, 7.07
+ceros clínicos y 7.08 piel Kaironda. Sin unirlas, publicar `develop` habría
+BORRADO los ventiladores del editor, y pegar la rama habría dejado fuera las
+tres de develop. Rama `feature/fusion-ventiladores-con-develop`, merge
+`--no-ff` de `origin/ventiladores-por-cama` sobre `origin/develop`.
+
+**Conflictos y cómo se resolvieron (nada se perdió de ningún lado):**
+- **Sello**: las dos ramas usaban números que chocaban — ventiladores se llama
+  `7.05`/`7.06-ventiladores-rapido` y develop tiene su propia `7.06` (desegreso).
+  Sello único nuevo **`7.09-ventiladores-y-piel`** en el meta, el watchdog
+  `[index …]` y `VERSION` del empaquetador.
+- `build/checks/aviso_error_al_centro.js`: las dos ramas habían arreglado la
+  misma guardia que fijaba «7.04-» literal. Se quedó la de develop (compara el
+  meta con `VERSION` del empaquetador): es más estricta que «empieza con 7.».
+- `BITACORA.md` y `CLAUDE.md`: se concatenaron los dos lados.
+- **Esquema: sin choque.** Develop agrega `DESEGRESO_JSON` al final de
+  ARCHIVO_PACIENTES; ventiladores agrega `DISP_EDIT_JSON` al final de
+  CAMAS_ESTADO, `EN_USO` al final de VENTILADORES y la hoja `CHECK_EQUIPOS`.
+  Hojas distintas, cada una al final. EVOLUCIONES sigue en 396 (`testEsquema`
+  sin tocar). La foto del desegreso es la fila completa de CAMAS_ESTADO, así
+  que ya incluye `DISP_EDIT_JSON`.
+- **NOVEDADES** del buzón: entrada nueva `7.09-ventiladores-y-piel` que cuenta
+  la tanda entera que verá el equipo (el `/exec` seguía en una 6.x: el servidor
+  solo registra el sello que arranca).
+- **Piel Kaironda sobre las pantallas de ventiladores**: revisado con captura
+  a 360 px y 1280 px (lista, ronda). Legible; los nombres de equipo siguen en
+  monoespaciada a propósito (regla `.eq-*` de ventiladores, más específica que
+  el `:where` de la capa). Sin cambios de CSS.
+- Espejo `V3 colaborativa/` regenerado (copias + `fusionar_servicios` +
+  `empaquetar_cohete`); `paridad_v3` verde.
+
+**Batería:** **146 verdes · 1 roja de 147** (la roja es `panel_no_pisa_datos`,
+ruta fija `/home/user/RCE-KINE`, conocida). La primera corrida dio además
+`ayuda.js` roja («los 4 pasos siguientes enfocan la tarjeta de práctica: 2»):
+verde sola en `develop` y en `ventiladores-por-cama` (worktrees aparte) y verde
+3 de 4 veces sola en la fusión ⇒ intermitente por tiempo. La guardia esperaba
+400 ms fijos a un anillo con transición y scroll suave; ahora espera a que el
+anillo quede quieto (tope 2 s). Misma propiedad, sin depender de la carga. Las
+guardias de ventiladores (`equipos_grilla`, `equipos_lista_ui`,
+`filtros_ultima_edicion`, `inventario_reconciliar`) verdes. `arranque.js` sobre
+el cohete de la entrega: verde.
+
+**Qué se pega** (`node build/que_pegar.js origin/ventiladores-por-cama`, o sea
+contra lo que tiene el editor): **index (cohete) + servicios + api + esquema +
+mantenimiento**. Después, `crearORepararEstructura()` (crea `DESEGRESO_JSON`;
+si los ventiladores aún no la habían corrido, también `CHECK_EQUIPOS`,
+`DISP_EDIT_JSON` y `EN_USO`) y luego `cuadrarEncabezados()`. Publicar editando la
+implementación EXISTENTE.
+
 ## v7.08-piel-kaironda (4-nov-2026) — forma y paleta de Kaironda, «A · Vidrio claro»
 
 Manuel eligió sobre un mockup la variante «A · Vidrio claro» de la forma de
@@ -5983,3 +6037,217 @@ tandas A y B que él aprobó tras el mockup.
 - **Botón pasado a turquesa (Manuel, 4-nov):** misma forma de la referencia, tonos Kaironda: relleno rgba(20,184,166,.30→.38), filo #0B5E55, aro interior claro, texto #0B3B36 (AA 9,4 / 8,3). Batería 142 verdes · 1 roja (panel_no_pisa_datos, ruta fija).
 
 - **Botones secundarios con emoji en «porcelana» (Manuel, 4-nov; ref. liquidglassdesign.com «the details are absolutely insane»):** `.btn-r`, `.btl`, `.balt` y `.hbtn` fuera de la cabecera = pastilla blanca mate, aro blanco + surco gris INSET (no cambian el tamaño), sombra solo abajo, letra #5f574d grabada (AA 6,1; Egr. verde 4,55). `.bevo` pasa a pastilla. La cabecera sigue de vidrio. Batería 142 verdes · 1 roja (panel_no_pisa_datos, ruta fija).
+
+## v7.06-ventiladores-rapido (14-sep-2026) — sacarle la espera a la lista, y el inventario de verdad
+
+Diego probó la v7.05 y devolvió tres cosas. La primera y la más dura, textual:
+**«la velocidad en la que se ejecutan los cambios está muy lento y de golpe me
+apareció que había guardado correctamente»**. Después: «la ronda debería abrir
+un modal para que la pantalla quede estática y funcione como algo aparte» y
+**«¿cómo incorporo un VNI o CNAF u otro dispositivo? No me permite la
+posibilidad»**. Y al final mandó el inventario real de la unidad.
+
+### 1 · La velocidad: el error era de diseño, no de red
+
+Medido antes de tocar nada: **cada viaje a Apps Script son ~1-1,5 s** (la cifra
+está escrita desde hace meses en el comentario de GET_BOOT, `api.gs:51`). O sea
+el viaje no se puede hacer más rápido — lo que se podía sacar era la **espera**.
+La v7.05 hacía tres cosas mal, y las tres se sumaban:
+
+| Qué hacía | Qué costaba |
+|---|---|
+| El interruptor «VM en uso» esperaba la respuesta para moverse | 1-1,5 s mirando una pantalla que no reacciona |
+| Después de cada escritura recargaba la grilla ENTERA | otro viaje, y el repintado borraba lo que el colega estuviera mirando |
+| Cambiar de ventilador eran TRES viajes (sacar · meter · recargar) | 3-4,5 s, y el «guardado correctamente» llegando cuando ya se había ido a otra cama |
+
+Eso último es exactamente lo que describió: el aviso «de golpe» no era un error,
+era el eco de una operación que había empezado mucho antes.
+
+**Lo que se hizo**: la pantalla cambia AL TOCAR y la escritura va por detrás
+(`_eqGuardar`). Si el servidor rechaza, **el cambio se deshace solo y se dice
+por qué** — un cambio que se pierde en silencio sería peor que la espera que se
+está sacando. Mientras hay algo anotándose se ve un testigo discreto
+«guardando…» en la barra, no un modal que bloquee.
+
+🔑 **Lo que hizo posible todo lo demás**: la ubicación de cada equipo pasó a
+vivir en **UN solo sitio del cliente** (`EQ.eq`, indexado por id). Las camas, la
+bodega, el pasillo y el selector se **derivan** de ahí. Mover un equipo es
+cambiar un campo, no sincronizar cinco listas — y por eso deshacer es una
+clausura de tres líneas (`_eqMoverLocal` devuelve cómo volver atrás).
+
+Y **cambiar de ventilador es UN viaje**: el que sale y el que entra van en el
+mismo `MOVER_VENTILADORES_LOTE`, que el servidor ya validaba entero antes de
+escribir nada (todo o nada). Esa puerta existía desde agosto para los
+intercambios del tablero; acá se aprovechó tal cual.
+
+**En el servidor** se sacaron dos costos que no servían a nadie:
+`obtenerGrillaEquipos` leía **MOVIMIENTOS_STOCK entera** a través de
+`obtenerStockEquipos`, solo para calcular un «último ajuste» que esta lista no
+muestra — una hoja completa en cada carga, para nada; y
+`moverVentiladoresLote` no aceptaba `enUso`, así que el cambio de ventilador
+necesitaba un viaje extra para dejar el nuevo marcado en uso.
+
+`medirGrilla()` en mantenimiento mide el viaje de verdad en la planilla de la
+unidad, por si algún día hay que volver a mirarlo.
+
+### 2 · La ronda, en su propia ventana
+
+Antes se pintaba dentro de la página. Ahora es un modal (`#eqRondaMod`), y —esto
+es lo que costó pensar— **los paneles de elegir equipo, fechar un filtro y ver
+la ficha se pintan DENTRO de esa misma ventana**, con «← Volver a la cama».
+Apilar un modal encima de otro en un teléfono de 360 px deja al colega sin
+saber qué × cierra qué.
+
+### 3 · VNI, CNAF y apoyo desde la lista — un hueco que quedó abierto
+
+Diego tenía razón: la v7.05 solo ofrecía `flota`, que son los **VM invasivos**.
+Los demás dispositivos existían en la bodega y se veían en la fila si ya estaban
+puestos, pero **no había forma de agregar uno**. Ahora cada fila trae un **＋**
+y el selector, bajo las marcas de ventilador, ofrece «Otros dispositivos del
+paciente» — que **conviven** con el ventilador y no tocan el interruptor «en
+uso», porque van con el PACIENTE y no con la cama (regla de agosto). Lo que no
+tiene número (capnógrafos, bases calefactoras) se reparte por cantidad.
+
+### 4 · El inventario real — `inventarioReconciliarSIMULACRO/CONFIRMAR`
+
+Diego mandó lo que hay hoy: **20 equipos en sala y 6 en bodega** (los dictó por
+voz y la lista traía **tres nombres repetidos** —Mek 17, Mek 15, Savina 3—: son
+23 menciones, 20 equipos), más **9 capnógrafos y 4 bases calefactoras**. La
+planilla seguía con la carga inicial del 31-07, que ya no calzaba.
+
+- 🔴 **NADA SE BORRA.** Lo que sobra queda `ACTIVO=false`, con su historial de
+  movimientos y sus fallas intactos — que es lo que sirve para reclamar una
+  mantención. Borrar la fila deja huérfanos los movimientos que la nombran.
+- 🪤 **Los Puritan Bennett se llaman «PB 1» y «PB 2», no «Puritan Bennet 1».**
+  `CONFIG.HEPA_FIJO_EQUIPOS` trae `PB,Avea` y compara por **prefijo del nombre**:
+  con el nombre largo el HEPA fijo de esos equipos deja de reconocerse y la app
+  empieza a pedirles cambio de filtro cada 3 días. **El nombre no es cosmético,
+  es una regla clínica escrita en CONFIG.** Guardia que lo fija.
+- 🪤 **Los 20 de sala quedan en PASILLO, no en camas.** Diego dio los nombres,
+  no en qué cama está cada uno; ponerlos en camas inventadas haría que el
+  tablero mienta. En Pasillo se ven todos juntos, y cada cama en VM muestra su
+  «⚠️ paciente en VM sin ventilador asignado» hasta que alguien lo coloque —
+  que ahora es un toque. El aviso no es un defecto: es el recordatorio.
+- ✅ **Cierra el punto 6 del brainstorm de terreno** (MR850): la que estaba
+  cargada con nombre propio se da de baja y pasa a stock por cantidad (4). El
+  mismo equipo no puede estar contado dos veces.
+- **Capnógrafos: la duda la cerró Diego en el momento** (14-sep, textual):
+  «aún no se usan y ocupé 2, uno en la cama 5 y otro en la 16, pero Nihon no
+  Dräger, así que en teoría no se ocupan». O sea la planilla suma 9 (5 Nihon
+  Kohden + 4 Dräger) y calza; **los 2 puestos son de la partida Nihon** y **los
+  4 Dräger se quedan «De baja», como estaban** — no había nada que corregir.
+  La reconciliación deja el reparto sembrado (cama 5 y cama 16, 3 libres).
+  🪤 **Pero solo si nadie repartió todavía**: si el equipo ya movió alguno desde
+  la lista, manda lo que ellos anotaron y la constante no toca nada. Una
+  constante escrita hoy no puede pisar el terreno de mañana.
+- Es **idempotente**: correrla dos veces no duplica, no mueve y no anota nada.
+
+### Guardias
+
+Nueva `inventario_reconciliar.js` (7 bloques, servidor real en el simulador).
+`equipos_lista_ui.js` creció de 8 a 12 bloques: la ronda en su ventana, la
+pantalla cambiando antes de que conteste el servidor (con el servidor tardando
+400 ms a propósito y midiendo que la pantalla responde en menos de 100), el
+rechazo que se deshace, los dispositivos agregables y el cambio en un viaje.
+**144 verdes, 0 rojas.**
+
+🪤 **Al escribir la guardia del rechazo**: con el servidor simulado contestando
+en 5 ms, «la pantalla se movió» no se puede medir — para cuando se mira, ya se
+deshizo. El retraso del simulador tuvo que hacerse regulable (`__retraso`). Una
+guardia que mide una carrera necesita poder frenar al otro corredor.
+
+🪤 **Y el banco de la guardia con navegador tuvo que arreglarse**: sus «otros»
+de una cama no llevaban `ubicTipo`/`ubicDetalle`. Con la v7.05 daba igual (el
+cliente usaba `c.otros` tal cual); con la v7.06 el cliente DERIVA la ubicación,
+así que un banco sin ese campo probaba otra cosa. El servidor siempre los mandó
+(`_eqResumen`): el banco estaba incompleto, no el código.
+
+---
+
+## v7.05-ventiladores-por-cama (14-sep-2026) — la hoja de entrega de turno, en el teléfono
+
+Rama `ventiladores-por-cama`, salida de `develop` **en 7.04** (Manuel fusionó el
+13-sep la v7.02 de episodio/turno con el guardado obligatorio 6.27 → 7.03, y el
+cuadro de error al centro → 7.04; esta rama parte de ahí). **Sin fusionar hasta
+que Diego la pruebe.**
+
+**El pedido.** Feedback de los colegas, transmitido por Diego: «el drag and
+drop es buena idea, sin embargo el revisar en el móvil los ventiladores se hace
+engorroso y no es tan amigable». Trajo la hoja de papel «Entrega de turno
+Kinesiología» (cama · VM en uso · dispositivo · Trashcare · HEPA · HME ·
+observaciones · check; abajo capnógrafos, estadística, novedades, firmas y la
+bodega por marca con columnas TL/TN) y pidió que la app la reemplazara. Se le
+mandaron tres propuestas con mockup
+(`https://claude.ai/code/artifact/6d8579bf-4a4e-456c-b16b-768c1b0a9d43`) y
+decidió: **A + modo ronda · las dos puertas escriben · check por cama que se
+reinicia cada turno · bodega desglosada por nombre**, y «considera que puede
+tener VM sin uso o que no exista VM en esa sala».
+
+**Lo medido antes de proponer.** Bajo 560 px el tablero ponía las 18 camas en
+fichas de a dos por fila: la forma no bajaba al teléfono. Las fechas de filtro
+ya vivían por cama (`DISP_TC/HEPA/HME_FECHA`) y el vencimiento ya se calculaba
+(`estadoDispositivos`); movimientos, préstamo, salida a equipos médicos
+(`EQUIPOS` ya era destino válido) y fallas con foto **ya estaban programados**:
+el trabajo era de acceso, no de motor.
+
+**Qué trae.**
+- **Esquema (27 hojas):** hoja nueva `CHECK_EQUIPOS` de solo agregar (marcar =
+  fila `ok`, desmarcar = fila `anulado`; el estado vigente es la última fila del
+  `TURNO_KEY`), `VENTILADORES.EN_USO` y `CAMAS_ESTADO.DISP_EDIT_JSON` (quién y
+  cuándo escribió cada filtro). EVOLUCIONES sigue en 396. ⇒
+  `crearORepararEstructura()`. El reset vacía también `CHECK_EQUIPOS`.
+- **Servidor** (`svc_equipos.gs`): `obtenerGrillaEquipos` en un viaje (N camas
+  con equipo, uso, filtros con vencimiento por la MISMA regla de la hoja diaria,
+  check del turno de AHORA según el reloj del servidor, bodega por categoría con
+  nombre + stock por cantidad, pasillo/equipos médicos/préstamo, flota para el
+  selector), `equipoEnUso` (solo en cama), `equipoFiltroFecha` (mismo dato de la
+  cama + sello), `equipoCheck`, `obtenerHistorialEquipo` (movimientos + fallas en
+  una línea). `moverVentilador` acepta `enUso` y apaga el uso al salir de la cama.
+- **Cliente:** vistas Lista (por defecto) · Ronda · Tablero; fila por cama en
+  dos renglones (interruptor · equipo · check / filtros con rótulo); ámbar =
+  vencido (el destacador naranjo del papel; en B/N negrita y ↑); selector de
+  ventilador por marca (verde libre · gris en otra cama · punteado fuera de la
+  unidad · «el de ahora» · sacar a bodega); ficha del equipo con Mover · Falla ·
+  Cambiar · Editar y el historial unificado; firma con que se revisa, recordada
+  en el navegador; contador «revisadas n/18».
+- 🔴 **«Las dos puertas escriben; manda la ÚLTIMA EDICIÓN»** — y no «la fecha
+  mayor», como propuse primero: si la lista corrige a una fecha MÁS ANTIGUA
+  (la etiqueta real lo era), «la mayor manda» conservaría la equivocada. El
+  formulario manda `DISP_ORIG_JSON` (transitorio, como `PAC_RUT`) con lo que
+  cargó al abrirse; `_dispAplicarUltimaEdicion` corrige EN EL PAYLOAD lo que
+  otro editó después y el colega no tocó, para que fila y cama digan lo mismo;
+  `_dispSelloEdicion` firma solo lo que el turno cambió de verdad. Un cliente
+  viejo sin el JSON se comporta como siempre.
+
+**Guardias nuevas (143 en total, 143 verdes):** `equipos_grilla.js` (servidor
+real en el simulador: tres estados, cruces, vencimiento, bodega, check que se
+reinicia sin borrar, madrugada, uso, sello, historial), `filtros_ultima_edicion.js`
+(la regla pura y de punta a punta: la evolución no pisa lo que la lista
+corrigió, y sí escribe lo que el colega tocó) y `equipos_lista_ui.js` (a
+360 px: sin desborde, estados, ámbar, check con firma, bodega, selector, ficha,
+ronda, tablero).
+
+**Trampas pagadas.**
+- 🪤 `conLock` **no es reentrante** (`tryLock` dentro de otro `tryLock` devuelve
+  «Sistema ocupado»): por eso `enUso` viaja dentro de `moverVentilador` y no en
+  una segunda escritura.
+- 🪤 Al **re-guardar el mismo turno** el servidor hereda TODAS las claves de la
+  fila anterior; en el simulador la fila conserva claves que no son columna, así
+  que un `DISP_ORIG_JSON` viejo se colaba. El original se lee ANTES de esa
+  herencia (`_dispOrigPayload`).
+- 🪤 El simulador hace que `Utilities.formatDate` **lance** y `_restarDias` lo
+  atrapa devolviendo la misma fecha: `turnoLogicoServidor` queda mudo a las
+  02:30. La guardia repone una resta real (como `gsa_importada.js`).
+- 🪤 Una guardia que **fija su propio sello** (`/^7\.04-/`) se pone roja con la
+  versión siguiente: `aviso_error_al_centro.js` pasó a exigir «línea 7.x».
+- 🪤 El **tutorial** enseña el tablero (`[data-vm="TUT_DEMO"]`): `_tutDemoVM`
+  cambia la vista a Tablero para esa sesión sin tocar la preferencia guardada.
+- 🪤 `_dispIso` no depende de `_statISO` (svc_stats): los arneses que cargan
+  `svc_evoluciones.gs` solo se caían con «_statISO is not defined».
+- `stock.js` y `equipos_categoria.js` se ajustaron: la primera elige el tablero
+  antes de medir sus tarjetas; la segunda fijaba «CATEGORIA es la última
+  columna» y ahora fija el ORDEN de llegada (EN_USO después).
+
+**Entrega:** index (cohete) + servicios + api + esquema + mantenimiento, y
+`crearORepararEstructura()`. Espejo «V3 colaborativa» regenerado; `paridad_v3`
+verde. Al publicarla, avisar al equipo: la pestaña cambia de rutina.
