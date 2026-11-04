@@ -37,18 +37,18 @@ const SRC = fs.readFileSync(INDEX, 'utf8');
 // Vidrio liquido: el turquesa es translucido, asi que cada tono se compone sobre
 // la tarjeta BLANCA que tiene detras (peor caso para el texto tinta es el tono
 // mas cargado). Solo la capa de color; el brillo superior aclara, no oscurece.
-const _mPrim = SRC.match(/#btnGuardar\{color:var\(--k-tinta\);[^}]*?linear-gradient\(140deg,([^)]+\)),([^)]+\)) 55%,([^)]+\))\)/);
+const _mPrim = SRC.match(/#btnGuardar\{color:#0F3B1C;[^}]*?linear-gradient\(180deg,([^)]+\)),([^)]+\))\)/);
 const _sobreBlanco = t => { const m = t.match(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/); if (!m) return null;
   const a = +m[4]; return '#' + [1, 2, 3].map(i => Math.round(+m[i] * a + 255 * (1 - a)).toString(16).padStart(2, '0')).join(''); };
 const PRIM = _mPrim ? _mPrim.slice(1).map(_sobreBlanco).filter(Boolean) : [];
-eq('el botón primario declara su degradado translúcido de 3 tonos', PRIM.length, 3);
+eq('el botón primario declara su degradado translúcido de 2 tonos', PRIM.length, 2);
 [
   ['tinta sobre hielo (texto de la app)', '#122C34', '#F4F8F7'],
   ['atenuado sobre tarjeta blanca', '#526b70', '#ffffff'],
   ['atenuado sobre hielo', '#526b70', '#F4F8F7'],
   ['pestaña inactiva sobre vidrio', '#46605f', '#e8f3f0'],
   ['tinta sobre turquesa', '#122C34', '#14B8A6'],
-  ...PRIM.map((c, i) => ['tinta sobre botón primario, tono ' + (i + 1), '#122C34', c]),
+  ...PRIM.map((c, i) => ['verde bosque sobre botón primario, tono ' + (i + 1), '#0F3B1C', c]),
   ['blanco sobre turquesa oscuro (--primary)', '#ffffff', '#0F766E'],
   ['turquesa oscuro como texto sobre hielo', '#0F766E', '#F4F8F7'],
   ['blanco sobre cabecera tinta', '#ffffff', '#122C34'],
@@ -140,9 +140,8 @@ eq('ningún backdrop-filter en piezas de la tarjeta de cama', /\.(bcard|bhdr|bbo
   eq('ningún vidrio dentro de una tarjeta de cama', ON.vidrioEnCama, false);
   eq('semáforo --danger intacto', ON.danger, '#C62828');
   eq('semáforo --warn intacto', ON.warn, '#C47A09');
-  eq('botón primario: texto tinta', ON.btnColor, 'rgb(18, 44, 52)');
-  eq('botón primario: turquesa TRANSLÚCIDO (vidrio líquido)', /rgba\(20, 184, 166, 0\.\d+\)/.test(ON.btnImg), true);
-  eq('botón primario: lámina de brillo superior', /rgba\(255, 255, 255, 0\.\d+\) 0%/.test(ON.btnImg), true);
+  eq('botón primario: texto verde bosque', ON.btnColor, 'rgb(15, 59, 28)');
+  eq('botón primario: verde salvia TRANSLÚCIDO (vidrio líquido)', /rgba\(176, 200, 164, 0\.\d+\)/.test(ON.btnImg), true);
   eq('losa decorativa sin clics y detrás del contenido', ON.losa, 'none|0');
   eq('hbtn fuera de la cabecera: fondo sólido (no vidrio translúcido)', /^rgb\(/.test(ON.evvaBg), true);
   eq('hbtn fuera de la cabecera: letra blanca', ON.evvaTx, 'rgb(255, 255, 255)');
