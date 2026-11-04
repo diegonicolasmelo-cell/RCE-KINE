@@ -19,6 +19,71 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.08-piel-kaironda (4-nov-2026) — forma y paleta de Kaironda, «A · Vidrio claro»
+
+Manuel eligió sobre un mockup la variante «A · Vidrio claro» de la forma de
+Kaironda; a mitad del trabajo amplió el pedido: «dale los colores de kaironda».
+Rama `feature/piel-kaironda-vidrio` (desde `develop` 7.07). **No publicada, sin
+fusionar.** Solo cambia `index.html`: **sin cambio de esquema**.
+
+- **Capa apagable**: `html[data-piel="inst"][data-forma="kaironda"]`. El
+  arranque pone `data-forma`; quitar ese atributo devuelve la piel San Pablo
+  intacta (no se borró ni reescribió ninguna regla suya). Todo el aspecto vive
+  dentro de `@media screen`: **la impresión B/N sale idéntica** a la de antes.
+- **Paleta Kaironda**: tinta #122C34 (texto, cabecera, texto del botón
+  primario), turquesa #14B8A6 (botón primario, foco, pestaña activa), hielo
+  #F4F8F7 (fondo), ámbar #F2B544 (filete de la cabecera). `--primary` quedó en
+  turquesa OSCURO #0F766E y no en #14B8A6: la app lo usa en decenas de lugares
+  como fondo con texto BLANCO, y blanco sobre #14B8A6 da 2,5:1. El turquesa
+  claro va donde el texto es tinta (botón primario, «Evolución», guardar).
+  `--ok` pasó de #0F8A5F a #1E7B3C (verde pasto) para no confundirse con el
+  turquesa. **`--danger`, `--warn` y los chips de alerta no se tocaron.**
+- **Forma**: Manrope 400/600/800 incrustada en base64 (woff2, ~120 KB; licencia
+  OFL en `licencias/Manrope-OFL.txt`), títulos 800 con tracking negativo,
+  microetiquetas 10,5 px/700/.1em, cifras tabulares (fuera Courier en métricas;
+  se quedaron en monoespaciada el informe REM y los códigos de fecha, donde la
+  columna es la función). Radios 12 / 22 / 6 / 26, sombras de tres capas, botón
+  primario turquesa con texto tinta y brillo interior, foco con halo turquesa.
+- **Vidrio**: `backdrop-filter` SOLO en la barra de pestañas, la barra de
+  guardar del panel, la barra móvil y los diálogos ABIERTOS (`.tlmodal.on`,
+  `.uc-ovl.on .uc-card`). El contenedor de cada pestaña es vidrio SIN blur: detrás
+  solo hay degradados suaves y desenfocarlos no cambia nada visible. Las luces
+  del fondo son un `body::before` fijo (no `background-attachment:fixed`, que
+  repinta en cada scroll). Tarjetas de cama, tablas, formularios y hoja UCI
+  son blancas y opacas; la carpeta de la cama se conserva (pestaña + hoja
+  asomando cuando el turno está evolucionado, ahora en turquesa pálido).
+- Respaldos: `@supports not (backdrop-filter)` → fondos sólidos;
+  `prefers-reduced-transparency` apaga el vidrio; `prefers-reduced-motion`
+  quita el levantado de los botones.
+
+**Medido** (Chromium con CPU ×4 para imitar el PC del hospital, 18 camas, 3
+corridas; script fuera del repo): `renderGrid` 20,5 → 22,7 ms promedio; cuadro
+de scroll 16,7 → 17,1 ms promedio, p95 18,2 → 18,8 ms. `rendimiento.js` verde
+antes y después. Index fuente 1.687.206 → 1.827.966 bytes; cohete de
+`V3 colaborativa` 2.140.168 → 2.327.587.
+
+Guardia nueva `piel_kaironda.js` (contraste AA de 18 pares, capa activa por
+defecto y apagable, camas y tablas opacas, vidrio solo en contenedores que no se
+repiten, respaldo `@supports`, transparencia reducida emulada por CDP,
+impresión sin vidrio). `piel.js` ahora mide el cromo institucional con la capa
+quitada.
+
+**Trampas que aparecieron**
+- 🪤 **Manrope estira la hoja impresa**: la fila del papel oficial mide 14 px y
+  con Manrope pasó a 16, y la hoja dejó de caber en una carilla
+  (`hoja_registro_dia` lo cazó). Los contenedores imprimibles (`[id$="Print"]`)
+  quedan fuera de la regla de la letra.
+- 🪤 **Un blur en una clase compartida se multiplica**: `.tlmodal` la usan ~20
+  diálogos que viven en el documento con opacidad 0. Con blur en la clase eran
+  ~25 capas nuevas; la guardia lo detectó al contar elementos con vidrio que se
+  repiten. El blur va solo en el estado abierto.
+- 🪤 **Un fondo solo de degradado engaña a las guardias de contraste**:
+  `coordinacion_contraste` lee `background-color`, que con un `linear-gradient`
+  puro es transparente, y midió el texto del diálogo contra el velo oscuro
+  (1:1). Todo vidrio lleva además un color de fondo sólido debajo.
+- 🪤 El sello se subió (meta, `[index …]` y `VERSION` del cohete), así que
+  `paridad_v3` exigió regenerar el espejo `V3 colaborativa/index.html`.
+
 ## v7.07-cero-clinico (2-nov-2026) — un 0 escrito ya no se guarda como vacío
 
 Salió de una prueba con datos ficticios para el control de cabecera: un AutoPEEP
@@ -5908,3 +5973,13 @@ tandas A y B que él aprobó tras el mockup.
 - Batería: **109 verdes, 0 rojas**. Espejo «V3 colaborativa» regenerado (la
   guardia `paridad_v3` de Manuel lo pidió, y funcionó). Sin cambio de esquema.
 
+
+- **Arreglo posterior (misma tanda):** `.hbtn` también vive sobre superficies claras (fila «¿Qué pasó hoy con la vía aérea?», MRC/FSS/CPAx, botones de impresión del historial). El vidrio translúcido de la cabecera los dejaba en letra blanca sobre fondo claro, ilegibles. Ahora el vidrio queda solo en `.hdr .hbtn` y afuera son sólidos tinta (#1f4a54) con letra blanca. La guardia `piel_kaironda` lo vigila y se comprobó roja sin el arreglo y verde con él.
+
+- **Verdes en vidrio líquido (Manuel, 4-nov):** `.btn-p`, `.bevo` y `#btnGuardar` pasan de turquesa sólido a turquesa translúcido (alfa .34–.50) con lámina de brillo superior y filo blanco; `.datein.turno-hoy` igual sobre la cabecera. Blur solo en `#btnGuardar` (en `.bevo` se repetiría por cama y detrás hay tarjeta opaca). Respaldo opaco #9fe3d9 con transparencia reducida o sin backdrop-filter. La guardia compone cada tono sobre blanco y mide AA con tinta: 12,3 / 10,1 / 8,6.
+
+- **Botón verde según referencia (Manuel, 4-nov):** liquidglassdesign.com «glass green button». `.btn-p`, `.bevo`, `#btnGuardar` = pastilla, verde salvia translúcido, filo #2F5A38 + aro interior menta con luz de borde abajo, sombra verdosa suave, texto #0F3B1C. AA 8,9 / 8,2 compuesto sobre blanco. En la corrida completa `hoja_registro_dia` salió roja con la máquina cargada (492 s vs ~150); sola y por el corredor, verde.
+
+- **Botón pasado a turquesa (Manuel, 4-nov):** misma forma de la referencia, tonos Kaironda: relleno rgba(20,184,166,.30→.38), filo #0B5E55, aro interior claro, texto #0B3B36 (AA 9,4 / 8,3). Batería 142 verdes · 1 roja (panel_no_pisa_datos, ruta fija).
+
+- **Botones secundarios con emoji en «porcelana» (Manuel, 4-nov; ref. liquidglassdesign.com «the details are absolutely insane»):** `.btn-r`, `.btl`, `.balt` y `.hbtn` fuera de la cabecera = pastilla blanca mate, aro blanco + surco gris INSET (no cambian el tamaño), sombra solo abajo, letra #5f574d grabada (AA 6,1; Egr. verde 4,55). `.bevo` pasa a pastilla. La cabecera sigue de vidrio. Batería 142 verdes · 1 roja (panel_no_pisa_datos, ruta fija).

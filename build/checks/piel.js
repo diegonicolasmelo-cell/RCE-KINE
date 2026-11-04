@@ -46,7 +46,14 @@ const eq = (l, g, w) => { const okk = String(g) === String(w); console.log((okk 
   const R = await p.evaluate(() => {
     const r = {};
     r.piel = document.documentElement.getAttribute('data-piel');
+    // El cromo institucional se mide SIN la capa de forma Kaironda (v7.08):
+    // esa capa es apagable y esta guardia vigila la piel de debajo. El resto
+    // (logo, una franja, reloj) se mide con la capa puesta, que es lo que ve
+    // el equipo.
+    const forma = document.documentElement.getAttribute('data-forma');
+    document.documentElement.removeAttribute('data-forma');
     r.hdr = getComputedStyle(document.querySelector('.hdr')).backgroundColor;
+    if (forma) document.documentElement.setAttribute('data-forma', forma);
     r.logoVisible = getComputedStyle(document.querySelector('.hlogo')).display !== 'none';
     r.logoIncrustado = document.querySelector('.hlogo').src.indexOf('data:image/png;base64,') === 0;
     r.logoAlto = Math.round(document.querySelector('.hlogo').getBoundingClientRect().height);
