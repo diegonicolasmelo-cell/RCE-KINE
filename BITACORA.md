@@ -5981,3 +5981,5 @@ tandas A y B que él aprobó tras el mockup.
 - **Botón verde según referencia (Manuel, 4-nov):** liquidglassdesign.com «glass green button». `.btn-p`, `.bevo`, `#btnGuardar` = pastilla, verde salvia translúcido, filo #2F5A38 + aro interior menta con luz de borde abajo, sombra verdosa suave, texto #0F3B1C. AA 8,9 / 8,2 compuesto sobre blanco. En la corrida completa `hoja_registro_dia` salió roja con la máquina cargada (492 s vs ~150); sola y por el corredor, verde.
 
 - **Botón pasado a turquesa (Manuel, 4-nov):** misma forma de la referencia, tonos Kaironda: relleno rgba(20,184,166,.30→.38), filo #0B5E55, aro interior claro, texto #0B3B36 (AA 9,4 / 8,3). Batería 142 verdes · 1 roja (panel_no_pisa_datos, ruta fija).
+
+- **Botones secundarios con emoji en «porcelana» (Manuel, 4-nov; ref. liquidglassdesign.com «the details are absolutely insane»):** `.btn-r`, `.btl`, `.balt` y `.hbtn` fuera de la cabecera = pastilla blanca mate, aro blanco + surco gris INSET (no cambian el tamaño), sombra solo abajo, letra #5f574d grabada (AA 6,1; Egr. verde 4,55). `.bevo` pasa a pastilla. La cabecera sigue de vidrio. Batería 142 verdes · 1 roja (panel_no_pisa_datos, ruta fija).

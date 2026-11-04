@@ -48,6 +48,8 @@ eq('el botón primario declara su degradado translúcido de 2 tonos', PRIM.lengt
   ['atenuado sobre hielo', '#526b70', '#F4F8F7'],
   ['pestaña inactiva sobre vidrio', '#46605f', '#e8f3f0'],
   ['tinta sobre turquesa', '#122C34', '#14B8A6'],
+  ['taupe sobre porcelana (extremo oscuro)', '#5f574d', '#efedeb'],
+  ['--ok (Egr.) sobre porcelana', '#1E7B3C', '#efedeb'],
   ...PRIM.map((c, i) => ['tinta turquesa sobre botón primario, tono ' + (i + 1), '#0B3B36', c]),
   ['blanco sobre turquesa oscuro (--primary)', '#ffffff', '#0F766E'],
   ['turquesa oscuro como texto sobre hielo', '#0F766E', '#F4F8F7'],
@@ -119,8 +121,8 @@ eq('ningún backdrop-filter en piezas de la tarjeta de cama', /\.(bcard|bhdr|bbo
     r.btnImg = cs('#btnGuardar').backgroundImage;
     r.manrope = document.fonts.check('800 16px Manrope');
     r.losa = cs('#tcG', '::after').pointerEvents + '|' + cs('#tcG', '::after').zIndex;
-    // .hbtn fuera de la cabecera (fila de eventos de via aerea): letra blanca sobre fondo SOLIDO
-    r.evvaBg = cs('.ev-va') ? cs('.ev-va').backgroundColor : 'sin-elemento';
+    // .hbtn fuera de la cabecera (fila de eventos de via aerea): porcelana opaca con letra oscura
+    r.evvaBg = cs('.ev-va') ? cs('.ev-va').backgroundImage : 'sin-elemento';
     r.evvaTx = cs('.ev-va') ? cs('.ev-va').color : 'sin-elemento';
     r.hdrHbtnBg = cs('.hdr .hbtn').backgroundColor;
     return r;
@@ -143,8 +145,8 @@ eq('ningún backdrop-filter en piezas de la tarjeta de cama', /\.(bcard|bhdr|bbo
   eq('botón primario: texto tinta turquesa', ON.btnColor, 'rgb(11, 59, 54)');
   eq('botón primario: turquesa TRANSLÚCIDO (vidrio líquido)', /rgba\(20, 184, 166, 0\.\d+\)/.test(ON.btnImg), true);
   eq('losa decorativa sin clics y detrás del contenido', ON.losa, 'none|0');
-  eq('hbtn fuera de la cabecera: fondo sólido (no vidrio translúcido)', /^rgb\(/.test(ON.evvaBg), true);
-  eq('hbtn fuera de la cabecera: letra blanca', ON.evvaTx, 'rgb(255, 255, 255)');
+  eq('hbtn fuera de la cabecera: porcelana opaca (no vidrio translúcido)', /linear-gradient\(rgb\(253, 253, 252\), rgb\(239, 237, 235\)\)/.test(ON.evvaBg), true);
+  eq('hbtn fuera de la cabecera: letra taupe oscura', ON.evvaTx, 'rgb(95, 87, 77)');
   eq('hbtn de la cabecera sigue de vidrio', /^rgba\(/.test(ON.hdrHbtnBg), true);
 
   // ── Un diálogo ABIERTO sí lleva vidrio (cerrado, no: ver arriba) ──

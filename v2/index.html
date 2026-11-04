@@ -1888,8 +1888,7 @@ html[data-piel="inst"][data-forma="kaironda"] .hdr{background:linear-gradient(12
 /* .hbtn vive en la cabecera oscura Y sobre superficies claras (fila de eventos de
    via aerea, MRC/FSS/CPAx, botones de impresion). El vidrio translucido solo sirve
    sobre la cabecera: afuera seria letra blanca sobre fondo claro. */
-html[data-piel="inst"][data-forma="kaironda"] .hbtn{background:#1f4a54;border-color:#2d6470;color:#fff;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff30;}
-html[data-piel="inst"][data-forma="kaironda"] .hbtn:hover{background:#285c68;}
+html[data-piel="inst"][data-forma="kaironda"] .hdr .hbtn{color:#fff;border-radius:12px;box-shadow:inset 0 1px 0 #ffffff30;}
 html[data-piel="inst"][data-forma="kaironda"] .hdr .hbtn{background:#ffffff14;border-color:#ffffff38;}
 html[data-piel="inst"][data-forma="kaironda"] .hdr .hbtn:hover{background:#ffffff26;}
 html[data-piel="inst"][data-forma="kaironda"] #gFalta{color:#9a4a06;}
@@ -1962,14 +1961,30 @@ html[data-piel="inst"][data-forma="kaironda"] .btn-p:hover,
 html[data-piel="inst"][data-forma="kaironda"] #btnGuardar:hover{transform:translateY(-1px);}
 html[data-piel="inst"][data-forma="kaironda"] .btn-p:disabled,
 html[data-piel="inst"][data-forma="kaironda"] #btnGuardar:disabled{background:#c9d6d4;color:#3d5559;border-color:#c9d6d4;box-shadow:none;transform:none;}
-html[data-piel="inst"][data-forma="kaironda"] .bevo{border-radius:12px;font-weight:700;}
+html[data-piel="inst"][data-forma="kaironda"] .bevo{border-radius:999px;font-weight:700;}
+/* Botones secundarios con emoji en «porcelana» (Manuel, 4-nov; referencia
+   liquidglassdesign.com «the details are absolutely insane»): pastilla blanca
+   mate, degradado frio-calido, aro blanco interior con surco gris fino, sombra
+   solo hacia abajo y letra grabada. Aro y surco van INSET: no agrandan el
+   boton ni chocan con el vecino en la fila de la tarjeta. */
 html[data-piel="inst"][data-forma="kaironda"] .btn-r,
 html[data-piel="inst"][data-forma="kaironda"] .btl,
-html[data-piel="inst"][data-forma="kaironda"] .balt{border:1px solid #fff;border-radius:12px;
-  background:linear-gradient(140deg,#ffffffeb,#eef6f4d9);box-shadow:0 4px 12px #122c341c,inset 0 1px 0 #fff;
-  outline:1px solid #a9d3cc7d;outline-offset:-1px;}
-html[data-piel="inst"][data-forma="kaironda"] .btn-r,
-html[data-piel="inst"][data-forma="kaironda"] .btl{color:var(--k-tinta);}
+html[data-piel="inst"][data-forma="kaironda"] .balt,
+html[data-piel="inst"][data-forma="kaironda"] .hbtn:not(.hdr .hbtn){border:0;border-radius:999px;
+  background:linear-gradient(180deg,#fdfdfc,#efedeb);color:#5f574d;font-weight:700;
+  text-shadow:0 1px 0 #ffffffe6;
+  box-shadow:inset 0 0 0 3px #fbfbfa,inset 0 0 0 4px #d4d2cf,inset 0 -2px 3px #0000000a,0 2px 4px #0000000f,0 8px 16px #00000012;
+  outline:0;}
+html[data-piel="inst"][data-forma="kaironda"] .btn-r:hover,
+html[data-piel="inst"][data-forma="kaironda"] .btl:hover,
+html[data-piel="inst"][data-forma="kaironda"] .balt:hover,
+html[data-piel="inst"][data-forma="kaironda"] .hbtn:not(.hdr .hbtn):hover{background:linear-gradient(180deg,#ffffff,#f4f2f0);
+  box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px #cfccc8,inset 0 -2px 3px #0000000a,0 3px 6px #00000014,0 12px 22px #00000014;}
+html[data-piel="inst"][data-forma="kaironda"] .btn-r:active,
+html[data-piel="inst"][data-forma="kaironda"] .btl:active,
+html[data-piel="inst"][data-forma="kaironda"] .balt:active,
+html[data-piel="inst"][data-forma="kaironda"] .hbtn:not(.hdr .hbtn):active{background:linear-gradient(180deg,#efedeb,#f8f7f5);
+  box-shadow:inset 0 0 0 3px #f6f5f3,inset 0 0 0 4px #cfccc8,inset 0 2px 4px #00000012,0 1px 2px #0000000f;}
 html[data-piel="inst"][data-forma="kaironda"] .balt{color:var(--ok);}
 html[data-piel="inst"][data-forma="kaironda"] .uc-cancel,
 html[data-piel="inst"][data-forma="kaironda"] .uc-alt,
