@@ -34,8 +34,14 @@ const SRC = fs.readFileSync(INDEX, 'utf8');
 // ── 1. Contraste AA (≥ 4.5:1) de los pares de la paleta ──
 // Los extremos del degradado del botón primario se miden los DOS: el texto
 // tinta tiene que leerse en la parte más oscura del turquesa.
-const PRIM = (SRC.match(/#btnGuardar\{color:var\(--k-tinta\);border:1px solid #[0-9a-f]+;\s*background:linear-gradient\(140deg,(#[0-9a-fA-F]{6}),(#[0-9a-fA-F]{6}) 55%,(#[0-9a-fA-F]{6})\)/) || []).slice(1);
-eq('el botón primario declara su degradado de 3 tonos', PRIM.length, 3);
+// Vidrio liquido: el turquesa es translucido, asi que cada tono se compone sobre
+// la tarjeta BLANCA que tiene detras (peor caso para el texto tinta es el tono
+// mas cargado). Solo la capa de color; el brillo superior aclara, no oscurece.
+const _mPrim = SRC.match(/#btnGuardar\{color:var\(--k-tinta\);[^}]*?linear-gradient\(140deg,([^)]+\)),([^)]+\)) 55%,([^)]+\))\)/);
+const _sobreBlanco = t => { const m = t.match(/rgba\((\d+),(\d+),(\d+),([\d.]+)\)/); if (!m) return null;
+  const a = +m[4]; return '#' + [1, 2, 3].map(i => Math.round(+m[i] * a + 255 * (1 - a)).toString(16).padStart(2, '0')).join(''); };
+const PRIM = _mPrim ? _mPrim.slice(1).map(_sobreBlanco).filter(Boolean) : [];
+eq('el botón primario declara su degradado translúcido de 3 tonos', PRIM.length, 3);
 [
   ['tinta sobre hielo (texto de la app)', '#122C34', '#F4F8F7'],
   ['atenuado sobre tarjeta blanca', '#526b70', '#ffffff'],
@@ -135,7 +141,8 @@ eq('ningún backdrop-filter en piezas de la tarjeta de cama', /\.(bcard|bhdr|bbo
   eq('semáforo --danger intacto', ON.danger, '#C62828');
   eq('semáforo --warn intacto', ON.warn, '#C47A09');
   eq('botón primario: texto tinta', ON.btnColor, 'rgb(18, 44, 52)');
-  eq('botón primario: degradado turquesa', /rgb\(20, 184, 166\)/.test(ON.btnImg), true);
+  eq('botón primario: turquesa TRANSLÚCIDO (vidrio líquido)', /rgba\(20, 184, 166, 0\.\d+\)/.test(ON.btnImg), true);
+  eq('botón primario: lámina de brillo superior', /rgba\(255, 255, 255, 0\.\d+\) 0%/.test(ON.btnImg), true);
   eq('losa decorativa sin clics y detrás del contenido', ON.losa, 'none|0');
   eq('hbtn fuera de la cabecera: fondo sólido (no vidrio translúcido)', /^rgb\(/.test(ON.evvaBg), true);
   eq('hbtn fuera de la cabecera: letra blanca', ON.evvaTx, 'rgb(255, 255, 255)');

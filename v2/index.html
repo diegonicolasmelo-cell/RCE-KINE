@@ -1897,7 +1897,7 @@ html[data-piel="inst"][data-forma="kaironda"] #gFalta{color:#9a4a06;}
 html[data-piel="inst"][data-forma="kaironda"] .hdr .hses .hses-abierto{background:#b45309;border-color:#f59e0b;color:#fff;}
 html[data-piel="inst"][data-forma="kaironda"] .hdr .hses .hses-ok{background:#166534;border-color:#22c55e;color:#fff;}
 html[data-piel="inst"][data-forma="kaironda"] .datein{border-radius:12px;}
-html[data-piel="inst"][data-forma="kaironda"] .datein.turno-hoy{background:var(--k-teal-osc);border-color:var(--k-teal);box-shadow:0 0 0 3px #14b8a640;}
+html[data-piel="inst"][data-forma="kaironda"] .datein.turno-hoy{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 55%),rgba(20,184,166,.30);border-color:rgba(160,255,241,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 0 3px #14b8a630;}
 
 /* ── Pestañas: barra de vidrio (blur) con píldora blanca y filete turquesa ── */
 html[data-piel="inst"][data-forma="kaironda"] .tabs{background:linear-gradient(120deg,#ffffffc7,#e8f3f0b8);
@@ -1939,14 +1939,20 @@ html[data-piel="inst"][data-forma="kaironda"] .egr-tag{border-radius:6px;}
 
 /* ── Botones ── */
 html[data-piel="inst"][data-forma="kaironda"] .btn{border-radius:12px;font-weight:700;transition:background .15s,box-shadow .15s,transform .1s;}
+/* Verdes en «vidrio liquido» (Manuel, 4-nov): turquesa translucido + brillo
+   superior de lamina + filo blanco. Sin blur en .bevo (se repite en cada cama:
+   costo y una tarjeta opaca detras no gana nada); el blur solo en #btnGuardar. */
 html[data-piel="inst"][data-forma="kaironda"] .btn-p,
 html[data-piel="inst"][data-forma="kaironda"] .bevo,
-html[data-piel="inst"][data-forma="kaironda"] #btnGuardar{color:var(--k-tinta);border:1px solid #0b8f80;
-  background:linear-gradient(140deg,#5fe0cf,#14B8A6 55%,#10a896);
-  box-shadow:inset 0 2px 0 #c6fff6b3,inset 0 -1px 0 #08796c40,0 8px 18px #08796c36;}
+html[data-piel="inst"][data-forma="kaironda"] #btnGuardar{color:var(--k-tinta);border:1px solid rgba(255,255,255,.78);
+  background:linear-gradient(180deg,rgba(255,255,255,.62) 0%,rgba(255,255,255,.16) 46%,rgba(255,255,255,0) 54%),
+             linear-gradient(140deg,rgba(94,224,207,.34),rgba(20,184,166,.40) 55%,rgba(16,168,150,.50));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(8,121,108,.28),inset 0 0 0 1px rgba(20,184,166,.38),0 6px 16px rgba(8,121,108,.18);}
 html[data-piel="inst"][data-forma="kaironda"] .btn-p:hover,
 html[data-piel="inst"][data-forma="kaironda"] .bevo:hover,
-html[data-piel="inst"][data-forma="kaironda"] #btnGuardar:hover{background:linear-gradient(140deg,#7ae8d9,#22c4b1 55%,#14B8A6);filter:none;}
+html[data-piel="inst"][data-forma="kaironda"] #btnGuardar:hover{background:linear-gradient(180deg,rgba(255,255,255,.7) 0%,rgba(255,255,255,.2) 46%,rgba(255,255,255,0) 54%),
+             linear-gradient(140deg,rgba(94,224,207,.46),rgba(20,184,166,.54) 55%,rgba(16,168,150,.64));filter:none;}
+html[data-piel="inst"][data-forma="kaironda"] #btnGuardar{backdrop-filter:blur(12px) saturate(1.6);-webkit-backdrop-filter:blur(12px) saturate(1.6);}
 html[data-piel="inst"][data-forma="kaironda"] .btn-p:hover,
 html[data-piel="inst"][data-forma="kaironda"] #btnGuardar:hover{transform:translateY(-1px);}
 html[data-piel="inst"][data-forma="kaironda"] .btn-p:disabled,
@@ -2029,6 +2035,7 @@ html[data-piel="inst"][data-forma="kaironda"] .tlmodal.on{background:linear-grad
   html[data-piel="inst"][data-forma="kaironda"] .mnav{backdrop-filter:none;-webkit-backdrop-filter:none;}
   html[data-piel="inst"][data-forma="kaironda"] .tabs{background:#eaf3f1;}
   html[data-piel="inst"][data-forma="kaironda"] .act-bar{background:#F4F8F7;}
+  html[data-piel="inst"][data-forma="kaironda"] .btn-p,html[data-piel="inst"][data-forma="kaironda"] .bevo,html[data-piel="inst"][data-forma="kaironda"] #btnGuardar{background:#9fe3d9;backdrop-filter:none;-webkit-backdrop-filter:none;}
   html[data-piel="inst"][data-forma="kaironda"] .uc-card,
   html[data-piel="inst"][data-forma="kaironda"] .uc-ovl.on .uc-card,
   html[data-piel="inst"][data-forma="kaironda"] .tlmodal,

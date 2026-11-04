@@ -5975,3 +5975,5 @@ tandas A y B que él aprobó tras el mockup.
 
 
 - **Arreglo posterior (misma tanda):** `.hbtn` también vive sobre superficies claras (fila «¿Qué pasó hoy con la vía aérea?», MRC/FSS/CPAx, botones de impresión del historial). El vidrio translúcido de la cabecera los dejaba en letra blanca sobre fondo claro, ilegibles. Ahora el vidrio queda solo en `.hdr .hbtn` y afuera son sólidos tinta (#1f4a54) con letra blanca. La guardia `piel_kaironda` lo vigila y se comprobó roja sin el arreglo y verde con él.
+
+- **Verdes en vidrio líquido (Manuel, 4-nov):** `.btn-p`, `.bevo` y `#btnGuardar` pasan de turquesa sólido a turquesa translúcido (alfa .34–.50) con lámina de brillo superior y filo blanco; `.datein.turno-hoy` igual sobre la cabecera. Blur solo en `#btnGuardar` (en `.bevo` se repetiría por cama y detrás hay tarjeta opaca). Respaldo opaco #9fe3d9 con transparencia reducida o sin backdrop-filter. La guardia compone cada tono sobre blanco y mide AA con tinta: 12,3 / 10,1 / 8,6.
