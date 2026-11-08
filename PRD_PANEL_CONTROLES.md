@@ -57,8 +57,8 @@ Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por pacient
 
 | Vista | Qué muestra | Para qué |
 |---|---|---|
-| General (mosaico) | Un recuadro por cama 1..N: número, soporte (VMI/VNI/O2), iniciales del paciente, vía aérea, modo, día de VM, PEEP, FiO₂, SpO₂, SAS, hora del último control, «n de 3» controles del turno y «k ALMA» pendientes o «Al día». Libres, punteadas | Ver la unidad y elegir cama |
-| Por paciente | Dos tarjetas por página. Cada una: cabecera, 5 valores grandes (PEEP, FiO₂, SpO₂, SAS/Esc., PAM), grilla de controles con los rótulos del papel (columnas = controles por hora) y abajo «Para ALMA» del control elegido | Traspasar a ALMA |
+| General (mosaico) | Un recuadro por cama 1..N: número, soporte (VMI/VNI/O2), iniciales del paciente, vía aérea, modo, día de VM, el **resumen** (R4), hora del último control, «n de 3» controles del turno y «k ALMA» pendientes o «Al día». Libres, punteadas | Ver la unidad y elegir cama |
+| Por paciente | Dos tarjetas por página. Cada una: cabecera, el **resumen** (R4) en grande, grilla de controles con los rótulos del papel (columnas = controles por hora) y abajo «Para ALMA» del control elegido | Traspasar a ALMA |
 
 **Al abrir la vista por paciente**, cada tarjeta trae elegido el primer control pendiente; si no hay, el último. Marcar uno pasa al siguiente pendiente.
 
@@ -99,6 +99,7 @@ Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por pacient
 - **D4 · Dos pacientes por página** en el orden de las camas ocupadas (pedido de Manuel). Elegir una cama en el selector o en el mosaico abre la página donde está y la resalta.
 - **R1 · Lo que no se registró queda vacío.** Un recuadro o un campo sin dato muestra «—» o «sin dato»; el panel nunca rellena con el control anterior.
 - **R2 · El turno es el de la hoja.** El panel muestra la hoja del día según R21 del PRD madre (el Día y la Noche que empieza ese día, incluida la madrugada siguiente).
+- **R4 · Datos de resumen (Manuel, 8-nov-2026).** Del último control, en cuatro filas y en este orden: ① FC · PA (PAS/PAD) · PAM ② DVA (una o varias, tal como se escribieron; vacío = «Sin DVA») ③ PEEP · FiO₂ · SAT ④ VT · FR · PP · DP. Es el mismo resumen en el mosaico y en la tarjeta por paciente. PP = P. Plateau y DP = P. Distensión (driving pressure) de la hoja; ⚠️ si PP quería decir presión pico, se cambia en un solo lugar. Lo que no se registró sale «—» (R1). SAS y Glasgow quedan en la grilla, fuera del resumen.
 - **R3 · Ventana aparte.** Igual que R28: se abre en su propia ventana de Chrome y se acomoda con ⊞ Win + flechas; si el navegador no deja abrirla, funciona en una pestaña.
 
 **Pseudo-código (acuerdo, no implementación):**
