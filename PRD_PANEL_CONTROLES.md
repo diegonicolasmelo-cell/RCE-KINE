@@ -6,7 +6,7 @@
 
 **Maqueta (pacientes ficticios, tema claro):** `https://claude.ai/artifact/SzHB3got4Rx9GSDS2Mp5eV` (versión 2: mosaico según el boceto en papel de Manuel). Es privada: hay que compartirla para que Diego la abra.
 
-**Alcance:** una pestaña del RCE, para el computador, que muestra los controles de todas las camas a la vez (vista general en mosaico) y los de dos pacientes por página (vista por paciente), pensada para dejarla en media pantalla al lado de ALMA y traspasar los controles.
+**Alcance:** una pestaña del RCE, para el computador, que muestra los controles de todas las camas a la vez (vista general en mosaico) y la carilla 1 de la hoja de cada cama (hoja por cama), pensada para dejarla en media pantalla al lado de ALMA y traspasar los controles.
 
 **FUERA:** registrar controles (eso es el teléfono: PRD madre, o UPC-Pulse según `PRD_FUSION_RCE_KINE_UPC_PULSE.md`); llenar ALMA de forma automática; incrustar ALMA; alertas clínicas nuevas; las 396 columnas de `EVOLUCIONES`; el REM y los indicadores.
 
@@ -48,7 +48,7 @@
 HOY                                        DESPUÉS
 Control anotado en el papel de la cama     Control guardado desde el teléfono (CONTROLES)
 Para verlo: ir a la cama                   Pestaña «Controles» → mosaico de la unidad
-Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por paciente, 2 por página
+Para pasarlo a ALMA: leer el papel         Clic en la cama → su hoja (carilla 1), una por página  
   y teclear en el orden de ALMA              → control elegido, valores en el orden de ALMA (R26)
 ¿Ya lo pasó alguien? Preguntar             Marca «pasado a ALMA» con firma y hora, visible a todos
 ```
