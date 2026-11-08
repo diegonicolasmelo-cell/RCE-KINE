@@ -58,7 +58,7 @@ Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por pacient
 | Vista | Qué muestra | Para qué |
 |---|---|---|
 | General (mosaico) | Un recuadro por cama 1..N: número, soporte (VMI/VNI/O2), iniciales del paciente, vía aérea, modo, día de VM, el **resumen** (R4), hora del último control, «n de 3» controles del turno y «k ALMA» pendientes o «Al día». Libres, punteadas | Ver la unidad y elegir cama |
-| Por paciente | Dos tarjetas por página. Cada una: cabecera, el **resumen** (R4) en grande, grilla de controles con los rótulos del papel (columnas = controles por hora) y abajo «Para ALMA» del control elegido | Traspasar a ALMA |
+| Por paciente | Dos tarjetas lado a lado. Cada una: cabecera y una tabla filas = dato del resumen (R4), columnas = horario, encuadrada por segmentos (R5); «Para ALMA» se abre en el lugar de la tabla | Traspasar a ALMA |
 
 **Al abrir la vista por paciente**, cada tarjeta trae elegido el primer control pendiente; si no hay, el último. Marcar uno pasa al siguiente pendiente.
 
@@ -100,6 +100,7 @@ Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por pacient
 - **R1 · Lo que no se registró queda vacío.** Un recuadro o un campo sin dato muestra «—» o «sin dato»; el panel nunca rellena con el control anterior.
 - **R2 · El turno es el de la hoja.** El panel muestra la hoja del día según R21 del PRD madre (el Día y la Noche que empieza ese día, incluida la madrugada siguiente).
 - **R4 · Datos de resumen (Manuel, 8-nov-2026).** Del último control, en cuatro filas y en este orden: ① FC · PA (PAS/PAD) · PAM ② DVA (una o varias, tal como se escribieron; vacío = «Sin DVA») ③ PEEP · FiO₂ · SAT ④ VT · FR · PP · DP. Es el mismo resumen en el mosaico y en la tarjeta por paciente. PP = P. Plateau (confirmado por Manuel, 8-nov-2026) y DP = P. Distensión (driving pressure) de la hoja. Lo que no se registró sale «—» (R1). SAS y Glasgow quedan en la grilla, fuera del resumen.
+- **R5 · Vista estática (Manuel, 8-nov-2026).** Ninguna de las dos vistas obliga a desplazarse ni a deslizar: todo cabe en la ventana de media pantalla (medido en la maqueta a 683×650 y 683×720 px: sin barra de desplazamiento ni texto cortado). En la vista por paciente, las dos tarjetas van lado a lado y cada una es una tabla con **filas por dato y columnas por horario**, alineadas y encuadradas por segmento: Hemodinamia (FC, PA, PAM, DVA), Oxigenación (PEEP, FiO₂, SAT) y Mecánica (VT, FR, PP, DP), con el nombre del segmento en vertical. Caben hasta 6 controles; si hay más, se ven los 6 últimos y un aviso «+n controles anteriores». «Para ALMA» reemplaza la tabla dentro de la misma tarjeta (botón «Ver para ALMA» / «Ver controles») en vez de alargarla. El mosaico usa un recuadro compacto por cama con el mismo resumen en celdas separadas.
 - **R3 · Ventana aparte.** Igual que R28: se abre en su propia ventana de Chrome y se acomoda con ⊞ Win + flechas; si el navegador no deja abrirla, funciona en una pestaña.
 
 **Pseudo-código (acuerdo, no implementación):**
