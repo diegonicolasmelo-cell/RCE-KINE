@@ -1,0 +1,132 @@
+# PRD — Panel de controles de la unidad, al lado de ALMA
+
+> **Anexo de `PRD_CONTROL_DE_CABECERA.md`** (rama `feature/prd-cabecera-respuestas-diego`). Reutiliza su hoja `CONTROLES`, su vista para ALMA (R24-R26) y su ventana angosta (R28). Sin el PRD madre este anexo no se sostiene: se programa junto con él o después.
+
+**Estado:** borrador, pedido y bosquejado por Manuel (8-nov-2026). Las cuatro decisiones de §6 las tomó Manuel de forma **provisoria** para no detener el diseño; Diego puede cambiarlas · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-08
+
+**Maqueta (pacientes ficticios, tema claro):** `https://claude.ai/artifact/SzHB3got4Rx9GSDS2Mp5eV` (versión 2: mosaico según el boceto en papel de Manuel). Es privada: hay que compartirla para que Diego la abra.
+
+**Alcance:** una pestaña del RCE, para el computador, que muestra los controles de todas las camas a la vez (vista general en mosaico) y los de dos pacientes por página (vista por paciente), pensada para dejarla en media pantalla al lado de ALMA y traspasar los controles.
+
+**FUERA:** registrar controles (eso es el teléfono: PRD madre, o UPC-Pulse según `PRD_FUSION_RCE_KINE_UPC_PULSE.md`); llenar ALMA de forma automática; incrustar ALMA; alertas clínicas nuevas; las 396 columnas de `EVOLUCIONES`; el REM y los indicadores.
+
+---
+
+## 1 · Resumen
+
+**Hoy:** cada control queda en la hoja de papel de la cama. Para pasarlo a ALMA, el colega va a la cama, lee el papel y teclea. Nadie más ve los controles desde otro lugar.
+
+**Después:** los controles guardados se ven en una pestaña del RCE, abierta en media pantalla al lado de ALMA. Toda la unidad cabe en un mosaico; un clic lleva al paciente y a sus valores en el orden de ALMA. El papel deja de ser la fuente.
+
+## 2 · La historia
+
+> Escrita a partir del pedido de Manuel (8-nov-2026). Los detalles de la escena no se midieron.
+
+**ANTES.** Son las 12:40 y Manuel tiene que dejar en ALMA los controles de la mañana de tres pacientes. ALMA está abierto en el Chrome del puesto. Los valores están en tres hojas de papel, cada una al lado de su cama. Va a la cama 7, vuelve, teclea; se da cuenta de que no sabe si el control de las 10:20 ya lo pasó la colega que lo tomó. Lo pregunta en voz alta. Mientras, otro colega quiere saber cómo va la FiO₂ de la cama 12 y tiene que ir a mirar el papel.
+
+**DESPUÉS.** Manuel deja ALMA a la izquierda y el panel del RCE a la derecha (⊞ Win + ← y ⊞ Win + →). En el mosaico ve las 17 camas: la 7 dice «2 ALMA» en ámbar. La toca, aparece la cama 7 junto a la 5 y el control de las 10:20 ya está elegido, con sus valores en el orden del formulario de ALMA. Los teclea, marca «pasado a ALMA», y la app salta al control de las 12:15. El otro colega, desde otro computador, mira el mismo mosaico y ve la FiO₂ de la cama 12 sin moverse.
+
+## 3 · Objetivos y no-objetivos
+
+- **OP1 · La unidad de un vistazo.** Un recuadro por cama, en el orden de la unidad, con soporte, valores clave, hora del último control y lo pendiente de pasar a ALMA. Las camas libres se ven como libres.
+- **OP2 · Cabe al lado de ALMA.** Usable a la mitad de una pantalla de 1366 px (unos 680 px), sin desborde horizontal de la página.
+- **OP3 · Ir a una cama en un toque.** Selector de camas siempre visible arriba, en las dos vistas.
+- **OP4 · Dos pacientes por página.** Con «Anterior» y «Siguiente» (y flechas del teclado), en el orden de las camas ocupadas.
+- **OP5 · Nadie teclea dos veces el mismo control.** Cada control lleva su marca «pasado a ALMA», con firma y hora, visible para todo el equipo (decisión provisoria D1).
+- **OP6 · Solo lectura de lo clínico.** El panel no cambia ningún valor de un control. Lo único que escribe es la marca de OP5.
+
+- **NOP1 ·** No registra ni corrige controles: un valor equivocado se corrige donde se registró (PRD madre, R-anulación de `CONTROLES`).
+- **NOP2 ·** No llena ALMA, no guarda su contraseña y no lo incrusta (NO4 y R28 del PRD madre; ALMA es TrakCare y no se deja incrustar).
+- **NOP3 ·** No crea alertas clínicas nuevas. Los dos resaltados de la maqueta (SpO₂ bajo 90, último control con más de 4 horas) son lectura, no campana ni bloqueo; si Diego no los quiere, se quitan (P-P3).
+- **NOP4 ·** No cambia la hoja impresa, la Hoja UCI ni la evolución.
+- **NOP5 ·** No muestra el RUT, nunca.
+- **NOP6 ·** No se actualiza solo en esta versión (D2).
+
+## 4 · Cómo funciona hoy → cómo va a funcionar
+
+```
+HOY                                        DESPUÉS
+Control anotado en el papel de la cama     Control guardado desde el teléfono (CONTROLES)
+Para verlo: ir a la cama                   Pestaña «Controles» → mosaico de la unidad
+Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por paciente, 2 por página
+  y teclear en el orden de ALMA              → control elegido, valores en el orden de ALMA (R26)
+¿Ya lo pasó alguien? Preguntar             Marca «pasado a ALMA» con firma y hora, visible a todos
+```
+
+**Las dos vistas (maqueta):**
+
+| Vista | Qué muestra | Para qué |
+|---|---|---|
+| General (mosaico) | Un recuadro por cama 1..N: número, soporte (VMI/VNI/O2), nombre, vía aérea, modo, día de VM, PEEP, FiO₂, SpO₂, SAS, hora del último control, «n de 3» controles del turno y «k ALMA» pendientes o «Al día». Libres, punteadas | Ver la unidad y elegir cama |
+| Por paciente | Dos tarjetas por página. Cada una: cabecera, 5 valores grandes (PEEP, FiO₂, SpO₂, SAS/Esc., PAM), grilla de controles con los rótulos del papel (columnas = controles por hora) y abajo «Para ALMA» del control elegido | Traspasar a ALMA |
+
+**Al abrir la vista por paciente**, cada tarjeta trae elegido el primer control pendiente; si no hay, el último. Marcar uno pasa al siguiente pendiente.
+
+**Piezas que se reutilizan:** la vista para ALMA de R24-R26 (orden y campos), la ventana angosta de R28, el sistema de pestañas con portada `.tbanner` (`index.html:2371` y siguientes), el despachador `api()` (`api.gs`), `conLock` y `_auditar` para la única escritura, y el interruptor en `CONFIG` como `PLANTILLAS_ACTIVAS` (`esquema.gs:888`).
+
+## 5 · Los datos
+
+**Lee:** `CONTROLES` del PRD madre (filas no anuladas de la hoja del día, por `PATIENT_ID`, con su `ID_CAMA`), el estado de las camas que ya entrega el arranque (`GET_BOOT` → `obtenerBoot`, `api.gs:52` y `:265`: quién está en cada cama, soporte, vía aérea, días de VM) y el nombre del paciente que la app ya muestra en las tarjetas de cama.
+
+**Escribe (solo con D1):** la marca de traspaso. Propuesta: dos columnas al final de `CONTROLES`, `ALMA_FIRMA` y `ALMA_TS`; vacías = pendiente. Como `CONTROLES` todavía no existe, se agregan al crearla y no exigen un `crearORepararEstructura()` aparte.
+
+**Disparador:** abrir la pestaña o tocar «Actualizar» (lectura); tocar «Marcar pasado a ALMA» o «Deshacer» (escritura).
+
+**Interruptores:** `CONFIG.PANEL_CONTROLES_ACTIVO`, nace en `FALSE`; sin él la pestaña no existe y producción no cambia. Depende además de `CONTROL_CABECERA_ACTIVO` del PRD madre: sin controles no hay nada que mostrar.
+
+**Candados:**
+- La marca se escribe en `conLock`, pasa por `_auditar` y **solo si la casilla está vacía** (o la vacía «Deshacer» de la misma firma): si dos colegas marcan a la vez, el segundo recibe «ya lo marcó MCC a las 12:41» y no pisa.
+- La marca no toca ningún valor clínico de la fila.
+- Un control anulado no se muestra ni se puede marcar.
+
+**Inventario de consumidores** (medido con `git grep` sobre `develop` = `7abad22`, 8-nov-2026; confirmar con el RAG antes de programar):
+
+| Pieza | Dónde | Qué pasa |
+|---|---|---|
+| Despachador | `api.gs` (`GET_BOOT` en :52) | Dos acciones nuevas: una lectura de los controles del día de todas las camas y una escritura de la marca. La escritura pasa por `_auditar` |
+| Arranque | `obtenerBoot`, `api.gs:265` | No cambia. El panel pide sus controles aparte, al abrir la pestaña, para no engordar el arranque de todos |
+| Pestañas | `index.html:2371-2555` (`.tbanner` `bnG`, `bnP`, `bnD`, `bnE`, `bnA`) | Pestaña nueva con su portada, visible solo con el interruptor |
+| `CONTROLES` | PRD madre §5 | Suma `ALMA_FIRMA` y `ALMA_TS` al final. Traslado, alta, desegreso y reseteo heredan las reglas del PRD madre |
+| Vista para ALMA | PRD madre R24-R26 | Se usa la misma tabla de orden y correspondencia (R25). Un campo sin correspondencia se muestra «sin dato», no se adivina |
+| Firma | PRD madre R7 | La marca usa la firma elegida en ese navegador (declarada, no verificada mientras no haya login) |
+| Entrega al editor | `build/que_pegar.js`, cohete | Un servicio nuevo se fusiona en `servicios.gs`; revisar nombres con `grep` |
+
+## 6 · Reglas y promesas — el acuerdo
+
+- **D1 · La marca «pasado a ALMA» se guarda** (provisoria, Manuel 8-nov-2026). Por control, con firma y hora, visible para todo el equipo. ⚠️ **Contradice R28 del PRD madre** («las marcas de avance no se guardan»). Si Diego la confirma, R28 se corrige para decir que las marcas de *avance campo por campo* no se guardan, pero la marca de *control traspasado* sí. Promesa: la marca dice que alguien declaró haberlo tecleado, no que ALMA lo recibió (igual que «Transcrito», R38).
+- **D2 · Se actualiza con el botón** (provisoria). Leer al abrir la pestaña y al tocar «Actualizar», con la hora de la última lectura a la vista. Sin sondeo automático: no gasta cuota de Apps Script ni guarda datos clínicos entre peticiones (NO7 del PRD madre).
+- **D3 · Se muestra el nombre del paciente** (provisoria), para buscarlo en ALMA. Nunca el RUT (NOP5). El nombre ya se ve hoy en las tarjetas de cama del RCE.
+- **D4 · Dos pacientes por página** en el orden de las camas ocupadas (pedido de Manuel). Elegir una cama en el selector o en el mosaico abre la página donde está y la resalta.
+- **R1 · Lo que no se registró queda vacío.** Un recuadro o un campo sin dato muestra «—» o «sin dato»; el panel nunca rellena con el control anterior.
+- **R2 · El turno es el de la hoja.** El panel muestra la hoja del día según R21 del PRD madre (el Día y la Noche que empieza ese día, incluida la madrugada siguiente).
+- **R3 · Ventana aparte.** Igual que R28: se abre en su propia ventana de Chrome y se acomoda con ⊞ Win + flechas; si el navegador no deja abrirla, funciona en una pestaña.
+
+**Pseudo-código (acuerdo, no implementación):**
+
+```
+CUANDO se abre la pestaña Controles o se toca «Actualizar»
+  ¿PANEL_CONTROLES_ACTIVO y CONTROL_CABECERA_ACTIVO?  si no → la pestaña no existe
+  ENTONCES leer CONTROLES de la hoja del día (no anulados), agrupar por cama ocupada
+           pintar mosaico: por cama, último control + cuántos + cuántos sin ALMA_TS
+
+CUANDO se toca «Marcar pasado a ALMA» sobre el control X
+  ¿X existe, no está anulado y ALMA_TS está vacía?   si no → avisar quién lo marcó y cuándo
+  ENTONCES en conLock: escribir ALMA_FIRMA y ALMA_TS; _auditar
+           elegir el siguiente control pendiente de esa cama
+
+CUANDO se toca «Deshacer» sobre el control X
+  ¿la marca es de la misma firma?                     si no → no se deshace
+  ENTONCES en conLock: vaciar ALMA_FIRMA y ALMA_TS; _auditar
+
+PROMESAS: el panel no cambia valores clínicos · no muestra RUT · no toca ALMA ·
+          las cifras del REM e indicadores no cambian
+```
+
+## 7 · Pendientes
+
+- **P-P1 · D1 contra R28** (Diego). ¿Se guarda la marca de control traspasado?
+- **P-P2 · D2 y D3** (Diego). ¿Botón o actualización sola? ¿Nombre a la vista?
+- **P-P3 · Resaltados** (Diego). ¿Se quedan el borde rojo con SpO₂ bajo 90 y la hora en rojo con más de 4 horas? Son lectura, no alertas (NOP3), pero son criterio clínico y los fija él.
+- **P-P4 · Orden real de ALMA** (Manuel, en terreno). La maqueta usa el orden de R26; confirmar contra el formulario «Ventilación Mecánica Invasiva» de ALMA.
+- **P-P5 · Media pantalla en el hospital** (Manuel, en terreno). Es la P17 del PRD madre: probar en el Chrome del puesto que el panel y ALMA conviven a la mitad de la pantalla.
+- **P-P6 · Fuente de los controles.** Si se sigue `PRD_FUSION_RCE_KINE_UPC_PULSE.md`, los controles los registra UPC-Pulse y el RCE los guarda en `CONTROLES`: este panel no cambia, pero depende de que esa entrada exista.
