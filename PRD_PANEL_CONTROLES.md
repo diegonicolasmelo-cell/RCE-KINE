@@ -2,7 +2,7 @@
 
 > **Anexo de `PRD_CONTROL_DE_CABECERA.md`** (rama `feature/prd-cabecera-respuestas-diego`). Reutiliza su hoja `CONTROLES`, su vista para ALMA (R24-R26) y su ventana angosta (R28). Sin el PRD madre este anexo no se sostiene: se programa junto con él o después.
 
-**Estado:** borrador, pedido y bosquejado por Manuel (8-nov-2026). Las cuatro decisiones de §6 las tomó Manuel de forma **provisoria** para no detener el diseño; Diego puede cambiarlas · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-08
+**Estado:** borrador, pedido y bosquejado por Manuel (8-nov-2026). Las decisiones D1, D2 y D4 de §6 las tomó Manuel de forma **provisoria** (D3 es firme) para no detener el diseño; Diego puede cambiarlas · **Dueño:** Manuel Fuentes Blanco · **Decide el producto:** Diego Melo Villagrán · **Creado:** 2026-11-08
 
 **Maqueta (pacientes ficticios, tema claro):** `https://claude.ai/artifact/SzHB3got4Rx9GSDS2Mp5eV` (versión 2: mosaico según el boceto en papel de Manuel). Es privada: hay que compartirla para que Diego la abra.
 
@@ -39,7 +39,7 @@
 - **NOP2 ·** No llena ALMA, no guarda su contraseña y no lo incrusta (NO4 y R28 del PRD madre; ALMA es TrakCare y no se deja incrustar).
 - **NOP3 ·** No crea alertas clínicas nuevas. Los dos resaltados de la maqueta (SpO₂ bajo 90, último control con más de 4 horas) son lectura, no campana ni bloqueo; si Diego no los quiere, se quitan (P-P3).
 - **NOP4 ·** No cambia la hoja impresa, la Hoja UCI ni la evolución.
-- **NOP5 ·** No muestra el RUT, nunca.
+- **NOP5 ·** No muestra el RUT ni el nombre completo, nunca: solo iniciales y número de cama (D3). Vale también para UPC-Pulse.
 - **NOP6 ·** No se actualiza solo en esta versión (D2).
 
 ## 4 · Cómo funciona hoy → cómo va a funcionar
@@ -57,7 +57,7 @@ Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por pacient
 
 | Vista | Qué muestra | Para qué |
 |---|---|---|
-| General (mosaico) | Un recuadro por cama 1..N: número, soporte (VMI/VNI/O2), nombre, vía aérea, modo, día de VM, PEEP, FiO₂, SpO₂, SAS, hora del último control, «n de 3» controles del turno y «k ALMA» pendientes o «Al día». Libres, punteadas | Ver la unidad y elegir cama |
+| General (mosaico) | Un recuadro por cama 1..N: número, soporte (VMI/VNI/O2), iniciales del paciente, vía aérea, modo, día de VM, PEEP, FiO₂, SpO₂, SAS, hora del último control, «n de 3» controles del turno y «k ALMA» pendientes o «Al día». Libres, punteadas | Ver la unidad y elegir cama |
 | Por paciente | Dos tarjetas por página. Cada una: cabecera, 5 valores grandes (PEEP, FiO₂, SpO₂, SAS/Esc., PAM), grilla de controles con los rótulos del papel (columnas = controles por hora) y abajo «Para ALMA» del control elegido | Traspasar a ALMA |
 
 **Al abrir la vista por paciente**, cada tarjeta trae elegido el primer control pendiente; si no hay, el último. Marcar uno pasa al siguiente pendiente.
@@ -66,7 +66,7 @@ Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por pacient
 
 ## 5 · Los datos
 
-**Lee:** `CONTROLES` del PRD madre (filas no anuladas de la hoja del día, por `PATIENT_ID`, con su `ID_CAMA`), el estado de las camas que ya entrega el arranque (`GET_BOOT` → `obtenerBoot`, `api.gs:52` y `:265`: quién está en cada cama, soporte, vía aérea, días de VM) y el nombre del paciente que la app ya muestra en las tarjetas de cama.
+**Lee:** `CONTROLES` del PRD madre (filas no anuladas de la hoja del día, por `PATIENT_ID`, con su `ID_CAMA`), el estado de las camas que ya entrega el arranque (`GET_BOOT` → `obtenerBoot`, `api.gs:52` y `:265`: quién está en cada cama, soporte, vía aérea, días de VM) y, del paciente, solo sus iniciales calculadas en el servidor (D3).
 
 **Escribe (solo con D1):** la marca de traspaso. Propuesta: dos columnas al final de `CONTROLES`, `ALMA_FIRMA` y `ALMA_TS`; vacías = pendiente. Como `CONTROLES` todavía no existe, se agregan al crearla y no exigen un `crearORepararEstructura()` aparte.
 
@@ -95,7 +95,7 @@ Para pasarlo a ALMA: leer el papel         Clic en la cama → vista por pacient
 
 - **D1 · La marca «pasado a ALMA» se guarda** (provisoria, Manuel 8-nov-2026). Por control, con firma y hora, visible para todo el equipo. ⚠️ **Contradice R28 del PRD madre** («las marcas de avance no se guardan»). Si Diego la confirma, R28 se corrige para decir que las marcas de *avance campo por campo* no se guardan, pero la marca de *control traspasado* sí. Promesa: la marca dice que alguien declaró haberlo tecleado, no que ALMA lo recibió (igual que «Transcrito», R38).
 - **D2 · Se actualiza con el botón** (provisoria). Leer al abrir la pestaña y al tocar «Actualizar», con la hora de la última lectura a la vista. Sin sondeo automático: no gasta cuota de Apps Script ni guarda datos clínicos entre peticiones (NO7 del PRD madre).
-- **D3 · Se muestra el nombre del paciente** (provisoria), para buscarlo en ALMA. Nunca el RUT (NOP5). El nombre ya se ve hoy en las tarjetas de cama del RCE.
+- **D3 · Solo iniciales y número de cama** (decisión de Manuel, 8-nov-2026; reemplaza la propuesta anterior de mostrar el nombre). Las páginas de Controles **y las de UPC-Pulse** muestran del paciente únicamente sus iniciales (p. ej. «R.E.T.») y el número de cama: ni nombre completo ni RUT. Las iniciales se arman al vuelo desde el nombre del episodio y no se guardan. En ALMA el paciente se ubica por la cama. ⚠️ Promesa a cumplir al programar: la acción de lectura del panel **no envía el nombre al navegador**; las iniciales se calculan en el servidor, para que el nombre no viaje aunque no se pinte.
 - **D4 · Dos pacientes por página** en el orden de las camas ocupadas (pedido de Manuel). Elegir una cama en el selector o en el mosaico abre la página donde está y la resalta.
 - **R1 · Lo que no se registró queda vacío.** Un recuadro o un campo sin dato muestra «—» o «sin dato»; el panel nunca rellena con el control anterior.
 - **R2 · El turno es el de la hoja.** El panel muestra la hoja del día según R21 del PRD madre (el Día y la Noche que empieza ese día, incluida la madrugada siguiente).
@@ -118,14 +118,14 @@ CUANDO se toca «Deshacer» sobre el control X
   ¿la marca es de la misma firma?                     si no → no se deshace
   ENTONCES en conLock: vaciar ALMA_FIRMA y ALMA_TS; _auditar
 
-PROMESAS: el panel no cambia valores clínicos · no muestra RUT · no toca ALMA ·
+PROMESAS: el panel no cambia valores clínicos · solo iniciales y cama, sin nombre ni RUT · no toca ALMA ·
           las cifras del REM e indicadores no cambian
 ```
 
 ## 7 · Pendientes
 
 - **P-P1 · D1 contra R28** (Diego). ¿Se guarda la marca de control traspasado?
-- **P-P2 · D2 y D3** (Diego). ¿Botón o actualización sola? ¿Nombre a la vista?
+- **P-P2 · D2** (Diego). ¿Botón o actualización sola? (D3 ya la cerró Manuel: solo iniciales y cama.)
 - **P-P3 · Resaltados** (Diego). ¿Se quedan el borde rojo con SpO₂ bajo 90 y la hora en rojo con más de 4 horas? Son lectura, no alertas (NOP3), pero son criterio clínico y los fija él.
 - **P-P4 · Orden real de ALMA** (Manuel, en terreno). La maqueta usa el orden de R26; confirmar contra el formulario «Ventilación Mecánica Invasiva» de ALMA.
 - **P-P5 · Media pantalla en el hospital** (Manuel, en terreno). Es la P17 del PRD madre: probar en el Chrome del puesto que el panel y ALMA conviven a la mitad de la pantalla.
