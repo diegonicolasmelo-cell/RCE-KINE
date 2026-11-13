@@ -19,6 +19,15 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## Publicación 7.09 (4-nov-2026) — Versión 66 en la implementación que usa el equipo
+
+Manuel: «haz el deploy en appscript, quiero verlo». Desde `main` (bd88b6c, PR #12):
+- **Respaldo previo**: los 14 modelos del editor se copiaron fuera del repo (el editor estaba en 7.05). Además se corrió `backupDiario()` → `RCE_KINE_backup_2026-11-04_16-12`. Avisó «ID de carpeta guardado inválido, creando nueva»: puede que el respaldo diario no estuviera corriendo (R3). Sin verificar.
+- **Pegado** por servidor local + `fetch` + `setValue()`: index (2.393.453), servicios (590.707), api (22.499), esquema (63.711) y mantenimiento (103.022) caracteres UTF-16, con editor = archivo en los cinco.
+- `crearORepararEstructura()`: «Todas las hojas existían». `cuadrarEncabezados()`: las 28 hojas «ya estaba cuadrada», `testEsquema: []`.
+- 🪤 **Había DOS implementaciones web.** La documentada (`AKfycbxMKE6…`) estaba en la V58, con el sello 6.22. La 7.05 se había publicado el 29-oct en una implementación NUEVA (`AKfycbzVAFt…`, V65), y por esa entra el equipo. Se publicó solo en ella → **Versión 66**, y la vieja quedó sin tocar. Moraleja: antes de publicar, pedir con `curl` el `/exec` de CADA implementación activa; el sello del editor no dice dónde está el equipo.
+- El clic final de «Implementar» lo dio Manuel: el modo auto lo bloquea («Production Deploy»).
+
 ## v7.09-ventiladores-y-piel (4-nov-2026) — la rama de ventiladores se une a develop
 
 Manuel: «Fusionar ventiladores». El editor de Apps Script tiene pegado el código

@@ -56,9 +56,14 @@ obsoleta y sigue citada más abajo en el bloque de la Ola 1 de Manuel.
    personas publicando, lo que evita el choque es que quede escrito.
 3. **NO se crea una implementación nueva.** Se **gestiona la implementación
    existente**, apuntándola a la versión correcta, para que la URL del equipo
-   NO cambie. La implementación es:
-   `AKfycbxMKE6_C6-aU77BRKm-GczD5jIYDIC400hMJxoIL5BUNyxUJzuHL-Ax-HuXaX9BavqVzg`
-   (o sea `https://script.google.com/macros/s/AKfycbx…/exec`).
+   NO cambie. **La implementación vigente (desde el 29-oct-2026) es:**
+   `AKfycbzVAFtSL3RoYfJVpvIGAo7esyHrHU0A-G8zFsznAKTZH9bx1vvqY9BcqRD1t5A9CtF29A`
+   (o sea `https://script.google.com/macros/s/AKfycbzVAFt…/exec`; el equipo
+   entra por ella, lo confirmó Manuel en Ejecuciones el 4-nov). La creó alguien
+   el 29-oct-2026 con la Versión 65 (no se sabe quién). 🪤 La que estaba
+   documentada antes, `AKfycbxMKE6_C6-aU77BRKm-GczD5jIYDIC400hMJxoIL5BUNyxUJzuHL-Ax-HuXaX9BavqVzg`,
+   **quedó en la Versión 58 (sello 6.22-icono-cobas) y sin uso**: no se publica
+   ahí. Antes de publicar, comparar el ID carácter por carácter en el diálogo.
    En el editor: Implementar → Administrar implementaciones → ✏️ sobre ESA
    implementación → versión nueva. Crear una implementación aparte genera otra
    URL y parte a la unidad en dos.
@@ -334,6 +339,7 @@ está allá.
 
 ### Dónde está el código
 
+- 🚀 **PUBLICADO 7.09 (4-nov-2026, Versión 66)**: publicado por Manuel (el clic de «Implementar» lo dio él; lo preparó Claude) sobre la implementación `AKfycbzVAFt…`. Sello `7.09-ventiladores-y-piel` verificado en el `/exec`. Se pegaron 5 archivos (index, servicios, api, esquema, mantenimiento), y se corrieron `crearORepararEstructura()` y `cuadrarEncabezados()` (`testEsquema: []`). Antes se corrió `backupDiario()`, que creó `RCE_KINE_backup_2026-11-04_16-12`. Avisó «ID de carpeta guardado inválido»: revisar si el respaldo automático estaba corriendo.
 - 🔗 **7.09 · Ventiladores + develop (4-nov-2026, rama `feature/fusion-ventiladores-con-develop`, PR a develop, sin publicar)**: une `ventiladores-por-cama` (lo que tiene pegado el editor) con 7.06 desegreso, 7.07 ceros y 7.08 piel. Sello único `7.09-ventiladores-y-piel`. Se pegan index + servicios + api + esquema + mantenimiento, luego `crearORepararEstructura()` y `cuadrarEncabezados()`. Detalle en BITACORA v7.09.
 - 🎨 **7.08 · Piel Kaironda «vidrio claro» (4-nov-2026, rama `feature/piel-kaironda-vidrio`, sin fusionar ni publicar)**: capa apagable `data-forma="kaironda"` sobre la piel inst, forma y paleta de Kaironda; solo index, sin esquema. Detalle en BITACORA v7.08; guardia `piel_kaironda.js`.
 - 🔴 **`develop` YA TRAE LA LÍNEA 7 (medido el 14-sep-2026):** Manuel fusionó el
