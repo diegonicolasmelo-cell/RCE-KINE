@@ -109,3 +109,6 @@ function catMatrices() {
     return out ? out.slice() : null;
   } catch (e) { return null; }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

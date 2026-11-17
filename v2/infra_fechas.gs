@@ -222,3 +222,6 @@ function _horasEntreTS(desde, hasta) {
   if (a === null || b === null || b < a) return '';
   return Math.round((b - a) / 36e5 * 10) / 10;
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

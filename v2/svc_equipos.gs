@@ -896,3 +896,6 @@ function obtenerHistorialEquipo(idVm, limite) {
     return ok({ idVm: id, items: items.slice(0, lim), total: items.length });
   } catch (e) { return err('obtenerHistorialEquipo: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

@@ -108,3 +108,6 @@ function setSugerenciaEstado(datos) {
     return ok({ id: id, estado: estado, entidad: 'SUGERENCIAS', accion: 'estado sugerencia' });
   } catch (e) { return err('setSugerenciaEstado: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

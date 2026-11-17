@@ -1038,3 +1038,6 @@ function testEsquema() {
   console.log(errs.length ? '❌ ' + errs.join(' | ') : '✅ Esquema OK (' + Object.keys(ESQUEMA).length + ' hojas)');
   return errs;
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

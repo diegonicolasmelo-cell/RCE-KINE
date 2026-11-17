@@ -336,3 +336,6 @@ function _timelineDelGuardado(idCama, fecha, turno, procs, autor, autorEmail, pa
   cama.sort(function (a, b) { return String(b.TIMESTAMP).localeCompare(String(a.TIMESTAMP)); });
   return JSON.stringify(cama.slice(0, 30));
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

@@ -494,3 +494,6 @@ function plantillasResembrarSimular() { return _plantResembrar(false); }
 
 /** ⚠️ ESCRIBE. Respalda y actualiza las plantillas de la unidad que estén intactas. */
 function plantillasResembrarAplicarAhora() { return _plantResembrar(true); }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

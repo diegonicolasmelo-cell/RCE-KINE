@@ -554,3 +554,6 @@ function repoEliminarPorCols(hoja, campos, pred) {
   }
   return repoEliminarFilas(hoja, aBorrar);
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

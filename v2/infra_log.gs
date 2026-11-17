@@ -22,3 +22,6 @@ function auditar(a) {
     console.warn('auditar:', e.message);
   }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

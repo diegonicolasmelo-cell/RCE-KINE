@@ -381,3 +381,6 @@ function medirGuardadoEnCamaPrueba() {
   const real = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
   return medirGuardado(String(real + 1));
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

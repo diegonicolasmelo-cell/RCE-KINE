@@ -1649,3 +1649,6 @@ function _pronoAbiertoTS(idCama, turnoKey, _evos) {
     return abierto;
   } catch (e) { return ''; }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

@@ -912,3 +912,6 @@ function episodiosPorRut(rut) {
   eps.sort((a, b) => String(b.fechaIngreso).localeCompare(String(a.fechaIngreso)));
   return ok({ episodios: eps });
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

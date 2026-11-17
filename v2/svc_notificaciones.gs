@@ -310,3 +310,6 @@ function coordAviso(datos) {
     return id ? ok({ id: id }) : err('No se pudo registrar el aviso.', ERR.INTERNO);
   } catch (e) { return err('coordAviso: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

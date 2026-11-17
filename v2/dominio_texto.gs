@@ -674,3 +674,6 @@ function _firmaTextoClinico(firma) {
     return _firmaCache[f] || ('Klgo. ' + f);
   } catch (e) { return 'Klgo. ' + f; }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

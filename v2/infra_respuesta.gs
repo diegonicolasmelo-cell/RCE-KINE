@@ -19,3 +19,6 @@ function err(msg, codigo, e) {
   if (e) console.error(msg, e);
   return { ok: false, error: msg, codigo: codigo || ERR.INTERNO };
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

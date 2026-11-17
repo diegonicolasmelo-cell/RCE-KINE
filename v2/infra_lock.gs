@@ -15,3 +15,6 @@ function conLock(fn) {
     if (got) lock.releaseLock();
   }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

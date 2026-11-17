@@ -106,3 +106,62 @@ function autorizar(idToken, firmaDeclarada) {
   }
   return { ok: true, email: claims.email, firma: firma, nombre: claims.name };
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * CIERRE DE FUNCIONES SUELTAS (PRD de acceso, paso 0b · nov-2026)
+ *
+ * En Apps Script, `google.script.run.<nombre>()` puede llamar a CUALQUIER
+ * función global cuyo nombre no termine en «_». Con la app abierta a
+ * cualquiera, eso dejaba 200+ funciones (lecturas completas, resets,
+ * mantenimiento) a un clic de la consola del navegador, saltándose `api`.
+ *
+ * Aquí, al terminar de cargar cada archivo, cada función global queda
+ * envuelta en una guardia: la PRIMERA llamada de una ejecución solo entra
+ * si es una puerta de la lista (`api`, `doGet`, los disparadores…) o si
+ * quien ejecuta es el dueño del proyecto (el editor). Una vez dentro, las
+ * llamadas internas pasan sin costo.
+ *
+ * Interruptor de emergencia: poner RCE_CERRAR_FUNCIONES = false y guardar.
+ * En el simulador de pruebas (sin ScriptApp) no hace nada.
+ * ═══════════════════════════════════════════════════════════════════════ */
+var RCE_CERRAR_FUNCIONES = true;
+var _RCE_ENTRADA_LIBRE_ = {
+  api: 1, doGet: 1, doPost: 1,
+  backupDiario: 1, gsaImportarDesdeTrigger: 1,
+  onOpen: 1, onEdit: 1, onInstall: 1
+};
+var _rceDentro_ = false;
+
+function _esDuenoDelProyecto_() {
+  try {
+    var activo = Session.getActiveUser().getEmail();
+    return !!activo && activo === Session.getEffectiveUser().getEmail();
+  } catch (e) { return false; }
+}
+
+function _protegerFunciones_(g) {
+  g = g || (typeof globalThis !== 'undefined' ? globalThis : this);
+  if (!RCE_CERRAR_FUNCIONES) return 0;
+  if (typeof ScriptApp === 'undefined' || !ScriptApp || typeof ScriptApp.getScriptId !== 'function') return 0;
+  var n = 0;
+  Object.keys(g).forEach(function (nombre) {
+    var f = g[nombre];
+    if (typeof f !== 'function' || /_$/.test(nombre) || f.__rceProtegida) return;
+    var libre = !!_RCE_ENTRADA_LIBRE_[nombre];
+    var envuelta = function () {
+      if (!_rceDentro_) {
+        if (!libre && !_esDuenoDelProyecto_()) {
+          throw new Error('Acceso denegado: «' + nombre + '» solo se ejecuta desde el editor.');
+        }
+        _rceDentro_ = true;
+      }
+      return f.apply(this, arguments);
+    };
+    envuelta.__rceProtegida = true;
+    try { g[nombre] = envuelta; n++; } catch (e) { /* propiedad no escribible: se deja */ }
+  });
+  return n;
+}
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

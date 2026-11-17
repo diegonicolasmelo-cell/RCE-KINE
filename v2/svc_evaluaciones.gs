@@ -331,3 +331,6 @@ function _cultivoALaSerie(evo, idCama, idEvolucion, firma, fecha, turno, ctx) {
                                     fecha: fecha, turno: turno, origen: 'turno', idEvolucion: idEvolucion }, ctx);
   return !(r && r.error);
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

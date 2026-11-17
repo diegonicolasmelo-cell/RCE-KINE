@@ -166,6 +166,9 @@ function auditoriaCalidad() {
   } catch (e) { return err('auditoriaCalidad: ' + e.message, ERR.INTERNO, e); }
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_backup.gs ──
@@ -307,6 +310,9 @@ function restaurarDesdeBackup(idBackup) {
     return ok({ url: copia.getUrl(), nombre: copia.getName() });
   } catch (e) { return err('restaurarDesdeBackup: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -1228,6 +1234,9 @@ function episodiosPorRut(rut) {
   return ok({ episodios: eps });
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_coordinacion.gs ──
@@ -2012,6 +2021,9 @@ function coordFicha(datos) {
   } catch (e) { return err('coordFicha: ' + e.message, ERR.INTERNO, e); }
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_docs.gs ──
@@ -2077,6 +2089,9 @@ function _docsArchivos(carpeta) {
   out.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   return out;
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -2768,6 +2783,9 @@ function obtenerEntregasTurno(limite) {
     return ok(limite ? rows.slice(0, limite) : rows);
   } catch (e) { return err('obtenerEntregasTurno: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -3673,6 +3691,9 @@ function obtenerHistorialEquipo(idVm, limite) {
   } catch (e) { return err('obtenerHistorialEquipo: ' + e.message, ERR.INTERNO, e); }
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_evaluaciones.gs ──
@@ -4011,6 +4032,9 @@ function _cultivoALaSerie(evo, idCama, idEvolucion, firma, fecha, turno, ctx) {
                                     fecha: fecha, turno: turno, origen: 'turno', idEvolucion: idEvolucion }, ctx);
   return !(r && r.error);
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -4613,6 +4637,9 @@ function confirmarDispositivos(datos, ctx) {
     } catch (e) { return err('confirmarDispositivos: ' + e.message, ERR.INTERNO, e); }
   });
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -6271,6 +6298,9 @@ function _pronoAbiertoTS(idCama, turnoKey, _evos) {
   } catch (e) { return ''; }
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_gsa.gs ──
@@ -6797,6 +6827,9 @@ function gsaImportarAhora() {
   return r;
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_indicadores.gs ──
@@ -7070,6 +7103,9 @@ function calcularIndicadores(desde, hasta) {
     });
   } catch (e) { return err('calcularIndicadores: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -7388,6 +7424,9 @@ function coordAviso(datos) {
     return id ? ok({ id: id }) : err('No se pudo registrar el aviso.', ERR.INTERNO);
   } catch (e) { return err('coordAviso: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -7891,6 +7930,9 @@ function plantillasResembrarSimular() { return _plantResembrar(false); }
 /** ⚠️ ESCRIBE. Respalda y actualiza las plantillas de la unidad que estén intactas. */
 function plantillasResembrarAplicarAhora() { return _plantResembrar(true); }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_procedimientos.gs ──
@@ -7972,6 +8014,9 @@ function _clasificarProcedimiento(nombre) {
       n.indexOf('broncoscop') !== -1 || n.indexOf('sbt') !== -1 || n.indexOf('bdt') !== -1) return 'procedimiento';
   return 'general';
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -8454,6 +8499,9 @@ function generarREM(anio, mes, ctx) {
   } catch (e) { return err('generarREM: ' + e.message, ERR.INTERNO, e); }
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_rem_plantilla.gs ──
@@ -8487,6 +8535,9 @@ const _REM_TPL_MERGES = [[1,10,1,11],[63,4,64,20],[1,16,1,17],[1,18,1,19],[0,6,0
 const _REM_TPL_ANCHOS = [64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64];
 const _REM_TPL_ALTURAS = [21,21,31,59,73,59,59,31,31,45,31,31,59,31,45,31,21,45,31,59,31,45,31,45,21,31,21,21,31,31,45,21,21,31,31,31,59,21,21,21,21,21,31,31,31,31,21,31,31,21,21,21,21,21,31,31,31,31,21,31,31,21,21,21,21,31,31,31,31,21,21,21,21,21,21,31,31,21,21,31,31,31,21,31,21,21,31,31,31,21,21,31,59,45,31,31,59,21,21,21,21,21,21,31,21,45,87,87,59,59,59,101,157,73,73,87,129,185,143,45,115,115,115,59,31,87,59,59,185,31,101,73,87,255,73,87,129,59,101,45,129,283,101,129,73,129,101,73,45,45,101,45,59,45,31,45,31,31,59,87,59,73,31,45,45,21,21];
 const _REM_POS = {"totalIng":27,"pti":28,"egAlta":57,"egFallece":59,"b2Kine":67,"b2Total":74,"b3Kine":79,"b3Total":85,"b4Kine":90,"b4Total":94,"b6Fisio":98,"b6Ejerc":100,"b6Educ":116,"b6Resp":120,"b6Total":123,"diag":{"ACV":29,"TEC":30,"LM":31,"ENM agudas":32,"ENM crónicas":33,"Otras neurológicas":35,"Sd. Post-UCI":39,"COVID-19":40,"Enfermedades respiratorias":41,"Enfermedades cardíacas":42,"Otras reumatológicas":45,"Traumatológicos":46,"Otros pre y post quirúrgicos":47,"Oncológicos":48,"Genitourinarias":49,"Quemados":51,"Otros":55},"cod":{"601101":129,"601104":131,"601024":165,"601030":168,"102501":174,"1010922":177,"601171":170}};
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -8931,6 +8982,9 @@ function datosPivot(desde, hasta) {
   } catch (e) { return err('datosPivot: ' + e.message, ERR.INTERNO, e); }
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_timeline.gs ──
@@ -9275,6 +9329,9 @@ function _timelineDelGuardado(idCama, fecha, turno, procs, autor, autorEmail, pa
   return JSON.stringify(cama.slice(0, 30));
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_turnos.gs ──
@@ -9390,3 +9447,6 @@ function setSugerenciaEstado(datos) {
     return ok({ id: id, estado: estado, entidad: 'SUGERENCIAS', accion: 'estado sugerencia' });
   } catch (e) { return err('setSugerenciaEstado: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

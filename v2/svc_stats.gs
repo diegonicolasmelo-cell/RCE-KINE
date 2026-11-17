@@ -435,3 +435,6 @@ function datosPivot(desde, hasta) {
     return ok({ filas: filas, total: todas.length, truncado: todas.length > LIM });
   } catch (e) { return err('datosPivot: ' + e.message, ERR.INTERNO, e); }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

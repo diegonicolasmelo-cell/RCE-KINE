@@ -518,3 +518,6 @@ function gsaImportarAhora() {
   Logger.log(JSON.stringify(r, null, 2));
   return r;
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

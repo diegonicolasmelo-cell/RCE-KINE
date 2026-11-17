@@ -19,6 +19,20 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## Cierre de funciones sueltas (17-nov-2026) — paso 0b del PRD de acceso, rama `cerrar-funciones-sueltas`
+
+**Qué pasaba.** En Apps Script, `google.script.run.<nombre>()` llama a CUALQUIER función global cuyo nombre no termine en «_». Con la app abierta a cualquiera (`ANYONE_ANONYMOUS`, `AUTH_DEV_MODE=TRUE`), 224 funciones —entre ellas `obtenerTodasLasCamas`, `episodiosPorRut` y `resetearBaseDeDatosCONFIRMAR`— estaban a un clic de la consola del navegador, sin pasar por `api`.
+
+**Qué se hizo.** `_protegerFunciones_()` (infra_auth.gs) se llama al final de cada .gs y envuelve cada función global: la PRIMERA llamada de una ejecución solo entra por una puerta (`api`, `doGet`, `doPost`, los disparadores `backupDiario` y `gsaImportarDesdeTrigger`) o si quien ejecuta es el dueño del proyecto (editor). Después, las llamadas internas pasan. Se eligió envolver en vez de renombrar las 224 a `nombre_`: renombrar rompía 58 guardias que extraen funciones por nombre y chocaba con las ramas de Manuel.
+
+- Manifiesto: se suma el permiso `userinfo.email` (sin él, `Session.getActiveUser()` falla y el editor quedaría bloqueado para el dueño). Al pegarlo, Google pide autorizar una vez.
+- Interruptor de emergencia: `RCE_CERRAR_FUNCIONES = false` en infra.gs.
+- En el simulador de pruebas (sin `ScriptApp`) no hace nada: la batería no cambia.
+- 🪤 **Sin probar en Apps Script real**: depende de que `google.script.run` busque la función en el objeto global DESPUÉS de cargar los archivos. Prueba en /dev: `google.script.run.withFailureHandler(console.log).obtenerTodasLasCamas()` debe responder «Acceso denegado». Si responde datos, el plan B es renombrar.
+- 🪤 Un archivo que se pegue en el editor y no esté en el repo (p. ej. `relojes.gs`) queda sin cerrar si carga después del último cierre: son rutinas de editor.
+- Guardia nueva `funciones_cerradas.js`. Espejo «V3 colaborativa» regenerado.
+- Batería en este contenedor: 141 verdes; las 6 rojas restantes (desvinculacion, guardado_viajes, hoja_registro_dia, panel_no_pisa_datos, smartevo_rescates, tablero) ya estaban rojas en `develop` sin este cambio.
+
 ## Publicación 7.09 (4-nov-2026) — Versión 66 en la implementación que usa el equipo
 
 Manuel: «haz el deploy en appscript, quiero verlo». Desde `main` (bd88b6c, PR #12):

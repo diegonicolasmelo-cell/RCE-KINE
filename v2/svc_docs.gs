@@ -58,3 +58,6 @@ function _docsArchivos(carpeta) {
   out.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   return out;
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();

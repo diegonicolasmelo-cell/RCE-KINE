@@ -61,6 +61,9 @@ function calcularRespiratorio(evo) {
   return calc;
 }
 
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── dominio_validacion.gs ──
@@ -364,6 +367,9 @@ function validarTransicionVA(d, cama) {
     falta('Venía con ' + ini + ' y queda con ' + va + ', pero no hay intubación ni reintubación registrada. Decláralo en «¿Qué pasó hoy con la vía aérea?» o escribe por qué.');
   return errs;
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -1046,3 +1052,6 @@ function _firmaTextoClinico(firma) {
     return _firmaCache[f] || ('Klgo. ' + f);
   } catch (e) { return 'Klgo. ' + f; }
 }
+
+// Cierre de funciones sueltas (ver infra_auth.gs). Debe ser la última línea.
+if (typeof _protegerFunciones_ === 'function') _protegerFunciones_();
