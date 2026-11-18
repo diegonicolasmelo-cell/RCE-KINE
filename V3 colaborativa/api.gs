@@ -179,6 +179,9 @@ function api(accion, datos, token) {
       // 📣 Aviso al buzón del equipo — exige sesión DENTRO del servicio.
       case 'COORD_AVISO':        return coordAviso(datos);
       case 'COORD_CORREGIR':     return coordCorregirFicha(datos);
+      // 📱 Pulse (etapa 1): deja una firma sin PIN para que defina uno nuevo.
+      // Exige la sesión de coordinación DENTRO del servicio, como las demás.
+      case 'COORD_PIN_RESTABLECER': return coordPinRestablecer(datos);
 
       default:
         return err('Acción desconocida: "' + accion + '"', ERR.VALIDACION);

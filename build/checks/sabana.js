@@ -1,0 +1,117 @@
+// sabana.js — Guardia de la pestaña Sábana del historial (nov-2026, pedido de
+// Diego): una columna por control de Kaptus (K) y por evolución del RCE, que se
+// muestra SIEMPRE y se puede abrir para corregir; filas sin datos fuera; negrita
+// en lo que cambió; flechas que recorren todas las camas ocupadas; y sin
+// controles de Kaptus, la sábana sigue mostrando la evolución de cada turno.
+// Fechas RELATIVAS a hoy. Uso: node build/checks/sabana.js (requiere playwright-core)
+const { chromium } = require('playwright-core');
+const path = require('path');
+
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
+  const p = await b.newPage({ viewport: { width: 1300, height: 900 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push('c:' + m.text()); });
+  const PEDIDOS = [];
+  await p.exposeFunction('_pedido', (a, d) => PEDIDOS.push([a, d]));
+  await p.addInitScript(() => {
+    window.google = { script: { run: { withSuccessHandler(ok) { return { withFailureHandler() { return {
+      api(a, d) { window._pedido(a, JSON.stringify(d || {}));
+        setTimeout(() => ok({ ok: true, data: (a === 'GET_CONFIG_UI' ? { NUM_CAMAS: 12, BANNERS: {} } :
+          a === 'GET_HISTORIAL_PACIENTE' ? (window._HIST || { hitos: [], evoluciones: [], gsa: [], kaptus: [] }) : null) }), 5); }
+    }; } }; } } } };
+  });
+  await p.goto('file://' + path.resolve(__dirname, '..', '..', 'v2', 'index.html'));
+  await p.waitForTimeout(500);
+  const fails = []; const eq = (l, g, w) => { const okk = String(g) === String(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g)); if (!okk) fails.push(l); };
+
+  // Reloj del turno fijo en «Día» de hoy (trampa del 12-sep: gDate vs hoy()).
+  const H = await p.evaluate(() => {
+    SHIFT = 'Dia'; document.getElementById('gDate').value = hoy();
+    _turnoLogico = () => ({ fecha: hoy(), turno: 'Dia' });
+    const d = new Date(hoy() + 'T12:00:00'); d.setDate(d.getDate() - 1);
+    const ayer = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    return { hoy: hoy(), ayer };
+  });
+  const evo = (key, extra) => Object.assign({ ID_CAMA: '3', PATIENT_ID: 'p3', TURNO_KEY: key, PLAN_FIRMA_KINE: 'ABC',
+    VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'CPAP/PS', VENT_PEEP: 6, VENT_PS: 8, VENT_FIO2: 30, SED_GCS_TOT: 10 }, extra || {});
+  const ktl = (id, hora, datos, eventos) => ({ ID_CONTROL: id, ID_CAMA: '3', TURNO_KEY: H.hoy + '-Dia', HORA_TOMA: H.hoy + ' ' + hora,
+    FIRMA: 'ABC', ESTADO: 'vigente', datos, eventos: eventos || [] });
+  const HIST = { hitos: [], gsa: [],
+    evoluciones: [evo(H.ayer + '-Noche', { VENT_FIO2: 35, PLAN_FIRMA_KINE: 'DEF' }),
+                  evo(H.hoy + '-Dia', { VENT_SOPORTE: 'CNAF', VENT_MODO: '', VENT_PEEP: '', VENT_PS: '', VENT_FIO2: 30, SED_GCS_TOT: 15, EXT_OCURRIO: true })],
+    kaptus: [
+      ktl('k1', '09:10', { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'CPAP/PS', VENT_PEEP: 6, VENT_PS: 8, VENT_FIO2: 30, SED_GCS_TOT: 10, KAP_FC: 98, KAP_PAS: 112, KAP_PAD: 58, KAP_PAM: 76 }),
+      ktl('k2', '10:40', { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'CNAF', VENT_FIO2: 40, SED_GCS_TOT: 14, KAP_FC: 104 }, [{ tipo: 'EXTUBACION', hora: '10:40' }]),
+      ktl('k3', '13:00', { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'CNAF', VENT_FIO2: 35, SED_GCS_TOT: 15, KAP_FC: 92 }),
+    ] };
+
+  await p.evaluate(h => {
+    DB = [1, 2, 3, 5, 8].map(n => ({ ID_CAMA: String(n), OCUPADA: true, DIAGNOSTICO: n === 3 ? 'Neumonía grave' : '' }))
+      .concat([4, 6, 7].map(n => ({ ID_CAMA: String(n), OCUPADA: false })));
+    window._HIST = h;
+    abrirTL('3', 'sab');
+  }, HIST);
+  await p.waitForTimeout(200);
+
+  const S = await p.evaluate(() => {
+    const th = [...document.querySelectorAll('#tlBody table.sab-t thead tr:not(.sab-dias) th')].slice(1);
+    const fila = et => { const tr = [...document.querySelectorAll('#tlBody table.sab-t tbody tr')].find(r => r.cells[0].textContent === et);
+      return tr ? [...tr.cells].slice(1).map(c => ({ t: c.textContent, b: c.classList.contains('sab-cb') })) : null; };
+    return {
+      tabOn: document.getElementById('tlMt-sab').classList.contains('on'),
+      cols: th.map(x => x.textContent),
+      fc: fila('Frec. cardiaca'), sop: fila('Soporte'), fio2: fila('FiO₂'), peep: fila('PEEP / EPAP'),
+      sinFilaPlateau: !fila('P. plateau'),
+      evtLinea: th[1].classList.contains('sab-evt'),
+      evoEditar: !!th[3].querySelector('.sab-ed'),
+      nav: document.querySelector('.sab-quien')?.textContent || '',
+      prev: document.querySelectorAll('.sab-flecha')[0]?.textContent.trim(),
+      next: document.querySelectorAll('.sab-flecha')[1]?.textContent.trim(),
+      filtros: document.getElementById('tlFiltros').classList.contains('hidden'),
+    };
+  });
+  eq('el botón de la tarjeta abre directo la pestaña Sábana', S.tabOn, true);
+  eq('rango «Turno»: los 3 controles de Kaptus y la evolución de hoy, en orden',
+     JSON.stringify(S.cols), JSON.stringify(['09:10K', 'Extubación 10:4010:40K', '13:00K', 'ExtubaciónEvoluciónRCEeditar']));
+  eq('la columna con evento lleva la línea roja', S.evtLinea, true);
+  eq('la evolución del RCE se muestra siempre y trae «editar»', S.evoEditar, true);
+  eq('FC solo existe en los controles de Kaptus (la evolución muestra --)', S.fc.map(x => x.t).join('|'), '98|104|92|--');
+  eq('negrita solo donde cambió el soporte', S.sop.map(x => x.b ? '*' + x.t : x.t).join('|'), 'VM|*CNAF|CNAF|CNAF');
+  eq('FiO₂ con negrita en cada cambio', S.fio2.map(x => x.b ? '*' + x.t : x.t).join('|'), '30|*40|*35|*30');
+  eq('un vacío se escribe «--», no un número inventado', S.peep.map(x => x.t).join('|'), '6|--|--|--');
+  eq('la fila sin datos en el rango no aparece', S.sinFilaPlateau, true);
+  eq('flechas: cama anterior y siguiente OCUPADAS', S.prev + ' / ' + S.next, '‹ Cama 2 / Cama 5 ›');
+  eq('…y dice cuál es entre las ocupadas', /cama 3 de 5 ocupadas/.test(S.nav), true);
+  eq('los filtros del Resumen no se ven en la Sábana', S.filtros, true);
+
+  // Rango 24 h: suma la noche de ayer (solo evolución RCE).
+  const R24 = await p.evaluate(() => { sabRango('24h');
+    return [...document.querySelectorAll('#tlBody table.sab-t thead tr.sab-dias th')].slice(1).map(x => x.textContent); });
+  eq('rango 24 h: el turno anterior y el vigente', R24.length, 2);
+
+  // Flecha → con la tecla: pide el historial de la cama 5.
+  PEDIDOS.length = 0;
+  await p.evaluate(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); });
+  await p.keyboard.press('ArrowRight');
+  await p.waitForTimeout(150);
+  const pedido = PEDIDOS.find(x => x[0] === 'GET_HISTORIAL_PACIENTE');
+  eq('la flecha → del teclado pasa a la cama 5', pedido && JSON.parse(pedido[1]).idCama, '5');
+  const enSab = await p.evaluate(() => TL_TAB);
+  eq('…y se queda en la Sábana', enSab, 'sab');
+
+  // Sin Kaptus: la sábana muestra una columna por evolución.
+  await p.evaluate(h => { window._HIST = Object.assign({}, h, { kaptus: [] }); SAB_RANGO = '24h'; abrirTL('3', 'sab'); }, HIST);
+  await p.waitForTimeout(150);
+  const SK = await p.evaluate(() => [...document.querySelectorAll('#tlBody table.sab-t thead tr:not(.sab-dias) th')].slice(1).map(x => x.textContent));
+  eq('sin Kaptus: una columna por evolución, como hoy', JSON.stringify(SK), JSON.stringify(['EvoluciónRCEeditar', 'ExtubaciónEvoluciónRCEeditar']));
+
+  // La tarjeta de la cama tiene el botón 🗒️ que abre la Sábana.
+  const BTN = await p.evaluate(() => /abrirTL\('\$\{c\.ID_CAMA\}','sab'\)/.test(document.documentElement.outerHTML) ||
+    [...document.scripts].some(s => s.textContent.includes("abrirTL('${c.ID_CAMA}','sab')")));
+  eq('la tarjeta de la cama trae el botón de la Sábana', BTN, true);
+
+  eq('sin errores de página', errs.filter(e => !/favicon|net::|Failed to load resource/.test(e)).join(' | '), '');
+  await b.close();
+  if (fails.length) { console.log('\n❌ ' + fails.length + ' FALLOS'); process.exit(1); }
+  console.log('\n✅ sabana: todo en orden');
+})().catch(e => { console.error(e); process.exit(1); });

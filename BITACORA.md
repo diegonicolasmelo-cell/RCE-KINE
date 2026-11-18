@@ -19,6 +19,18 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
+
+Rama `enlace-kaptus`, salida de `modal-sin-filtros` (trae la 7.10). Sin publicar: Diego la prueba primero.
+
+- **Etapa 1 de Manuel, traída de `rce-kine-unificado`** sin cambios: `svc_pulse.gs` (puerta `doPost`: login con PIN por funcionario, lectura de camas), `COORD_PIN_RESTABLECER`, columnas `PIN_*` al final de KINESIOLOGOS y `CONFIG.PULSE_ACTIVO` (nace FALSE: la puerta responde «PUERTA_CERRADA» y el RCE queda igual). Guardia `pulse_lectura.js` (de Manuel).
+- **Etapa 2: `subirControles`** (`svc_kaptus.gs`). Hoja nueva `KAPTUS_CONTROLES`, una fila por control con el ID del teléfono (reintentar no duplica; solo el autor reemplaza). El turno sale de la HORA DE TOMA. Una hora de gracia tras el corte, solo para lo tomado antes del corte (Diego, 17-nov). Lista cerrada de datos con los nombres de EVOLUCIONES (+ `KAP_FC`, `KAP_PAS/PAD/PAM`, que el RCE no guarda como valor); un RUT se vacía. Episodio distinto al de la cama ⇒ `ESTADO='revisar'`. No toca EVOLUCIONES ni CAMAS_ESTADO ni ninguna cifra. Guardia `kaptus_subida.js`.
+- **La Sábana** (pestaña del Historial + botón 🗒️ en la tarjeta de la cama). Decisiones de Diego del 18-nov: flechas ← → por TODAS las camas ocupadas; la evolución del RCE se muestra SIEMPRE, con «editar» que la abre (un turno pasado viaja la vista a ese día, como el ◀ ▶); rango Turno / 24 h / Estadía. Las filas usan los lectores de `HJ_F` (Hoja UCI): un dato, una regla. Sin Kaptus, una columna por evolución. Guardia `sabana.js`.
+- 🪤 `localeCompare` ordena la puntuación ANTES de los dígitos: la evolución («~») quedaba primera. Se compara por código.
+- 🪤 `hoja_uci.js` fijaba «Resumen es la primera pestaña»; ahora la primera es la Sábana y ⏱️ sigue abriendo en Resumen.
+- **Pendiente**: la franja dentro del modal («Traer último control» / «Traer resumen del turno») y, del lado de Kaptus, mandar los controles con este contrato.
+- Se pegan: index (cohete) + servicios + api + esquema + webapp + mantenimiento, y `crearORepararEstructura()`.
+
 ## v7.10-modal-sin-filtros (18-nov-2026) — la tarjeta de filtros sale del modal y queda reservada
 
 **Pedido de Diego:** «saca la hoja de filtros completa… déjala reservada; después la agregamos en otro lado». La tarjeta 🧰 Dispositivos (HME, HEPA, Trach Care y humidificación activa) ya no se ve en el modal de evolución.

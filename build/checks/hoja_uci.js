@@ -190,7 +190,9 @@ const EVOS = [
   const H4 = await p.evaluate(async () => {
     const r = {};
     r.sinSeg = !document.getElementById('tlMt-seg');
-    r.primeraTab = document.querySelector('.tl-tabs .tl-mtab').id;
+    // Desde nov-2026 la Sábana va primera en la barra (mockup aprobado por Diego);
+    // Resumen sigue siendo la primera de las vistas del episodio y con la que abre ⏱️.
+    r.primeraTab = document.querySelector('.tl-tabs .tl-mtab:not(#tlMt-sab)').id;
     // Resumen: evoluciones plegadas, solo la última (más reciente) abierta
     setTLtab('res');
     const folds = [...document.querySelectorAll('#tlBody details.tlr-fold')];
@@ -221,7 +223,7 @@ const EVOS = [
     return r;
   });
   eq('la pestaña Seguimiento ya no existe', H4.sinSeg, true);
-  eq('Resumen es la primera pestaña (hoja de recepción)', H4.primeraTab, 'tlMt-res');
+  eq('Resumen es la primera pestaña tras la Sábana (hoja de recepción)', H4.primeraTab, 'tlMt-res');
   eq('feed: una tarjeta plegable por evolución', H4.folds, 7);
   eq('feed: SOLO la última evolución parte abierta', H4.abiertas === 1 && H4.primeraAbierta, true);
   eq('la cabecera plegada identifica fecha + turno + firma', /Día 4/.test(H4.cabecera) && /DÍA/.test(H4.cabecera) && /DMV/.test(H4.cabecera), true);

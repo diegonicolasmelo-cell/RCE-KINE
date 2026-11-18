@@ -18,7 +18,7 @@ const DB = {
   FALLAS_VM: [], CATALOGOS: [], KINESIOLOGOS: [], CONFIG: [], AUDIT_LOG: [],
   REINTUBACIONES: [], ENTREGAS_TURNO: [], TURNOS_ASIGNACION: [], CAT_MATRICES: [],
   INDICADORES_HISTORICO: [], REM_MENSUAL: [], EVENTOS_ANEXOS: [],
-  STOCK_EQUIPOS: [], MOVIMIENTOS_STOCK: [], CHECK_EQUIPOS: [],
+  STOCK_EQUIPOS: [], MOVIMIENTOS_STOCK: [], CHECK_EQUIPOS: [], KAPTUS_CONTROLES: [],
 };
 const CONFIG = { AUTH_DEV_MODE: 'TRUE', NUM_CAMAS: '12' };
 const SIM = { fecha: '2026-07-01', hora: '10:00:00' };
@@ -201,6 +201,8 @@ const ARCHIVOS = [
   'svc_turnos.gs', 'svc_stats.gs', 'svc_indicadores.gs', 'svc_auditoria.gs',
   'svc_entrega.gs', 'svc_eventos.gs', 'svc_equipos.gs', 'svc_rem.gs',
   'svc_coordinacion.gs',
+  'svc_pulse.gs',          // 📱 puerta de Pulse (etapa 1 de la fusión)
+  'svc_kaptus.gs',         // 📱 enlace RCE Kaptus, etapa 2 (subida de controles)
   'api.gs',
 ];
 const codigo = ARCHIVOS.map(f => fs.readFileSync(path.join(v2, f), 'utf8')).join('\n;\n');

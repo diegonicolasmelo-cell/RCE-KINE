@@ -17,3 +17,13 @@ function doGet(e) {
     .addMetaTag('mobile-web-app-capable', 'yes')
     .addMetaTag('apple-mobile-web-app-capable', 'yes');
 }
+
+/**
+ * doPost — la puerta de Pulse (etapa 1 de la fusión, P02 del PRD padre).
+ * Solo la usa Pulse: la app de RCE-KINE entra por google.script.run y no pasa
+ * por aquí. Con CONFIG.PULSE_ACTIVO en FALSE responde «PUERTA_CERRADA» y nada
+ * más. El detalle está en svc_pulse.gs y en docs/CONTRATO_PUERTA_PULSE.md.
+ */
+function doPost(e) {
+  return pulsePuerta(e);
+}

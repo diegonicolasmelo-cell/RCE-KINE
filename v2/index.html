@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.10-modal-sin-filtros">
+<meta name="rce-version" content="7.11-sabana-kaptus">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -1373,6 +1373,38 @@ table.hj{border-collapse:separate;border-spacing:0;font-size:.7rem;width:100%;}
 .hj .vacias b{color:var(--primary);font-style:normal;cursor:pointer;text-decoration:underline;}
 .hj .fkine{color:var(--kine);font-weight:800;}
 .hj .val{font-weight:800;}
+/* ── Sábana (historial · nov-2026): una columna por control (Kaptus) o por
+   evolución (RCE). Estilo limpio: sin fondos de color, filas vacías fuera,
+   negrita solo en lo que cambió. Prefijo sab- (lección hj-: .ev/.mon ya existen). */
+.sab-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 4px 12px;}
+.sab-flecha{border:1px solid #e1e7e7;background:#fff;border-radius:9px;padding:6px 12px;font-weight:700;font-size:.8rem;color:#1f2a2c;cursor:pointer;white-space:nowrap;}
+.sab-flecha:hover{border-color:#0f7f74;color:#0f7f74;}
+.sab-flecha:disabled{opacity:.35;cursor:default;}
+.sab-quien{text-align:center;min-width:0;}
+.sab-quien b{font-size:.98rem;display:block;}
+.sab-quien span{font-size:.72rem;color:#5c6b6e;}
+.sab-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.sab-rango{display:inline-flex;gap:2px;background:#f1f4f4;border-radius:8px;padding:2px;}
+.sab-rango button{border:0;background:transparent;font-size:.74rem;padding:4px 10px;border-radius:6px;color:#5c6b6e;font-weight:600;cursor:pointer;}
+.sab-rango button.on{background:#fff;color:#1f2a2c;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+.sab-scroll{overflow-x:auto;border:1px solid #e1e7e7;border-radius:12px;background:#fff;}
+table.sab-t{border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabular-nums;width:100%;}
+.sab-t th,.sab-t td{padding:5px 10px;border-bottom:1px solid #eef2f2;text-align:center;white-space:nowrap;}
+.sab-t td:first-child,.sab-t th:first-child{text-align:left;color:#5c6b6e;font-weight:600;position:sticky;left:0;background:#fff;z-index:1;}
+.sab-t thead th{font-size:.72rem;color:#1f2a2c;font-weight:700;border-bottom:1px solid #e1e7e7;vertical-align:bottom;}
+.sab-t thead tr.sab-dias th{font-size:.66rem;color:#5c6b6e;text-transform:uppercase;letter-spacing:.05em;border-bottom:0;}
+.sab-t .sab-g td{background:#f1f4f4;font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:#5c6b6e;padding:4px 10px;}
+.sab-t td.sab-cb{font-weight:800;color:#1f2a2c;}
+.sab-t td.sab-vac{color:#b8c3c4;}
+.sab-t .sab-evt{border-left:2px solid #b42318;}
+.sab-t .sab-evo{background:#f7f5fc;}
+.sab-t .sab-ev{display:block;font-size:.6rem;font-weight:800;color:#b42318;text-transform:uppercase;letter-spacing:.03em;}
+.sab-f{display:inline-block;font-size:.56rem;font-weight:800;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px;}
+.sab-fk{background:#e2f2ef;color:#0f7f74;}
+.sab-fr{background:#ece8f6;color:#5b3f9e;}
+.sab-rev{background:#fff4e0;color:#9a5b00;}
+.sab-ed{display:block;font-size:.62rem;font-weight:700;color:#0f7f74;cursor:pointer;text-decoration:underline;}
+.sab-pie{font-size:.7rem;color:#5c6b6e;padding:8px 2px;}
 .hjc{display:inline-block;border-radius:11px;padding:1px 7px;font-size:.63rem;font-weight:800;}
 .hjc-ok{background:var(--n-green-bg);color:var(--n-green);} .hjc-warn{background:var(--n-yellow-bg);color:var(--n-yellow);}
 .hjc-bad{background:var(--n-red-bg);color:var(--n-red);} .hjc-gray{background:var(--n-gray-bg);color:var(--n-gray);}
@@ -5014,6 +5046,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   </div>
 
   <div class="tl-tabs">
+    <button class="tl-mtab" id="tlMt-sab" onclick="setTLtab('sab')">🗒️ Sábana</button>
     <button class="tl-mtab on" id="tlMt-res" onclick="setTLtab('res')">📊 Resumen</button>
     <button class="tl-mtab"    id="tlMt-hoja" onclick="setTLtab('hoja')">📄 Hoja UCI</button>
     <span style="flex:1;"></span>
@@ -5285,7 +5318,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.10-modal-sin-filtros]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.11-sabana-kaptus]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -5334,6 +5367,7 @@ let EVOS_DIA = [];   // evoluciones (día+noche) de la fecha visualizada
 let TLC      = null;        // ID cama actualmente abierta
 let TL_HITOS = [];          // array de hitos
 let TL_EVOS  = [];          // array de evoluciones (subset graficable)
+let TL_KAPTUS= [];          // 📱 controles subidos desde Kaptus (enlace RCE Kaptus): llenan la sábana
 let TL_GSA   = [];          // 🧪 gases importados del laboratorio (tanda 2b), por turno
 let TL_TAB   = 'res';       // 'res' (recepción) | 'hoja'
 let TL_TURNO = 'all';       // 'all' | 'Dia' | 'Noche'
@@ -5764,6 +5798,7 @@ function renderGrid() {
         ` : `${_movPie(c, true)}
           <button class="bevo" onclick="abrirPanel('${c.ID_CAMA}',false)">${btn}</button>
           <button class="btl" onclick="abrirTL('${c.ID_CAMA}')">⏱️ Hist.</button>
+          <button class="btl" onclick="abrirTL('${c.ID_CAMA}','sab')" title="Sábana: los controles del paciente, hora por hora">🗒️</button>
           ${_evBotonHTML(c.ID_CAMA, c.PATIENT_ID||'', 'btl')}
           <button class="balt" onclick="egreso('${c.ID_CAMA}')">🏠 Egr.</button>
         `}</div>`;
@@ -8571,14 +8606,14 @@ const REH_VARS = [
   { key: 'CPAX_TOTAL',     label: 'CPAx (0-50)',        color: '#7c3aed', max:50 },
 ];
 
-function abrirTL(id) {
+function abrirTL(id, tab) {
   TLC = id;
   const c = DB.find(x => String(x.ID_CAMA) === String(id));
   TL_NOMBRE = c ? (c.NOMBRE || `Cama ${id}`) : `Cama ${id}`;
   $('tlNombre').textContent = TL_NOMBRE;
 
-  // Abre en Resumen (vista sin clics) + filtros
-  TL_TAB = 'res'; TL_TURNO = 'all';
+  // Abre en Resumen (vista sin clics) + filtros; el botón 🗒️ de la tarjeta abre la Sábana
+  TL_TAB = tab || 'res'; TL_TURNO = 'all';
   _updateTLTabsUI(); _updateTLFiltersUI();
   $('tlBody').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
 
@@ -8591,6 +8626,7 @@ function abrirTL(id) {
     TL_HITOS = data.hitos || [];
     TL_EVOS  = data.evoluciones || [];
     TL_GSA   = data.gsa || [];
+    TL_KAPTUS= data.kaptus || [];
     renderTL();
   }, () => {
     $('tlBody').innerHTML = '<div style="color:var(--danger);text-align:center;padding:30px;">Error al cargar el historial.</div>';
@@ -8613,7 +8649,7 @@ function abrirTLPaciente(patientId, nombre, idCama){
   $('tlBody').innerHTML='<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
   $('tlp').classList.add('on'); $('ovl').classList.add('on');
   gs('GET_HISTORIAL_PACIENTE',{ idCama: idCama||'', patientId: patientId||'' }, data=>{
-    TL_HITOS=data.hitos||[]; TL_EVOS=data.evoluciones||[]; TL_GSA=data.gsa||[]; renderTL();
+    TL_HITOS=data.hitos||[]; TL_EVOS=data.evoluciones||[]; TL_GSA=data.gsa||[]; TL_KAPTUS=data.kaptus||[]; renderTL();
   }, ()=>{ $('tlBody').innerHTML='<div style="color:var(--danger);text-align:center;padding:30px;">Error al cargar el historial.</div>'; });
 }
 
@@ -9518,13 +9554,13 @@ function setTLturno(t) {
   renderTL();
 }
 function _updateTLTabsUI() {
-  ['res','hoja'].forEach(t => {
+  ['sab','res','hoja'].forEach(t => {
     const b = $('tlMt-' + t); if (b) b.classList.toggle('on', t === TL_TAB);
   });
 }
 function _updateTLFiltersUI() {
   // La Hoja UCI trae su propia barra (segmentos, rango, filas vacías)
-  const _fl=$('tlFiltros'); if(_fl) _fl.classList.toggle('hidden', TL_TAB==='hoja');
+  const _fl=$('tlFiltros'); if(_fl) _fl.classList.toggle('hidden', TL_TAB==='hoja'||TL_TAB==='sab');
   // El filtro por tipo (era exclusivo del tab Eventos) ya no aplica
   $('tlTipoLbl').classList.add('hidden');
   $('tlTipoSel').classList.add('hidden');
@@ -9986,9 +10022,152 @@ function _hjEnganchar(){
 function renderTL() {
   if (!$('tlBody')) return;
   if (TL_TAB === 'hoja') { $('tlBody').innerHTML = hojaUCI(); _hjEnganchar(); return; }
+  if (TL_TAB === 'sab')  { $('tlBody').innerHTML = sabanaHTML(); return; }
   _renderTLResumen();   // el Seguimiento interactivo fue reemplazado por la Hoja UCI
                         // (su diseño vive como plantilla de impresión: tlImprimir)
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   🗒️ SÁBANA (historial · nov-2026, pedido de Diego)
+   Una columna por CONTROL: los que sube Kaptus desde el teléfono (K) y la
+   evolución guardada en el PC (RCE), que se muestra siempre y se puede abrir
+   para corregir. Las filas son las MISMAS de la Hoja UCI (HJ_F): un control
+   de Kaptus viaja con los nombres de columna de EVOLUCIONES, así que cada dato
+   se lee con una sola regla. Flechas ← → recorren todas las camas ocupadas.
+   ═══════════════════════════════════════════════════════════════════════ */
+let SAB_RANGO='turno';   // 'turno' | '24h' | 'estadia'
+const _sabTxt = x => String(x==null?'':x).replace(/<[^>]+>/g,'').replace(/^[✓✕⚠]\s*/,'').trim();
+const _sabNum = (e,k) => (e[k]===0||e[k]==='0') ? '0' : (e[k]==null?'':String(e[k]));
+// Filas: [grupo, etiqueta, lector]. Lo que no existe en HJ_F (FC, PA) solo
+// lo trae Kaptus: el RCE guarda la FC como categoría, no como valor.
+const SAB_FILAS = [
+  ['Monitorización','Frec. cardiaca', e=>_sabNum(e,'KAP_FC')],
+  ['Monitorización','P. arterial (PAM)', e=>{ const a=_sabNum(e,'KAP_PAS'), b=_sabNum(e,'KAP_PAD'), m=_sabNum(e,'KAP_PAM');
+      return a&&b ? a+'/'+b+(m?' ('+m+')':'') : (m?'PAM '+m:''); }],
+  ['Monitorización','SpO₂', e=>_sabTxt(HJ_F.spo2.f(e))],
+  ['Monitorización','Glasgow', e=>_sabTxt(HJ_F.gcs.f(e))],
+  ['Monitorización','SAS', e=>_sabTxt(HJ_F.sas.f(e))],
+  ['Monitorización','DVA', e=>_sabTxt(HJ_F.dva.f(e))],
+  ['Terapia ventilatoria','Vía aérea', e=>_sabTxt(HJ_F.va.f(e))],
+  ['Terapia ventilatoria','Soporte', e=>_sabTxt(HJ_F.sop.f(e))],
+  ['Terapia ventilatoria','Modo', e=>_sabTxt(HJ_F.modo.f(e))],
+  ['Terapia ventilatoria','Vol. tidal · ml/kg', e=>_sabTxt(HJ_F.vt.f(e))],
+  ['Terapia ventilatoria','Flujo / T. insp', e=>_sabTxt(HJ_F.flujo.f(e))],
+  ['Terapia ventilatoria','Frecuencia', e=>_sabTxt(HJ_F.fr.f(e))],
+  ['Terapia ventilatoria','PEEP / EPAP', e=>_sabTxt(HJ_F.peep.f(e))],
+  ['Terapia ventilatoria','P. soporte / IPAP', e=>_sabTxt(HJ_F.ps.f(e))],
+  ['Terapia ventilatoria','P. máxima', e=>_sabTxt(HJ_F.pmax.f(e))],
+  ['Terapia ventilatoria','P. media', e=>_sabTxt(HJ_F.pmed.f(e))],
+  ['Terapia ventilatoria','P. plateau', e=>_sabTxt(HJ_F.pplat.f(e))],
+  ['Terapia ventilatoria','P. distensión', e=>_sabTxt(HJ_F.dp.f(e))],
+  ['Terapia ventilatoria','Compliance', e=>_sabTxt(HJ_F.compl.f(e))],
+  ['Terapia ventilatoria','Auto PEEP', e=>_sabTxt(HJ_F.apeep.f(e))],
+  ['Terapia ventilatoria','Relación I:E', e=>_sabTxt(HJ_F.ie.f(e))],
+  ['Terapia ventilatoria','Índice de Tobin', e=>_sabTxt(HJ_F.tobin.f(e))],
+  ['Terapia ventilatoria','Vol. minuto', e=>_sabTxt(HJ_F.vmin.f(e))],
+  ['Terapia ventilatoria','FiO₂', e=>_sabTxt(HJ_F.fio2.f(e))],
+  ['Kinesiología','Sec. bronquiales', e=>_sabTxt(HJ_F.secr.f(e))],
+  ['Kinesiología','KTM (nivel)', e=>e.KTM_NIVEL_KTR?'Nivel '+e.KTM_NIVEL_KTR:''],
+];
+const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTUBACION:'Reintubación',AUTOEXTUBACION:'Autoextubación',
+  PVE:'PVE',TQT:'Traqueostomía',DECANULACION:'Decanulación',PRONO:'Prono',SUPINO:'Supino',KTM:'KTM',IMT:'IMT',EDUCACION:'Educación'};
+function _sabTurnoTxt(k){ const m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})-(Dia|Noche)$/);
+  return m ? m[3]+'-'+m[2]+' · '+(m[4]==='Dia'?'día':'noche') : String(k||''); }
+/** Columnas del rango: controles de Kaptus por hora y, al final de cada turno, la evolución del RCE. */
+function sabanaColumnas(rango, evos, kaptus, turnoHoy){
+  const cols=[];
+  (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{},
+    firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
+    tit:String(k.HORA_TOMA).slice(11,16)}));
+  (evos||[]).forEach(e=>cols.push({src:'r', key:String(e.TURNO_KEY), ord:'~', e:e, firma:e.PLAN_FIRMA_KINE||'',
+    ev:(typeof _tlEventosSlot==='function'?_tlEventosSlot(e):[]).map(x=>x[1]), tit:'Evolución', cama:String(e.ID_CAMA||'')}));
+  // Comparación por código, NO localeCompare: el «~» de la evolución tiene que
+  // quedar DESPUÉS de las horas, y localeCompare ordena la puntuación antes.
+  const _cmp=(x,y)=>x<y?-1:(x>y?1:0);
+  cols.sort((a,b)=> a.key===b.key ? _cmp(a.ord,b.ord) : _cmp(a.key,b.key));
+  if(rango==='estadia' || !cols.length) return cols;
+  const keys=[...new Set(cols.map(c=>c.key))];
+  // «Turno»: el vigente; si todavía no tiene nada, el último con datos.
+  const ult = keys.indexOf(turnoHoy)!==-1 ? turnoHoy : keys[keys.length-1];
+  const i = keys.indexOf(ult);
+  const vale = rango==='24h' ? keys.slice(Math.max(0,i-1), i+1) : [ult];
+  return cols.filter(c=>vale.indexOf(c.key)!==-1);
+}
+function _sabCamasOcupadas(){
+  return (DB||[]).filter(c=>c.OCUPADA===true||c.OCUPADA==='TRUE').map(c=>String(c.ID_CAMA))
+    .sort((a,b)=>(parseInt(a,10)||0)-(parseInt(b,10)||0));
+}
+function sabIr(delta){
+  const l=_sabCamasOcupadas(), i=l.indexOf(String(TLC));
+  if(i===-1||!l.length) return;
+  const j=i+delta; if(j<0||j>=l.length) return;
+  abrirTL(l[j],'sab');
+}
+function sabRango(r){ SAB_RANGO=r; renderTL(); }
+function sabEditar(idCama, turnoKey){
+  const m=String(turnoKey||'').match(/^(\d{4}-\d{2}-\d{2})-(Dia|Noche)$/); if(!m||!idCama) return;
+  cerrarTL();
+  const t=_turnoLogico();
+  if(m[1]===t.fecha && m[2]===t.turno){
+    if(v('gDate')!==t.fecha || SHIFT!==t.turno){ _aplicarTurno(t.fecha,t.turno); loadEvoSet(()=>{ renderGrid(); abrirPanel(idCama,false); }); }
+    else abrirPanel(idCama,false);
+    return;
+  }
+  // Un turno pasado: la vista viaja a ese día y turno, como el ◀ ▶ de la fecha.
+  SHIFT=m[2]; $('sTgl').dataset.s=SHIFT; $('gDate').value=m[1]; $('gDate').classList.remove('turno-hoy');
+  if(typeof actualizarRetroBar==='function') actualizarRetroBar();
+  loadEvoSet(()=>{ renderGrid(); abrirPanel(idCama,false); });
+}
+function sabanaHTML(){
+  const esc=_tlEscHtml;
+  const ocup=_sabCamasOcupadas(), i=ocup.indexOf(String(TLC));
+  const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(TLC))||{};
+  const nav = i===-1 ? '' : `<div class="sab-nav">
+      <button type="button" class="sab-flecha" onclick="sabIr(-1)" ${i>0?'':'disabled'} aria-label="Cama anterior">‹ ${i>0?'Cama '+esc(ocup[i-1]):''}</button>
+      <div class="sab-quien"><b>Cama ${esc(TLC)}</b><span>${esc(c.DIAGNOSTICO||'')}${c.DIAGNOSTICO?' · ':''}cama ${i+1} de ${ocup.length} ocupadas · teclas ← →</span></div>
+      <button type="button" class="sab-flecha" onclick="sabIr(1)" ${i<ocup.length-1?'':'disabled'} aria-label="Cama siguiente">${i<ocup.length-1?'Cama '+esc(ocup[i+1]):''} ›</button>
+    </div>`;
+  const rangos=[['turno','Turno'],['24h','24 h'],['estadia','Estadía']];
+  const barra=`<div class="sab-barra"><div class="sab-rango" role="group" aria-label="Rango">${rangos.map(r=>
+      `<button type="button" class="${SAB_RANGO===r[0]?'on':''}" onclick="sabRango('${r[0]}')">${r[1]}</button>`).join('')}</div>
+      <span style="font-size:.72rem;color:#5c6b6e;">${TL_KAPTUS.length?TL_KAPTUS.length+' controles desde Kaptus en el episodio':'Sin controles de Kaptus: se ve la evolución de cada turno'}</span></div>`;
+  const t=_turnoLogico();
+  const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno);
+  if(!cols.length) return nav+barra+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay evoluciones ni controles en este episodio.</div>';
+  // Encabezado agrupado por turno
+  const grupos=[]; cols.forEach(x=>{ const g=grupos[grupos.length-1]; if(g&&g.k===x.key) g.n++; else grupos.push({k:x.key,n:1}); });
+  let h='<div class="sab-scroll"><table class="sab-t"><thead><tr class="sab-dias"><th></th>'+
+    grupos.map(g=>`<th colspan="${g.n}">${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
+  cols.forEach(x=>{
+    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt':''].join(' ').trim();
+    h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev">${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
+      (x.src==='k'?'<span class="sab-f sab-fk">K</span>':'<span class="sab-f sab-fr">RCE</span>')+
+      (x.rev?'<span class="sab-f sab-rev" title="El control llegó con otro episodio: revisar">revisar</span>':'')+
+      (x.src==='r'?`<span class="sab-ed" onclick="sabEditar('${esc(x.cama||TLC)}','${esc(x.key)}')">editar</span>`:'')+'</th>';
+  });
+  h+='</tr></thead><tbody>';
+  let grupoAct='';
+  SAB_FILAS.forEach(([g,et,f])=>{
+    const vals=cols.map(x=>{ try{ return f(x.e)||''; }catch(_){ return ''; } });
+    if(!vals.some(Boolean)) return;              // fila vacía en el rango: no se muestra
+    if(g!==grupoAct){ grupoAct=g; h+=`<tr class="sab-g"><td colspan="${cols.length+1}">${esc(g)}</td></tr>`; }
+    let prev='';
+    h+='<tr><td>'+esc(et)+'</td>'+vals.map((v,j)=>{
+      const cls=[cols[j].src==='r'?'sab-evo':'', cols[j].ev.length?'sab-evt':'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':'')].join(' ').trim();
+      if(v) prev=v;
+      return `<td class="${cls}">${v?esc(v):'--'}</td>`;
+    }).join('')+'</tr>';
+  });
+  h+=`<tr><td>Firma</td>${cols.map(x=>`<td class="${x.src==='r'?'sab-evo':''}">${esc(x.firma)||'--'}</td>`).join('')}</tr>`;
+  h+='</tbody></table></div><div class="sab-pie"><span class="sab-f sab-fk">K</span> control anotado en Kaptus · <span class="sab-f sab-fr">RCE</span> evolución guardada en el PC («editar» la abre) · en negrita lo que cambió · línea roja: hubo un evento · las filas sin datos no se muestran.</div>';
+  return nav+barra+h;
+}
+document.addEventListener('keydown', e=>{
+  if(TL_TAB!=='sab' || !$('tlp')?.classList.contains('on')) return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||'')) return;
+  if(e.key==='ArrowLeft'){ sabIr(-1); e.preventDefault(); }
+  else if(e.key==='ArrowRight'){ sabIr(1); e.preventDefault(); }
+});
 
 // ── Eventos únicos del turno → marcadores para la fila 📌 de las tablas ──
 function _tlEventosSlot(e){

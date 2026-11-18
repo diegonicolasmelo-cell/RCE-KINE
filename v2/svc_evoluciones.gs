@@ -1373,7 +1373,9 @@ function obtenerHistorialPaciente(idCama, patientId) {
     // 🧪 Los gases importados del laboratorio (tanda 2b) viajan con el
     // historial: la hoja diaria los mezcla en su fila GSA.
     const gsa = (typeof gsaDeEpisodio === 'function') ? gsaDeEpisodio(patientId) : [];
-    return ok({ hitos, evoluciones: evos, gsa: gsa });
+    // 📱 Los controles que subió Kaptus (enlace RCE Kaptus): llenan la sábana.
+    const kaptus = (typeof kaptusControlesDeEpisodio === 'function') ? kaptusControlesDeEpisodio(patientId) : [];
+    return ok({ hitos, evoluciones: evos, gsa: gsa, kaptus: kaptus });
   } catch (e) { return err('obtenerHistorialPaciente: ' + e.message, ERR.INTERNO, e); }
 }
 
