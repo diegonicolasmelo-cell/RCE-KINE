@@ -19,6 +19,15 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.10-modal-sin-filtros (18-nov-2026) — la tarjeta de filtros sale del modal y queda reservada
+
+**Pedido de Diego:** «saca la hoja de filtros completa… déjala reservada; después la agregamos en otro lado». La tarjeta 🧰 Dispositivos (HME, HEPA, Trach Care y humidificación activa) ya no se ve en el modal de evolución.
+
+- **Solo pantalla.** La clase `reservada` (`display:none!important`) la esconde siempre; la lógica de «aplica / no aplica» sigue corriendo y las casillas siguen en el HTML, así que el guardado manda las mismas fechas, el fechado automático al conectar a VM sigue y la hoja impresa, la campana y «Cambios de esta noche» no cambian. Las fechas se editan en Ventiladores → lista.
+- 🪤 **La humidificación activa queda sin puerta en pantalla**: conserva el valor heredado de la cama, pero nadie puede marcarla ni desmarcarla hasta que la tarjeta vuelva a algún lado. Se le avisó a Diego.
+- Devolverla = quitar `reservada` del `div#fcDisp`. Guardia `filtros_reservados.js`.
+- Solo index (cohete). Sin esquema.
+
 ## Publicación 7.09 (4-nov-2026) — Versión 66 en la implementación que usa el equipo
 
 Manuel: «haz el deploy en appscript, quiero verlo». Desde `main` (bd88b6c, PR #12):

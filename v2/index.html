@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.09-ventiladores-y-piel">
+<meta name="rce-version" content="7.10-modal-sin-filtros">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -1060,6 +1060,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 /* ── FCARD — tarjeta blanca con barra superior de color (estética prototipo) ── */
 .fcard{background:var(--card);margin-bottom:14px;border-radius:13px;border:1px solid var(--border);border-top:4px solid var(--fc,#94a3b8);box-shadow:0 1px 3px rgba(15,23,42,.06);overflow:visible;}
 .fcard-hdr{padding:12px 16px 10px;background:transparent;border-bottom:1px solid #eef2f6;display:flex;align-items:center;gap:8px;}
+.fcard.reservada{display:none!important;}
 .fcard-title{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--fc,#64748b);display:flex;align-items:center;gap:7px;}
 .fcard-title::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--fc,#94a3b8);flex-shrink:0;}
 /* ── Ficha del episodio plegada (ago-2026, pedido de Diego) ────────────────
@@ -3775,8 +3776,14 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
           </div>
         </div>
 
-        <!-- DISPOSITIVOS — circuito VM (solo visible con soporte VM) -->
-        <div class="fcard fc-r hidden" id="fcDisp">
+        <!-- DISPOSITIVOS — RESERVADA desde la v7.10 (Diego, 18-nov-2026: «sácala
+             completa y déjala reservada; después la agregamos en otro lado»).
+             La clase «reservada» la esconde SIEMPRE; la lógica de «aplica / no
+             aplica» (hidden) sigue corriendo y las casillas siguen viajando en el
+             guardado, así que el dato no cambia: las fechas se editan en
+             Ventiladores → lista y se fechan solas al conectar a VM.
+             Para devolverla al modal basta quitar «reservada». -->
+        <div class="fcard fc-r hidden reservada" id="fcDisp">
           <div class="fcard-hdr"><span class="fcard-title">🧰 Dispositivos</span></div>
           <div class="fcard-body">
             <div class="row" style="align-items:flex-end;">
@@ -5278,7 +5285,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.09-ventiladores-y-piel]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.10-modal-sin-filtros]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
