@@ -388,6 +388,12 @@ const ESQUEMA = {
     // EDICIÓN» del guardado de la evolución (svc_evoluciones, _dispRespetaEdicion).
     // — SIEMPRE AL FINAL
     ['DISP_EDIT_JSON','json'],
+    // 📝 Historia para la entrega (RCE by Kaptus, 22-nov-2026, Diego): el
+    // resumen que se copia de ALMA para contar el contexto al entregar. Hasta
+    // 600 letras, SIN nombre ni RUT (el servicio los reemplaza antes de
+    // guardar). Es del EPISODIO: viaja con los traslados y se borra al egreso.
+    // El teléfono la ve en la Entrega y no la guarda. — SIEMPRE AL FINAL
+    ['HISTORIA_ENTREGA','texto'],['HISTORIA_FIRMA','texto'],['HISTORIA_FECHA','texto'],
   ]},
   EVOLUCIONES:         { headerRows: 3, cols: _COLS_EVOLUCIONES },
   EVOLUCIONES_ARCHIVO: { headerRows: 3, cols: _COLS_EVOLUCIONES },

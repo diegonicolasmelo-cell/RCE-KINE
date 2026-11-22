@@ -981,6 +981,7 @@ function _limpiarCamaInterno(idCama) {
     ULT_COOP: '', ULT_MRC: '', ULT_MRC_FECHA: '', ULT_FSS: '', ULT_FSS_FECHA: '', ULT_DINAMO: '',
     DISP_HME_FECHA: '', DISP_HEPA_FECHA: '', DISP_TC_FECHA: '', DISP_HUMID_FECHA: '',
     DISP_EDIT_JSON: '',   // el sello de quién escribió los filtros es del episodio que se va
+    HISTORIA_ENTREGA: '', HISTORIA_FIRMA: '', HISTORIA_FECHA: '',   // la historia es del episodio que se va
     WEAN_PVE_JSON: '', WEAN_CAND_PVE: false,
   };
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), vacio);
@@ -7414,6 +7415,87 @@ function kaptusGenerarLlaveEnlace() {
   console.log('Y en RCE_URL, la dirección /exec de este RCE. Después enciende CONFIG.KAPTUS_ENLACE_ACTIVO = TRUE.');
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// 📝 Historia para la entrega (RCE by Kaptus, 22-nov-2026)
+// ─────────────────────────────────────────────────────────────────────────────
+// Diego copia el resumen de la historia clínica desde ALMA y lo pega aquí; el
+// teléfono lo muestra en la Entrega (cara de atrás de la tarjeta). Reglas:
+//   · Hasta HISTORIA_MAX letras; puede ser un punteo.
+//   · Se guarda SIN nombre ni RUT: el RCE los conoce de la ficha y los
+//     reemplaza antes de escribir (más cualquier texto con forma de RUT).
+//   · Es del episodio: viaja con los traslados (se copia la fila) y se borra
+//     al egreso (_limpiarCamaInterno).
+//   · Al teléfono llega por el servidor de Kaptus, con la llave del enlace, y
+//     ninguno de los dos la guarda.
+
+var HISTORIA_MAX = 600;
+var _RE_RUT_TEXTO = /\b\d{1,2}\.?\d{3}\.?\d{3}\s*-?\s*[\dkK]\b/g;
+
+/** Quita el nombre (completo y cada parte de 3+ letras) y cualquier RUT. */
+function _historiaAnonima(texto, cama) {
+  var t = String(texto || '').replace(/\r\n?/g, '\n');
+  t = t.replace(_RE_RUT_TEXTO, '');
+  var nombre = String((cama && cama.NOMBRE) || '').trim();
+  if (nombre) {
+    var esc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    t = t.replace(new RegExp(esc(nombre), 'gi'), 'Paciente');
+    nombre.split(/\s+/).filter(function (p) { return p.length >= 3; }).forEach(function (p) {
+      t = t.replace(new RegExp('(^|[^A-Za-zÁÉÍÓÚÑáéíóúñü])' + esc(p) + '(?=$|[^A-Za-zÁÉÍÓÚÑáéíóúñü])', 'gi'), '$1Paciente');
+    });
+    t = t.replace(/Paciente(\s+Paciente)+/g, 'Paciente');
+  }
+  return t.replace(/,\s*,/g, ',').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * GUARDAR_HISTORIA_ENTREGA: { idCama, texto, firma }. Texto vacío = borrarla.
+ * Devuelve el texto tal como quedó guardado (ya sin nombre ni RUT).
+ */
+function guardarHistoriaEntrega(datos, ctx) {
+  ctx = ctx || {};
+  return conLock(function () {
+    try {
+      var id = String((datos && datos.idCama) || '');
+      var cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+      if (!cama || !esVerdadero(cama.OCUPADA)) return err('La cama no tiene paciente.', ERR.VALIDACION);
+      // La firma es la DECLARADA en el formulario (sin login, como el resto del RCE).
+      var firma = String((datos && datos.firma) || '').trim().toUpperCase().slice(0, 8);
+      var texto = _historiaAnonima(datos && datos.texto, cama);
+      if (texto.length > HISTORIA_MAX) return err('La historia pasa de ' + HISTORIA_MAX + ' letras: acórtala.', ERR.VALIDACION);
+      if (texto && !firma) return err('Falta la firma de quien la escribe.', ERR.VALIDACION);
+      repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, {
+        HISTORIA_ENTREGA: texto, HISTORIA_FIRMA: texto ? firma : '', HISTORIA_FECHA: texto ? hoyISO() : '',
+      });
+      SpreadsheetApp.flush();
+      return ok({ idCama: id, texto: texto, firma: texto ? firma : '', fecha: texto ? hoyISO() : '' });
+    } catch (e) { return err('guardarHistoriaEntrega: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/**
+ * accion 'historiasEntrega' (servidor de Kaptus → RCE): { token, camas:[n] }.
+ * Responde { ok, historias:[{cama, texto, firma, fecha}] } solo de camas ocupadas
+ * con historia. Misma llave e interruptor que el envío inmediato.
+ */
+function kaptusHistoriasEntrega(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var camas = Array.isArray(cuerpo && cuerpo.camas) ? cuerpo.camas.slice(0, 40) : [];
+  var historias = [];
+  camas.forEach(function (n) {
+    var id = String(parseInt(n, 10));
+    if (!/^\d+$/.test(id)) return;
+    var c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+    if (!c || !esVerdadero(c.OCUPADA)) return;
+    var texto = _historiaAnonima(c.HISTORIA_ENTREGA, c).slice(0, HISTORIA_MAX);
+    if (!texto) return;
+    historias.push({ cama: Number(id), texto: texto, firma: String(c.HISTORIA_FIRMA || ''), fecha: String(c.HISTORIA_FECHA || '') });
+  });
+  _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)');
+  return { ok: true, historias: historias };
+}
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_notificaciones.gs ──
@@ -8430,6 +8512,7 @@ function pulseAtender(cuerpo) {
   try {
     // RCE by Kaptus: el servidor de Kaptus entra con SU llave, independiente de la puerta de Pulse.
     if (cuerpo && cuerpo.accion === 'desdeKaptus') return kaptusDesdeServidor(cuerpo);
+    if (cuerpo && cuerpo.accion === 'historiasEntrega') return kaptusHistoriasEntrega(cuerpo);
     if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
     const props = PropertiesService.getScriptProperties();
     const tokApp = props.getProperty('PULSE_APP_TOKEN');

@@ -107,6 +107,7 @@ function pulseAtender(cuerpo) {
   try {
     // RCE by Kaptus: el servidor de Kaptus entra con SU llave, independiente de la puerta de Pulse.
     if (cuerpo && cuerpo.accion === 'desdeKaptus') return kaptusDesdeServidor(cuerpo);
+    if (cuerpo && cuerpo.accion === 'historiasEntrega') return kaptusHistoriasEntrega(cuerpo);
     if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
     const props = PropertiesService.getScriptProperties();
     const tokApp = props.getProperty('PULSE_APP_TOKEN');

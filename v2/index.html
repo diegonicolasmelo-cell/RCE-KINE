@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.12-rce-by-kaptus">
+<meta name="rce-version" content="7.13-entrega-historia">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -2933,6 +2933,26 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
      info está en base de datos, ¿no es más fácil emparejar desde ahí?»).
      Lo que la máquina no pudo emparejar con certeza lo cierra una persona:
      los valores ya están guardados, aquí solo se les pone la cama. -->
+<!-- 📝 HISTORIA PARA LA ENTREGA (RCE by Kaptus, 22-nov-2026, Diego): el resumen que
+     se copia de ALMA. El teléfono lo muestra en la Entrega. Se guarda sin nombre ni RUT. -->
+<div class="tlmodal" id="histMod" role="dialog" aria-modal="true" aria-labelledby="histTit" style="width:min(620px,94vw);max-height:92vh;">
+  <div class="phdr">
+    <div class="ptitle" id="histTit">📝 Historia para la entrega</div>
+    <button class="xbtn" onclick="historiaCerrar()" aria-label="Cerrar">×</button>
+  </div>
+  <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;">
+    <div style="font-size:.78rem;color:#475569;">Pega el resumen de ALMA o escribe un punteo: quién es y por qué está en la UCI. Se ve en la Entrega del celular. Al guardar, el nombre y el RUT del paciente se cambian por «Paciente».</div>
+    <textarea id="histTxt" rows="8" maxlength="1200" style="width:100%;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span id="histCnt" style="font-size:.75rem;color:#64748b;">0 / 600</span>
+      <span id="histSello" style="font-size:.75rem;color:#64748b;"></span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
+      <select id="histFirma" style="height:34px;min-width:120px;" aria-label="Firma"></select>
+      <button class="btn btn-p" style="width:auto;padding:7px 16px;" onclick="historiaGuardar()">Guardar</button>
+    </div>
+  </div>
+</div>
 <div class="tlmodal" id="gsaMod" role="dialog" aria-modal="true" style="width:min(760px,94vw);max-height:92vh;">
   <div class="phdr">
     <div class="ptitle">🧪 Gases sin emparejar</div>
@@ -5318,7 +5338,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.12-rce-by-kaptus]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.13-entrega-historia]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -5800,6 +5820,7 @@ function renderGrid() {
           <button class="bevo" onclick="abrirPanel('${c.ID_CAMA}',false)">${btn}</button>
           <button class="btl" onclick="abrirTL('${c.ID_CAMA}')">⏱️ Hist.</button>
           <button class="btl" onclick="abrirTL('${c.ID_CAMA}','sab')" title="Sábana: los controles del paciente, hora por hora">🗒️</button>
+          <button class="btl" onclick="historiaAbrir('${c.ID_CAMA}')" title="${c.HISTORIA_ENTREGA?'Historia para la entrega · '+(c.HISTORIA_FIRMA||'')+' '+(c.HISTORIA_FECHA||''):'Agregar la historia para la entrega (se ve en el celular)'}" style="${c.HISTORIA_ENTREGA?'':'opacity:.55;'}">📝</button>
           ${_evBotonHTML(c.ID_CAMA, c.PATIENT_ID||'', 'btl')}
           <button class="balt" onclick="egreso('${c.ID_CAMA}')">🏠 Egr.</button>
         `}</div>`;
@@ -6601,6 +6622,7 @@ function cerrarTodo(e) {
     if($('bnMod')?.classList.contains('on')) bnCerrar();
     if($('transAviso')?.classList.contains('on')) transAvisoCerrar();
     if($('gsaMod')?.classList.contains('on')) gsaBandejaCerrar();
+    if($('histMod')?.classList.contains('on')) historiaCerrar();
     ['mMrc','mFss','mCpax'].forEach(id=>{ const m=$(id); if(m) m.classList.remove('on'); });
   }
 }
@@ -6621,6 +6643,7 @@ document.addEventListener('keydown', e=>{
   if($('vmMove')?.classList.contains('on')){ vmCerrarMove(); return; }
   if($('bnMod')?.classList.contains('on')){ bnCerrar(); return; }
   if($('gsaMod')?.classList.contains('on')){ gsaBandejaCerrar(); return; }
+  if($('histMod')?.classList.contains('on')){ historiaCerrar(); return; }
   if(typeof vmCerrarMod==='function'&&$('vmMod')?.classList.contains('on')) vmCerrarMod();
 });
 
@@ -18894,6 +18917,41 @@ function gsaBandejaContar(){
     if(b) b.style.fontWeight=n?'700':'';
   }, ()=>{});
 }
+/* ══ 📝 HISTORIA PARA LA ENTREGA (RCE by Kaptus, 22-nov-2026) ══════════════ */
+let _HIST_CAMA='';
+function historiaAbrir(idCama){
+  const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama)); if(!c) return;
+  _HIST_CAMA=String(idCama);
+  $('histTit').textContent='📝 Historia para la entrega · Cama '+idCama;
+  $('histTxt').value=c.HISTORIA_ENTREGA||'';
+  $('histSello').textContent=c.HISTORIA_ENTREGA?('Guardada por '+(c.HISTORIA_FIRMA||'—')+' · '+(c.HISTORIA_FECHA||'')):'Sin historia guardada';
+  const sel=$('histFirma'); try{ fillFirmaSelect(sel); }catch(e){}
+  let ult=''; try{ ult=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
+  if(v('fFirma')) ult=v('fFirma');
+  if(ult) sel.value=ult;
+  historiaContar();
+  $('histMod').classList.add('on'); $('ovl').classList.add('on');
+  setTimeout(()=>$('histTxt').focus(),50);
+}
+function historiaCerrar(){ $('histMod').classList.remove('on'); $('ovl').classList.remove('on'); }
+function historiaContar(){
+  const n=($('histTxt').value||'').trim().length, e=$('histCnt');
+  e.textContent=n+' / 600'; e.style.color=n>600?'#b91c1c':'#64748b';
+}
+function historiaGuardar(){
+  const texto=($('histTxt').value||'').trim(), firma=String(v('histFirma')||'').trim();
+  if(texto.length>600){ toast('⚠️ Pasa de 600 letras: deja lo relevante o haz un punteo.'); return; }
+  if(texto&&!firma){ toast('⚠️ Elige tu firma'); return; }
+  try{ if(firma) localStorage.setItem('rce_firma_tarjeta',firma); }catch(e){}
+  gs('GUARDAR_HISTORIA_ENTREGA',{ idCama:_HIST_CAMA, texto, firma }, d=>{
+    const c=(DB||[]).find(x=>String(x.ID_CAMA)===_HIST_CAMA);
+    if(c){ c.HISTORIA_ENTREGA=d.texto||''; c.HISTORIA_FIRMA=d.firma||''; c.HISTORIA_FECHA=d.fecha||''; }
+    historiaCerrar();
+    toast(d.texto?(d.texto!==texto?'✅ Historia guardada (sin nombre ni RUT)':'✅ Historia guardada'):'✅ Historia borrada');
+    try{ renderGrid(); }catch(e){}
+  }, e=>toast('❌ '+e));
+}
+
 function gsaBandejaAbrir(){
   $('gsaMod').classList.add('on'); $('ovl').classList.add('on');
   $('gsaBandeja').innerHTML='<div style="padding:20px;text-align:center;color:#64748b;">Buscando…</div>';

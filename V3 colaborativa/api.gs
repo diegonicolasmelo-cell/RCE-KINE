@@ -113,6 +113,9 @@ function api(accion, datos, token) {
         return _auditar(ctx, accion, () => agregarHito(Object.assign({ autor: ctx.firma, autorEmail: ctx.email }, datos)), datos);
       case 'SET_ASIGNACION_TURNO':
         return _auditar(ctx, accion, () => guardarAsignacionTurno(datos), datos);
+      // 📝 Historia para la entrega (RCE by Kaptus, 22-nov-2026)
+      case 'GUARDAR_HISTORIA_ENTREGA':
+        return _auditar(ctx, accion, () => guardarHistoriaEntrega(datos, ctx), datos);
       case 'AGREGAR_FASE':
         return _auditar(ctx, accion, () => agregarFaseClinica(datos.nombre), datos);
       case 'SET_BANNER':
