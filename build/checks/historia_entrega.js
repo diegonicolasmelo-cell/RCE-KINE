@@ -63,5 +63,17 @@ eq('la cama de origen queda sin historia', cama(5).HISTORIA_ENTREGA || '', '');
 global._limpiarCamaInterno('6');
 eq('al liberar la cama se borra', cama(6).HISTORIA_ENTREGA || '', '');
 
+console.log('\n5 · Aviso de datos personales (en la pantalla del RCE)');
+{
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'v2', 'index.html'), 'utf8');
+  const i = src.indexOf('const _HIST_PERSONALES'), j = src.indexOf('async function historiaGuardar');
+  si('el aviso existe en la pantalla', i > 0 && j > i);
+  const detectar = new Function(src.slice(i, j) + '; return historiaDatosPersonales;')();
+  eq('dirección y teléfono', detectar('Vive en calle Los Aromos 123, fono 912345678'), ['dirección o lugar donde vive', 'teléfono']);
+  eq('familiar con nombre (forma directa)', detectar('Lo visita su hija Carla'), ['nombre de un familiar']);
+  eq('previsión y ficha', detectar('Fonasa B. Ficha 445566'), ['previsión', 'número de ficha']);
+  eq('una historia clínica no avisa', detectar('64 años, HTA y DM2. Neumonía grave, SDRA moderado, prono desde el 18-11.'), []);
+}
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Historia para la entrega: todo en orden');

@@ -18938,10 +18938,29 @@ function historiaContar(){
   const n=($('histTxt').value||'').trim().length, e=$('histCnt');
   e.textContent=n+' / 600'; e.style.color=n>600?'#b91c1c':'#64748b';
 }
-function historiaGuardar(){
+/** Datos personales que no son clínicos (Diego, 22-nov-2026): la historia de la entrega debe ser
+ *  clínica. No bloquea: avisa qué encontró y pregunta. El nombre y el RUT los quita el servidor. */
+const _HIST_PERSONALES=[
+  [/\b(domicilio|direcci[oó]n|vive en|calle|pasaje|villa|poblaci[oó]n|comuna de)\b/i,'dirección o lugar donde vive'],
+  [/\b(tel[eé]fono|fono|celular|whats?app)\b|\+?56\s?9\s?\d{4}\s?\d{4}/i,'teléfono'],
+  [/[\w.+-]+@[\w-]+\.[\w.]+/,'correo'],
+  [/\b(hij[oa]s?|espos[oa]|madre|padre|herman[oa]|nieto|nieta|pareja|c[oó]nyuge|sobrin[oa])\s+(de\s+|llamad[oa]\s+)?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+/,'nombre de un familiar'],
+  [/\b(fecha de nacimiento|naci[oó] el|f\.?\s?nac)\b/i,'fecha de nacimiento'],
+  [/\b(fonasa|isapre|previsi[oó]n)\b/i,'previsión'],
+  [/\b(ficha|n[uú]mero de ficha|n[°º] ficha)\s*:?\s*\d+/i,'número de ficha'],
+];
+function historiaDatosPersonales(t){ return _HIST_PERSONALES.filter(([re])=>re.test(String(t||''))).map(([,q])=>q); }
+async function historiaGuardar(){
   const texto=($('histTxt').value||'').trim(), firma=String(v('histFirma')||'').trim();
   if(texto.length>600){ toast('⚠️ Pasa de 600 letras: deja lo relevante o haz un punteo.'); return; }
   if(texto&&!firma){ toast('⚠️ Elige tu firma'); return; }
+  const halla=historiaDatosPersonales(texto);
+  if(halla.length){
+    const seguir=await uiConfirm({ icono:'🔒', titulo:'¿Datos personales en la historia?',
+      mensaje:'Parece que trae: <b>'+halla.join(', ')+'</b>. La historia de la entrega es clínica (diagnóstico, antecedentes, evolución) y se ve en el celular.',
+      confirmar:'Guardar igual', cancelar:'Corregir' });
+    if(!seguir) { $('histTxt').focus(); return; }
+  }
   try{ if(firma) localStorage.setItem('rce_firma_tarjeta',firma); }catch(e){}
   gs('GUARDAR_HISTORIA_ENTREGA',{ idCama:_HIST_CAMA, texto, firma }, d=>{
     const c=(DB||[]).find(x=>String(x.ID_CAMA)===_HIST_CAMA);
