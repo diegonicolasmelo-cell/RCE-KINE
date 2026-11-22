@@ -5996,7 +5996,9 @@ function obtenerHistorialPaciente(idCama, patientId) {
     const gsa = (typeof gsaDeEpisodio === 'function') ? gsaDeEpisodio(patientId) : [];
     // 📱 Los controles que subió Kaptus (enlace RCE Kaptus): llenan la sábana.
     const kaptus = (typeof kaptusControlesDeEpisodio === 'function') ? kaptusControlesDeEpisodio(patientId) : [];
-    return ok({ hitos, evoluciones: evos, gsa: gsa, kaptus: kaptus });
+    // 📱 RCE by Kaptus: los eventos que anotó el teléfono (se ven en la sábana).
+    const kaptusEventos = (typeof kaptusEventosDeEpisodio === 'function') ? kaptusEventosDeEpisodio(patientId) : [];
+    return ok({ hitos, evoluciones: evos, gsa: gsa, kaptus: kaptus, kaptusEventos: kaptusEventos });
   } catch (e) { return err('obtenerHistorialPaciente: ' + e.message, ERR.INTERNO, e); }
 }
 
@@ -7133,6 +7135,12 @@ var KAPTUS_EVENTOS = {
   INTUBACION: 'Intubación', EXTUBACION: 'Extubación', REINTUBACION: 'Reintubación',
   AUTOEXTUBACION: 'Autoextubación', PVE: 'PVE', TQT: 'Traqueostomía', DECANULACION: 'Decanulación',
   PRONO: 'Prono', SUPINO: 'Supino', KTM: 'KTM', IMT: 'IMT', EDUCACION: 'Educación a la familia',
+  // RCE by Kaptus (22-nov-2026): el resto de la primera tanda del PRD de eventos oficiales.
+  EXTUBACION_ACCIDENTAL: 'Extubación accidental', FALLA_POST_EXTUB: 'Falla post extubación',
+  PVE_FIN: 'Fin de PVE', PVE_NO_REALIZADA: 'PVE no realizada', PVE_SIN_EXTUBAR: 'PVE superada sin extubar',
+  DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
+  CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
+  IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
 };
 
 var _KAPTUS_RE_TS = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/;
@@ -7255,6 +7263,150 @@ function kaptusControlesDeEpisodio(patientId) {
       datos: parse(f.DATOS_JSON) || {}, eventos: parse(f.EVENTOS_JSON) || [],
     };
   }).sort(function (a, b) { return a.HORA_TOMA.localeCompare(b.HORA_TOMA); });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RCE by Kaptus — enlace INMEDIATO servidor a servidor (22-nov-2026)
+// ─────────────────────────────────────────────────────────────────────────────
+// Decisión de Diego: Kaptus y el RCE son un solo proyecto. Cada control y
+// evento que el teléfono guarda llega aquí al tiro, reenviado por el servidor
+// de Kaptus (que ya lo tradujo al idioma del RCE). No pasa por el teléfono: la
+// llave de este enlace vive en las Propiedades de los DOS scripts y nunca en
+// un navegador.
+//   · Llave: Propiedad del script KAPTUS_SERVIDOR_TOKEN (la genera
+//     kaptusGenerarLlaveEnlace() desde el editor). Sin ella, la puerta no abre.
+//   · Interruptor: CONFIG.KAPTUS_ENLACE_ACTIVO (FALSE por defecto).
+//   · CONFIG.KAPTUS_EVENTOS_OFICIALES (FALSE): los eventos se GUARDAN en
+//     KAPTUS_EVENTOS y se ven en la sábana; todavía no cuentan para cifras.
+//   · La cama decide el episodio: Kaptus no conoce el PATIENT_ID del RCE. Cama
+//     vacía, o un control anterior al ingreso de quien está ahora ⇒ rechazo
+//     (no se le pega a otro paciente).
+//   · La firma sale del correo de quien anotó (KINESIOLOGOS.EMAIL); un correo
+//     que no está en la dotación del RCE firma «KAPTUS».
+
+var KAPTUS_SERVIDOR_MAX = 200;
+
+function kaptusEnlaceActivo() {
+  return String(leerConfig('KAPTUS_ENLACE_ACTIVO', 'FALSE') || 'FALSE').trim().toUpperCase() === 'TRUE';
+}
+
+/** Correo → firma de KINESIOLOGOS (memo por llamada). */
+function _kaptusFirmasPorCorreo() {
+  const m = {};
+  try {
+    repoLeerTodos('KINESIOLOGOS').forEach(function (k) {
+      const c = String(k.EMAIL || '').trim().toLowerCase();
+      if (c && k.FIRMA) m[c] = _pulseFirmaNorm(k.FIRMA);
+    });
+  } catch (e) { /* sin dotación: firma genérica */ }
+  return m;
+}
+
+/**
+ * accion 'desdeKaptus' (servidor de Kaptus → RCE).
+ * cuerpo: { token, items: [{ id, tipo:'CONTROL'|'EVENTO', cama, horaToma, autor, evento?, datos, eventos? }] }
+ * Responde { ok, recibidos:[id], rechazados:[{id, motivo}] }. Una lista vacía
+ * sirve para probar el enlace (probarEnlaceRce del lado de Kaptus).
+ */
+function kaptusDesdeServidor(cuerpo) {
+  const llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  const lista = (cuerpo && cuerpo.items) || [];
+  if (!Array.isArray(lista)) return { ok: false, error: 'PETICION_INVALIDA' };
+  if (lista.length > KAPTUS_SERVIDOR_MAX) return { ok: false, error: 'DEMASIADOS' };
+  if (!lista.length) return { ok: true, recibidos: [], rechazados: [], enlace: 'listo' };
+
+  const ahora = _tsAhora();
+  const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
+  const firmas = _kaptusFirmasPorCorreo();
+  const recibidos = [], rechazados = [];
+  const r = _pulseConLock(function () {
+    lista.forEach(function (it) {
+      const id = String((it && it.id) || '');
+      const no = function (m) { rechazados.push({ id: id, motivo: m }); };
+      if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
+      const cama = parseInt(it.cama, 10);
+      if (!(cama >= 1 && cama <= nCamas)) return no('CAMA_INVALIDA');
+      const ts = String(it.horaToma || '');
+      if (!_KAPTUS_RE_TS.test(ts)) return no('HORA_INVALIDA');
+      if (_pulseAntesDe(_pulseTsMas(ahora, 10), ts)) return no('HORA_FUTURA');
+      const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(cama)) || {};
+      const pid = String(camaEst.PATIENT_ID || '');
+      if (!pid || camaEst.OCUPADA === false || String(camaEst.OCUPADA).toUpperCase() === 'FALSE') return no('CAMA_VACIA');
+      const ingreso = String(camaEst.TS_INGRESO || '').slice(0, 16);
+      if (ingreso && _KAPTUS_RE_TS.test(ingreso) && ts < ingreso) return no('ANTES_DEL_INGRESO');
+      const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
+      const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
+      if (it.tipo === 'CONTROL') {
+        repoUpsert('KAPTUS_CONTROLES', 'ID_CONTROL', id, {
+          ID_CONTROL: id, ID_CAMA: String(cama), PATIENT_ID: pid,
+          FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA_TOMA: ts,
+          FIRMA: firma, ESTADO: 'vigente',
+          DATOS_JSON: JSON.stringify(_kaptusLimpiarDatos(it.datos)),
+          EVENTOS_JSON: JSON.stringify(_kaptusLimpiarEventos(it.eventos)),
+          RECIBIDO_EN: ahora,
+        });
+      } else if (it.tipo === 'EVENTO') {
+        const cod = String(it.evento || '').toUpperCase();
+        if (!KAPTUS_EVENTOS[cod]) return no('EVENTO_DESCONOCIDO');
+        repoUpsert('KAPTUS_EVENTOS', 'ID_EVENTO', id, {
+          ID_EVENTO: id, ID_CAMA: String(cama), PATIENT_ID: pid,
+          FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA: ts,
+          CODIGO: cod, FIRMA: firma, ESTADO: 'vigente',
+          DATOS_JSON: JSON.stringify(_kaptusDatosEvento(it.datos)),
+          RECIBIDO_EN: ahora,
+        });
+      } else return no('TIPO_INVALIDO');
+      recibidos.push(id);
+    });
+    return { ok: true };
+  });
+  if (r && r.ok === false) return r;
+  _pulseAuditar('KAPTUS', 'KAPTUS_ENLACE', recibidos.length + ' recibidos, ' + rechazados.length + ' rechazados');
+  return { ok: true, recibidos: recibidos, rechazados: rechazados };
+}
+
+/** Datos de un evento: solo valores simples, cortos, nunca un RUT. */
+function _kaptusDatosEvento(datos) {
+  const out = {};
+  if (!datos || typeof datos !== 'object') return out;
+  Object.keys(datos).slice(0, 20).forEach(function (k) {
+    if (!/^[A-Za-z0-9_]{1,30}$/.test(k) || /^(nombre|rut|run|apellidos?)$/i.test(k)) return;
+    const v = datos[k];
+    if (typeof v === 'number' && isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'string') { const s = v.trim().slice(0, 80); if (s && !_PULSE_RE_RUT.test(s)) out[k] = s; }
+  });
+  return out;
+}
+
+/** Eventos de un episodio para la sábana (ordenados por hora). */
+function kaptusEventosDeEpisodio(patientId) {
+  if (!patientId) return [];
+  let filas = [];
+  try { filas = repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
+  const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
+  return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
+    return {
+      ID_EVENTO: String(f.ID_EVENTO), CODIGO: String(f.CODIGO), NOMBRE: KAPTUS_EVENTOS[String(f.CODIGO)] || String(f.CODIGO),
+      HORA: String(f.HORA), TURNO_KEY: String(f.TURNO_KEY), FIRMA: String(f.FIRMA || ''), datos: parse(f.DATOS_JSON),
+    };
+  }).sort(function (a, b) { return a.HORA.localeCompare(b.HORA); });
+}
+
+/**
+ * Desde el editor, UNA vez: genera la llave del enlace y la imprime para
+ * copiarla en las Propiedades del script de KAPTUS (RCE_TOKEN). No se
+ * escribe en ninguna hoja. Volver a correrla cambia la llave (y corta el
+ * enlace hasta copiar la nueva).
+ */
+function kaptusGenerarLlaveEnlace() {
+  const llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('KAPTUS_SERVIDOR_TOKEN', llave);
+  console.log('Llave del enlace RCE by Kaptus (cópiala en Kaptus → Configuración del proyecto → Propiedades del script → RCE_TOKEN):');
+  console.log(llave);
+  console.log('Y en RCE_URL, la dirección /exec de este RCE. Después enciende CONFIG.KAPTUS_ENLACE_ACTIVO = TRUE.');
 }
 
 
@@ -8271,6 +8423,8 @@ function pulseActivo() {
 function pulseAtender(cuerpo) {
   if (typeof _memoReset === 'function') _memoReset();
   try {
+    // RCE by Kaptus: el servidor de Kaptus entra con SU llave, independiente de la puerta de Pulse.
+    if (cuerpo && cuerpo.accion === 'desdeKaptus') return kaptusDesdeServidor(cuerpo);
     if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
     const props = PropertiesService.getScriptProperties();
     const tokApp = props.getProperty('PULSE_APP_TOKEN');

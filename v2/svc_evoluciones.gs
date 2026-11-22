@@ -1375,7 +1375,9 @@ function obtenerHistorialPaciente(idCama, patientId) {
     const gsa = (typeof gsaDeEpisodio === 'function') ? gsaDeEpisodio(patientId) : [];
     // 📱 Los controles que subió Kaptus (enlace RCE Kaptus): llenan la sábana.
     const kaptus = (typeof kaptusControlesDeEpisodio === 'function') ? kaptusControlesDeEpisodio(patientId) : [];
-    return ok({ hitos, evoluciones: evos, gsa: gsa, kaptus: kaptus });
+    // 📱 RCE by Kaptus: los eventos que anotó el teléfono (se ven en la sábana).
+    const kaptusEventos = (typeof kaptusEventosDeEpisodio === 'function') ? kaptusEventosDeEpisodio(patientId) : [];
+    return ok({ hitos, evoluciones: evos, gsa: gsa, kaptus: kaptus, kaptusEventos: kaptusEventos });
   } catch (e) { return err('obtenerHistorialPaciente: ' + e.message, ERR.INTERNO, e); }
 }
 

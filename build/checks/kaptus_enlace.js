@@ -1,0 +1,88 @@
+// kaptus_enlace.js — Guardia de «RCE by Kaptus», enlace inmediato servidor a
+// servidor (svc_kaptus.gs → kaptusDesdeServidor, 22-nov-2026).
+//   1. Apagado por defecto: sin llave o con CONFIG.KAPTUS_ENLACE_ACTIVO=FALSE no entra nada.
+//   2. La llave es la del enlace (KAPTUS_SERVIDOR_TOKEN), no la del teléfono, y la
+//      puerta de Pulse cerrada no lo frena.
+//   3. La CAMA decide el episodio; cama vacía o control anterior al ingreso ⇒ rechazo.
+//   4. La firma sale del correo (KINESIOLOGOS.EMAIL); correo ajeno firma «KAPTUS».
+//   5. Controles a KAPTUS_CONTROLES, eventos a KAPTUS_EVENTOS; reenviar no duplica.
+//   6. Ni nombre ni RUT; no toca EVOLUCIONES ni CAMAS_ESTADO; el historial trae los eventos.
+// Fechas RELATIVAS a hoy. Uso: node build/checks/kaptus_enlace.js
+const { api, DB, SIM, CONFIG } = require('../sim/sim_srv.js');
+
+const fails = [];
+const eq = (l, g, w) => { const okk = String(g) === String(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g)); if (!okk) { fails.push(l); console.log('   esperado: ' + JSON.stringify(w)); } };
+const si = (l, c, d) => { console.log((c ? '✅' : '❌') + ' ' + l + (d !== undefined ? ': ' + JSON.stringify(d) : '')); if (!c) fails.push(l); };
+
+const pad = n => String(n).padStart(2, '0');
+const _h = new Date();
+SIM.fecha = _h.getFullYear() + '-' + pad(_h.getMonth() + 1) + '-' + pad(_h.getDate());
+SIM.hora = '10:00:00';
+const hace = n => { const d = new Date(SIM.fecha + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+global.Utilities.formatDate = (d, tz, f) => {
+  if (f !== 'yyyy-MM-dd') throw new Error('sim: formatDate ' + f);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+};
+const PROPS = global.PropertiesService.getScriptProperties();
+const P = c => global.pulseAtender(c);
+
+CONFIG.NUM_CAMAS = '18';
+CONFIG.PULSE_ACTIVO = 'FALSE';
+for (let i = DB.CAMAS_ESTADO.length + 1; i <= 18; i++) DB.CAMAS_ESTADO.push({ ID_CAMA: String(i), OCUPADA: false });
+const cama = id => DB.CAMAS_ESTADO.find(c => String(c.ID_CAMA) === String(id));
+Object.assign(cama(3), { OCUPADA: true, PATIENT_ID: 'pid-3', VIA_AEREA: 'TOT', SOPORTE: 'VM', FECHA_INGRESO: hace(2), TS_INGRESO: hace(2) + ' 15:00' });
+Object.assign(cama(4), { OCUPADA: false, PATIENT_ID: '' });
+DB.KINESIOLOGOS = DB.KINESIOLOGOS || [];
+DB.KINESIOLOGOS.push({ FIRMA: 'DMV', NOMBRE: 'Kine de prueba', EMAIL: 'kine.prueba@demo.cl', ACTIVO: true });
+
+const item = (id, extra) => Object.assign({ id, tipo: 'CONTROL', cama: 3, horaToma: SIM.fecha + ' 09:30', autor: 'kine.prueba@demo.cl',
+  datos: { VENT_SOPORTE: 'VM', VENT_MODO: 'CPAP/PS', VENT_PEEP: 6, KAP_FC: 98 } }, extra || {});
+const manda = (items, token) => P({ accion: 'desdeKaptus', token: token === undefined ? 'llave-enlace' : token, items });
+
+console.log('\n1 · Apagado por defecto');
+eq('sin llave no entra', manda([item('ctl-a0001')]).error, 'ENLACE_APAGADO');
+PROPS.setProperty('KAPTUS_SERVIDOR_TOKEN', 'llave-enlace');
+eq('con llave pero CONFIG en FALSE, tampoco', manda([item('ctl-a0001')]).error, 'ENLACE_APAGADO');
+CONFIG.KAPTUS_ENLACE_ACTIVO = 'TRUE';
+
+console.log('\n2 · La llave del enlace (y Pulse cerrado no lo frena)');
+eq('llave equivocada', manda([item('ctl-a0001')], 'otra').error, 'TOKEN_INVALIDO');
+eq('lista vacía = prueba del enlace', manda([]).enlace, 'listo');
+const evo0 = JSON.stringify(DB.EVOLUCIONES), cam0 = JSON.stringify(DB.CAMAS_ESTADO);
+let r = manda([item('ctl-a0001')]);
+eq('con la llave y Pulse cerrado, entra', r.recibidos, ['ctl-a0001']);
+
+console.log('\n3 · La cama decide el episodio');
+let f = (DB.KAPTUS_CONTROLES || []).find(x => x.ID_CONTROL === 'ctl-a0001') || {};
+eq('el control queda con el episodio de la cama', f.PATIENT_ID, 'pid-3');
+eq('…y su turno desde la hora de toma', f.TURNO_KEY, SIM.fecha + '-Dia');
+eq('cama vacía se rechaza', manda([item('ctl-a0002', { cama: 4 })]).rechazados[0].motivo, 'CAMA_VACIA');
+eq('antes del ingreso de quien está ahora, se rechaza', manda([item('ctl-a0003', { horaToma: hace(2) + ' 10:00' })]).rechazados[0].motivo, 'ANTES_DEL_INGRESO');
+eq('hora futura se rechaza', manda([item('ctl-a0004', { horaToma: SIM.fecha + ' 23:00' })]).rechazados[0].motivo, 'HORA_FUTURA');
+
+console.log('\n4 · Firma desde el correo');
+eq('correo de la dotación → su firma', f.FIRMA, 'DMV');
+manda([item('ctl-a0005', { autor: 'interno@uls.cl' })]);
+eq('correo ajeno → KAPTUS', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-a0005') || {}).FIRMA, 'KAPTUS');
+
+console.log('\n5 · Eventos y reenvío');
+r = manda([{ id: 'ev-a0001', tipo: 'EVENTO', evento: 'EXTUBACION', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: 'kine.prueba@demo.cl', datos: { dispositivo: 'CNAF', hora: '09:40', nombre: 'NOMBRE FICTICIO' } }]);
+eq('el evento entra', r.recibidos, ['ev-a0001']);
+const fe = (DB.KAPTUS_EVENTOS || []).find(x => x.ID_EVENTO === 'ev-a0001') || {};
+eq('…a KAPTUS_EVENTOS con su código', fe.CODIGO, 'EXTUBACION');
+eq('…sin la llave «nombre»', JSON.parse(fe.DATOS_JSON || '{}').nombre, undefined);
+eq('evento fuera del catálogo se rechaza', manda([{ id: 'ev-a0002', tipo: 'EVENTO', evento: 'CAMBIO_FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:41', autor: '' }]).rechazados[0].motivo, 'EVENTO_DESCONOCIDO');
+manda([item('ctl-a0001'), { id: 'ev-a0001', tipo: 'EVENTO', evento: 'EXTUBACION', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: '' }]);
+eq('reenviar no duplica controles', DB.KAPTUS_CONTROLES.filter(x => x.ID_CONTROL === 'ctl-a0001').length, 1);
+eq('reenviar no duplica eventos', DB.KAPTUS_EVENTOS.filter(x => x.ID_EVENTO === 'ev-a0001').length, 1);
+
+console.log('\n6 · Privacidad y alcance');
+si('ni nombre ni RUT en las hojas', !/NOMBRE FICTICIO|12\.345\.678/.test(JSON.stringify(DB.KAPTUS_CONTROLES) + JSON.stringify(DB.KAPTUS_EVENTOS)));
+si('no toca EVOLUCIONES', JSON.stringify(DB.EVOLUCIONES) === evo0);
+si('no toca CAMAS_ESTADO', JSON.stringify(DB.CAMAS_ESTADO) === cam0);
+const h = api('GET_HISTORIAL_PACIENTE', { patientId: 'pid-3' }, null);
+const hd = (h && h.data) || {};
+eq('el historial trae los eventos del teléfono', (hd.kaptusEventos || []).map(x => x.CODIGO), ['EXTUBACION']);
+
+if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
+console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

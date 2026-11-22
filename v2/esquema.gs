@@ -635,6 +635,15 @@ const ESQUEMA = {
     ['FIRMA','texto'],['ESTADO','texto'],['DATOS_JSON','json'],['EVENTOS_JSON','json'],
     ['RECIBIDO_EN','ts'],
   ]},
+  // 📱 RCE by Kaptus (22-nov-2026): eventos que llegan del teléfono, al tiro.
+  // Se ven en la sábana; mientras CONFIG.KAPTUS_EVENTOS_OFICIALES sea FALSE
+  // no cuentan para cifras. ESTADO: vigente | anulado. Sin nombre ni RUT.
+  KAPTUS_EVENTOS: { headerRows: 1, cols: [
+    ['ID_EVENTO','texto'],['ID_CAMA','texto'],['PATIENT_ID','texto'],
+    ['FECHA','texto'],['TURNO','texto'],['TURNO_KEY','texto'],['HORA','texto'],
+    ['CODIGO','texto'],['FIRMA','texto'],['ESTADO','texto'],['DATOS_JSON','json'],
+    ['RECIBIDO_EN','ts'],
+  ]},
 };
 
 // ── Derivados (generados una sola vez desde ESQUEMA) ───────
@@ -871,6 +880,8 @@ function _sembrar(ss) {
     // de TRUE aquí, hacen falta PULSE_APP_TOKEN y PULSE_PIN_PEPPER en las
     // propiedades del script (los carga Manuel o Diego, nunca una hoja).
     ['PULSE_ACTIVO', 'FALSE'],
+    ['KAPTUS_ENLACE_ACTIVO', 'FALSE'],     // RCE by Kaptus: el servidor de Kaptus manda cada control y evento al tiro
+    ['KAPTUS_EVENTOS_OFICIALES', 'FALSE'], // los eventos del teléfono cuentan para cifras (todavía no)
     // Ventanas de turno (hora en que PARTE cada turno; la madrugada previa al
     // inicio del día sigue contando como la noche del día anterior)
     ['TURNO_DIA_INICIO', '9'],

@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.11-sabana-kaptus">
+<meta name="rce-version" content="7.12-rce-by-kaptus">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5318,7 +5318,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.11-sabana-kaptus]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.12-rce-by-kaptus]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -5367,6 +5367,7 @@ let EVOS_DIA = [];   // evoluciones (día+noche) de la fecha visualizada
 let TLC      = null;        // ID cama actualmente abierta
 let TL_HITOS = [];          // array de hitos
 let TL_EVOS  = [];          // array de evoluciones (subset graficable)
+let TL_KAPTUS_EV= [];       // 📱 eventos que anotó el teléfono (RCE by Kaptus)
 let TL_KAPTUS= [];          // 📱 controles subidos desde Kaptus (enlace RCE Kaptus): llenan la sábana
 let TL_GSA   = [];          // 🧪 gases importados del laboratorio (tanda 2b), por turno
 let TL_TAB   = 'res';       // 'res' (recepción) | 'hoja'
@@ -8626,7 +8627,7 @@ function abrirTL(id, tab) {
     TL_HITOS = data.hitos || [];
     TL_EVOS  = data.evoluciones || [];
     TL_GSA   = data.gsa || [];
-    TL_KAPTUS= data.kaptus || [];
+    TL_KAPTUS= data.kaptus || []; TL_KAPTUS_EV= data.kaptusEventos || [];
     renderTL();
   }, () => {
     $('tlBody').innerHTML = '<div style="color:var(--danger);text-align:center;padding:30px;">Error al cargar el historial.</div>';
@@ -8649,7 +8650,7 @@ function abrirTLPaciente(patientId, nombre, idCama){
   $('tlBody').innerHTML='<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
   $('tlp').classList.add('on'); $('ovl').classList.add('on');
   gs('GET_HISTORIAL_PACIENTE',{ idCama: idCama||'', patientId: patientId||'' }, data=>{
-    TL_HITOS=data.hitos||[]; TL_EVOS=data.evoluciones||[]; TL_GSA=data.gsa||[]; TL_KAPTUS=data.kaptus||[]; renderTL();
+    TL_HITOS=data.hitos||[]; TL_EVOS=data.evoluciones||[]; TL_GSA=data.gsa||[]; TL_KAPTUS=data.kaptus||[]; TL_KAPTUS_EV=data.kaptusEventos||[]; renderTL();
   }, ()=>{ $('tlBody').innerHTML='<div style="color:var(--danger);text-align:center;padding:30px;">Error al cargar el historial.</div>'; });
 }
 
@@ -10070,12 +10071,18 @@ const SAB_FILAS = [
   ['Kinesiología','KTM (nivel)', e=>e.KTM_NIVEL_KTR?'Nivel '+e.KTM_NIVEL_KTR:''],
 ];
 const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTUBACION:'Reintubación',AUTOEXTUBACION:'Autoextubación',
-  PVE:'PVE',TQT:'Traqueostomía',DECANULACION:'Decanulación',PRONO:'Prono',SUPINO:'Supino',KTM:'KTM',IMT:'IMT',EDUCACION:'Educación'};
+  PVE:'PVE',TQT:'Traqueostomía',DECANULACION:'Decanulación',PRONO:'Prono',SUPINO:'Supino',KTM:'KTM',IMT:'IMT',EDUCACION:'Educación',
+  EXTUBACION_ACCIDENTAL:'Extubación accidental',FALLA_POST_EXTUB:'Falla post extubación',PVE_FIN:'Fin de PVE',PVE_NO_REALIZADA:'PVE no realizada',
+  PVE_SIN_EXTUBAR:'PVE superada sin extubar',DESVINCULACION:'Desvinculación',RECONEXION:'Reconexión',CAMBIO_TUBO:'Cambio de tubo',
+  CAMBIO_CANULA:'Cambio de cánula',AJUSTE_TUBO:'Ajuste de tubo',CULTIVO:'Cultivo',IMAGEN:'Traslado a imagen',ASISTENCIA:'Asistencia a procedimiento',EVALUACION:'Evaluación'};
 function _sabTurnoTxt(k){ const m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})-(Dia|Noche)$/);
   return m ? m[3]+'-'+m[2]+' · '+(m[4]==='Dia'?'día':'noche') : String(k||''); }
 /** Columnas del rango: controles de Kaptus por hora y, al final de cada turno, la evolución del RCE. */
-function sabanaColumnas(rango, evos, kaptus, turnoHoy){
+function sabanaColumnas(rango, evos, kaptus, turnoHoy, kevs){
   const cols=[];
+  // RCE by Kaptus: cada evento del teléfono es su propia columna, a su hora.
+  (kevs||[]).forEach(x=>cols.push({src:'k', key:String(x.TURNO_KEY), ord:String(x.HORA), e:{}, firma:x.FIRMA||'',
+    ev:[(x.NOMBRE||_SAB_EV_KAPTUS[x.CODIGO]||x.CODIGO)], tit:String(x.HORA).slice(11,16)}));
   (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{},
     firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
     tit:String(k.HORA_TOMA).slice(11,16)}));
@@ -10132,7 +10139,7 @@ function sabanaHTML(){
       `<button type="button" class="${SAB_RANGO===r[0]?'on':''}" onclick="sabRango('${r[0]}')">${r[1]}</button>`).join('')}</div>
       <span style="font-size:.72rem;color:#5c6b6e;">${TL_KAPTUS.length?TL_KAPTUS.length+' controles desde Kaptus en el episodio':'Sin controles de Kaptus: se ve la evolución de cada turno'}</span></div>`;
   const t=_turnoLogico();
-  const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno);
+  const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno, TL_KAPTUS_EV);
   if(!cols.length) return nav+barra+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay evoluciones ni controles en este episodio.</div>';
   // Encabezado agrupado por turno
   const grupos=[]; cols.forEach(x=>{ const g=grupos[grupos.length-1]; if(g&&g.k===x.key) g.n++; else grupos.push({k:x.key,n:1}); });
