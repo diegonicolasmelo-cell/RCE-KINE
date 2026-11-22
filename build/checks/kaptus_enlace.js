@@ -83,6 +83,9 @@ si('no toca CAMAS_ESTADO', JSON.stringify(DB.CAMAS_ESTADO) === cam0);
 const h = api('GET_HISTORIAL_PACIENTE', { patientId: 'pid-3' }, null);
 const hd = (h && h.data) || {};
 eq('el historial trae los eventos del teléfono', (hd.kaptusEventos || []).map(x => x.CODIGO), ['EXTUBACION']);
+manda([{ id: 'ev-a0003', tipo: 'EVENTO', evento: 'NOTA', cama: 3, horaToma: SIM.fecha + ' 08:15', autor: '', datos: { descripcion: 'Electroencefalograma', hora: '08:15' } }]);
+const h2 = (api('GET_HISTORIAL_PACIENTE', { patientId: 'pid-3' }, null).data || {}).kaptusEventos || [];
+eq('un evento libre se ve en la sábana con su texto', (h2.find(x => x.CODIGO === 'NOTA') || {}).NOMBRE, 'Electroencefalograma');
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

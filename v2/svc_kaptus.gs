@@ -59,6 +59,8 @@ var KAPTUS_EVENTOS = {
   DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
   CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
   IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
+  // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
+  NOTA: 'Nota',
 };
 
 var _KAPTUS_RE_TS = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/;
@@ -294,7 +296,7 @@ function _kaptusDatosEvento(datos) {
     const v = datos[k];
     if (typeof v === 'number' && isFinite(v)) out[k] = v;
     else if (typeof v === 'boolean') out[k] = v;
-    else if (typeof v === 'string') { const s = v.trim().slice(0, 80); if (s && !_PULSE_RE_RUT.test(s)) out[k] = s; }
+    else if (typeof v === 'string') { const s = v.trim().slice(0, k === 'descripcion' ? 140 : 80); if (s && !_PULSE_RE_RUT.test(s)) out[k] = s; }
   });
   return out;
 }
@@ -306,9 +308,12 @@ function kaptusEventosDeEpisodio(patientId) {
   try { filas = repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
   const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
   return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
+    const datos = parse(f.DATOS_JSON);
+    const nombre = String(f.CODIGO) === 'NOTA' && datos.descripcion ? String(datos.descripcion)
+      : (KAPTUS_EVENTOS[String(f.CODIGO)] || String(f.CODIGO));
     return {
-      ID_EVENTO: String(f.ID_EVENTO), CODIGO: String(f.CODIGO), NOMBRE: KAPTUS_EVENTOS[String(f.CODIGO)] || String(f.CODIGO),
-      HORA: String(f.HORA), TURNO_KEY: String(f.TURNO_KEY), FIRMA: String(f.FIRMA || ''), datos: parse(f.DATOS_JSON),
+      ID_EVENTO: String(f.ID_EVENTO), CODIGO: String(f.CODIGO), NOMBRE: nombre,
+      HORA: String(f.HORA), TURNO_KEY: String(f.TURNO_KEY), FIRMA: String(f.FIRMA || ''), datos: datos,
     };
   }).sort(function (a, b) { return a.HORA.localeCompare(b.HORA); });
 }
