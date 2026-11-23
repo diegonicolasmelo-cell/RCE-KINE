@@ -1,0 +1,92 @@
+// evolucion_desde_kaptus.js — 📱 La evolución del RCE se alimenta del celular (7.15, 23-nov-2026).
+// Diego: «en la evolución deberían cambiarse igual los valores para que el texto esté actualizado».
+// Eligió la opción automática:
+//   1. Servidor: GET_EVO_TURNO manda el ÚLTIMO control de Kaptus del turno (no uno de otro turno,
+//      ni uno anulado).
+//   2. Turno NUEVO: encima de lo replicado se cargan los valores del celular (parámetros, FiO2,
+//      GCS, SAS, «sin DVA») y quedan marcados en verde con la hora.
+//   3. 🔒 La vía aérea y el soporte NO cambian aunque el celular diga otra cosa; el modo cambia
+//      solo con la misma vía aérea y soporte.
+//   4. Turno YA GUARDADO: no se pisa nada; aparece «Actualizar con el celular» y al tocarlo carga.
+// Uso: node build/checks/evolucion_desde_kaptus.js
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright-core');
+
+(async () => {
+  const v2 = path.resolve(__dirname, '..', '..', 'v2');
+  const fails = [];
+  const eq = (l, g, w) => { const okk = JSON.stringify(g) === JSON.stringify(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g)); if (!okk) fails.push(l); };
+
+  /* ══ 1 · SERVIDOR ══ */
+  console.log('1 · Servidor — el último control de Kaptus del turno viaja con la evolución');
+  {
+    const DB = { EVOLUCIONES: [{ ID_EVOLUCION: 'CAMA_4_2026-08-08-Dia', ID_CAMA: '4', PATIENT_ID: 'p4', TURNO_KEY: '2026-08-08-Dia', VENT_MODO: 'CPAP/PS' }] };
+    global.repoLeerTodos = (h, c, v) => { let f = (DB[h] || []).slice(); if (c !== undefined) f = f.filter(r => String(r[c]) === String(v)); return f; };
+    global.esVerdadero = v => v === true || v === 'TRUE';
+    global.ok = d => ({ ok: true, data: d });
+    global.err = (m, c) => ({ ok: false, error: m, codigo: c });
+    global.ERR = { VALIDACION: 'V', INTERNO: 'I' };
+    global._pronoAbiertoTS = () => '';
+    global.kaptusControlesDeEpisodio = () => [
+      { TURNO_KEY: '2026-08-08-Noche', HORA_TOMA: '2026-08-08 22:00', ESTADO: 'vigente', FIRMA: 'X', datos: { VENT_PEEP: 99 } },
+      { TURNO_KEY: '2026-08-09-Dia', HORA_TOMA: '2026-08-09 10:40', ESTADO: 'vigente', FIRMA: 'ABC', datos: { VENT_PEEP: 7 } },
+      { TURNO_KEY: '2026-08-09-Dia', HORA_TOMA: '2026-08-09 13:00', ESTADO: 'anulado', FIRMA: 'ABC', datos: { VENT_PEEP: 50 } }];
+    const src = fs.readFileSync(path.join(v2, 'svc_evoluciones.gs'), 'utf8');
+    eval(src.replace(/^[\s\S]*?function obtenerEvoTurno/, 'function obtenerEvoTurno').replace(/function obtenerEvolucionesRecientes[\s\S]*$/, ''));
+    eval(src.match(/function obtenerEvolucionPrevia[\s\S]*?\n}\n/)[0]);
+    const r = obtenerEvoTurno('4', '2026-08-09-Dia', 'p4');
+    eq('trae el control vigente más reciente DE ESTE turno', r.data.kaptus, { hora: '10:40', firma: 'ABC', datos: { VENT_PEEP: 7 } });
+    eq('sin controles en el turno, no trae nada', obtenerEvoTurno('4', '2026-08-10-Dia', 'p4').data.kaptus, null);
+  }
+
+  /* ══ 2-4 · CLIENTE ══ */
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
+  const p = await b.newPage({ viewport: { width: 1400, height: 950 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => {
+    window.google = { script: { run: { withSuccessHandler(okF) { return { withFailureHandler() { return {
+      api(a) { setTimeout(() => okF({ ok: true, data: (a === 'GET_CONFIG_UI' ? { NUM_CAMAS: 12, BANNERS: {} } : a === 'GET_EVO_TURNO' ? window._EVO : null) }), 5); }
+    }; } }; } } } };
+  });
+  await p.goto('file://' + path.resolve(v2, 'index.html'));
+  await p.waitForTimeout(500);
+  const previa = { ID_CAMA: '4', PATIENT_ID: 'p4', TURNO_KEY: '2026-08-08-Noche', VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'ACVC',
+    VENT_PEEP: 10, VENT_FIO2: 60, VENT_VT: 450, VENT_FR: 18, SED_SAS: '2', SED_GCS_O: '1', SED_GCS_M: '1', HEMO_DVA: 'DVA dosis media' };
+  const kaptus = { hora: '10:40', firma: 'ABC', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'CPAP/PS', VENT_PEEP: 6, VENT_PS: 8,
+    VENT_FIO2: 35, SED_GCS_O: 3, SED_GCS_M: 6, SED_SAS: 4 } };
+  const abrir = async evo => {
+    await p.evaluate(e => { window._EVO = e; DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM' }]; abrirPanel('4', false); }, evo);
+    await p.waitForTimeout(400);
+  };
+
+  console.log('\n2 · Turno nuevo: los valores del celular encima de lo replicado');
+  await abrir({ actual: null, previa, kaptus });
+  const R2 = await p.evaluate(() => ({ modo: v('fModo'), peep: v('r_peep'), fio2: v('r_fio2'), ps: v('r_ps'), sas: v('fSAS'), gcsO: v('fGCSO'), gcsM: v('fGCSM'),
+    dva: v('fDVA'), marcados: document.querySelectorAll('.desde-kaptus').length, verde: $('r_peep').classList.contains('desde-kaptus'),
+    titulo: $('r_peep').title, aviso: $('spRepInfo').textContent, va: v('fVA'), sop: v('fSop') }));
+  eq('el modo cambia (misma vía aérea y soporte)', R2.modo, 'CPAP/PS');
+  eq('PEEP, PS y FiO2 del celular', [R2.peep, R2.ps, R2.fio2], ['6', '8', '35']);
+  eq('SAS y GCS del celular', [R2.sas, R2.gcsO, R2.gcsM], ['4', '3', '6']);
+  eq('sin DVA en el celular ⇒ «Sin requerimientos»', R2.dva, 'Sin requerimientos');
+  eq('los campos cargados quedan en verde con la hora', [R2.verde, /10:40/.test(R2.titulo)], [true, true]);
+  eq('el encabezado dice que vino del celular', /del celular · control de las 10:40/.test(R2.aviso), true);
+
+  console.log('\n3 · La vía aérea y el soporte no los cambia el celular');
+  await abrir({ actual: null, previa, kaptus: { hora: '11:00', datos: { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'CNAF', VENT_MODO: 'CNAF', VENT_FIO2: 40 } } });
+  const R3 = await p.evaluate(() => ({ va: v('fVA'), sop: v('fSop'), modo: v('fModo') }));
+  eq('vía aérea, soporte y modo siguen los del RCE', [R3.va, R3.sop, R3.modo], ['TOT', 'VM', 'ACVC']);
+
+  console.log('\n4 · Turno ya guardado: no se pisa; se ofrece el botón');
+  await abrir({ actual: Object.assign({}, previa, { TURNO_KEY: '2026-08-09-Dia' }), previa, kaptus });
+  const R4 = await p.evaluate(() => ({ peep: v('r_peep'), boton: !!$('spRepInfo').querySelector('button'), marcados: document.querySelectorAll('.desde-kaptus').length }));
+  eq('lo guardado no cambia', [R4.peep, R4.marcados], ['10', 0]);
+  eq('aparece «Actualizar con el celular»', R4.boton, true);
+  const R4b = await p.evaluate(() => { _kaptusActualizar(); return { peep: v('r_peep'), dirty: _formDirty }; });
+  eq('al tocarlo, carga los valores del celular', R4b, { peep: '6', dirty: true });
+
+  eq('sin errores de página', errs, []);
+  await b.close();
+  if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
+  console.log('\n✅ La evolución se alimenta del celular: todo en orden');
+})().catch(e => { console.error(e); process.exit(1); });

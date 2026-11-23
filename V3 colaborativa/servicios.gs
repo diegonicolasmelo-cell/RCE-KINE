@@ -5879,7 +5879,16 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
     const previa = (_rp.ok && _rp.data) ? _rp.data : null;
     // La pronación abierta viaja SIEMPRE (también al re-editar un turno ya
     // guardado, donde la supinación puede agregarse recién ahora).
-    return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos) });
+    // 📱 RCE by Kaptus (23-nov-2026, Diego: «la evolución se alimenta del celular»): el ÚLTIMO
+    // control de Kaptus de este turno viaja con la evolución; el formulario carga sus valores.
+    let kaptus = null;
+    const _pidK = _pidCama || String((actual && actual.PATIENT_ID) || '');
+    if (_pidK && typeof kaptusControlesDeEpisodio === 'function') {
+      const delTurno = kaptusControlesDeEpisodio(_pidK).filter(function (k) { return k.TURNO_KEY === tk && k.ESTADO !== 'anulado'; });
+      const u = delTurno[delTurno.length - 1];   // ya vienen ordenados por hora
+      if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: u.datos || {} };
+    }
+    return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos), kaptus: kaptus });
   } catch (e) { return err('obtenerEvoTurno: ' + e.message, ERR.INTERNO, e); }
 }
 

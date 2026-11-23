@@ -1100,6 +1100,8 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .mst,.mres{display:none;}
 /* Etapa 2: mediciones heredadas de la réplica — ámbar hasta tocarlas o confirmar el módulo */
 .heredado{background:#fffbeb !important;border-color:#f5b942 !important;}
+/* 📱 valor cargado del último control de Kaptus del turno (7.15) */
+.desde-kaptus{background:#ecfdf5 !important;border-color:#10b981 !important;box-shadow:0 0 0 1px #10b981 inset;}
 .her-chip{margin-left:auto;background:#fffbeb;color:#b45309;border:1px solid #f59e0b;border-radius:14px;padding:2px 10px;font-size:.66rem;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;}
 .her-chip:hover{background:#fef3c7;}
 .fcard-body{padding:12px 16px 14px;}
@@ -6026,6 +6028,7 @@ function abrirPanel(id, esIng, verFicha) {
   _fichaAbierta=!!verFicha;   // lo aplica fichaAplicar() cuando el form esté lleno
   _formDirty=false;           // panel recién abierto: sin cambios que perder
   _limpiarHeredados();
+  document.querySelectorAll('.desde-kaptus').forEach(e=>{ e.classList.remove('desde-kaptus'); e.removeAttribute('title'); });
   _marcarTextoGenerado('');   // editor de texto: parte sin edición manual
   $('kf').reset(); PROCS=[]; renderChips();
   _resetHiddenYEventos();
@@ -6102,9 +6105,12 @@ function abrirPanel(id, esIng, verFicha) {
       // con ella se narra «tras X h en prono» al supinar.
       window._pronoAbierto=(r&&r.pronoAbierto)||'';
       const c=DB.find(x=>String(x.ID_CAMA)===String(id));
+      _kaptusTurno=null; { const _ri0=$('spRepInfo'); if(_ri0) delete _ri0.dataset.kaptus; }
       if(r && r.actual) {
         // ─── Turno YA guardado: carga exactamente lo que se registró ───
         fillForm(r.actual);
+        // 📱 Lo guardado no se pisa: si el celular tiene un control del turno, se ofrece.
+        if(r.kaptus){ _kaptusTurno=r.kaptus; _kaptusAviso(r.kaptus, 0, true); }
         _snapIniEstado();
         _antesSnapshot(r.previa);   // al re-editar, «antes» = el turno anterior
         fichaAplicar(_fichaAbierta);
@@ -6118,6 +6124,8 @@ function abrirPanel(id, esIng, verFicha) {
         const _turnoLabel = (pTurno||'').toLowerCase()==='dia' ? 'Dia' : 'Noche';
         const _ri=$('spRepInfo'); if(_ri){_ri.textContent=`Datos replicados del turno ${_turnoLabel} del ${fl}`;_ri.style.display='';}
         $('repBannerTxt').innerHTML='';hide('repBanner');
+        // 📱 Encima de lo replicado, el último control del celular en este turno.
+        if(r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(r.previa);
         fichaAplicar(_fichaAbierta);
@@ -6126,6 +6134,7 @@ function abrirPanel(id, esIng, verFicha) {
       } else {
         // Sin turno previo: arranca en blanco con datos del paciente
         if(c) fillCama(c,fecha);
+        if(r && r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(null);   // sin turno anterior no hay «antes» que mostrar
         fichaAplicar(_fichaAbierta);
@@ -6771,6 +6780,70 @@ function _fillParamsVent(s){
       }
       e.value=s[k];
     });
+}
+
+/* 📱 LA EVOLUCIÓN SE ALIMENTA DEL CELULAR (7.15, 23-nov-2026, Diego: «en la evolución deberían
+   cambiarse igual los valores para que el texto esté actualizado»; eligió la opción automática).
+   Al abrir un turno NUEVO se cargan los valores del ÚLTIMO control de Kaptus de ese turno, encima
+   de lo replicado: parámetros ventilatorios, FiO2, SpO2, GCS, SAS, secreciones y «sin DVA».
+   🔒 La vía aérea y el soporte NO se tocan (cambian solo con su evento); el modo, solo si el
+   celular tiene la MISMA vía aérea y soporte. Una evolución ya guardada no se pisa: aparece el
+   botón «Actualizar con el celular». Cada campo cargado queda marcado (borde verde + hora). */
+let _kaptusTurno=null;
+function _kaptusAlFormulario(k){
+  if(!k||!k.datos) return 0;
+  const d=k.datos, tip='Del celular · control de las '+(k.hora||'')+(k.firma?' ('+k.firma+')':'');
+  let n=0;
+  const marca=id=>{ const e=$(id); if(!e) return; e.classList.add('desde-kaptus'); e.classList.remove('heredado','her'); e.title=tip; n++; };
+  const opcion=(id,val)=>{ const e=$(id); if(!e||val===undefined||val===null||val==='') return false;
+    const o=[...e.options].find(x=>String(x.value||x.textContent).toLowerCase()===String(val).toLowerCase());
+    if(!o) return false; e.value=o.value||o.textContent; return true; };
+  // Modo: solo dentro de la misma vía aérea y soporte (si no, sería un cambio de soporte sin evento).
+  if(d.VENT_MODO && String(d.VENT_VIA_AEREA||'')===v('fVA') && String(d.VENT_SOPORTE||'')===v('fSop') && String(d.VENT_MODO)!==v('fModo')){
+    if(opcion('fModo',d.VENT_MODO)){ renderParams(); marca('fModo'); }
+  }
+  // Parámetros: los mismos campos que llena la réplica, solo los que trae el celular.
+  [['r_vt','VENT_VT'],['r_fr','VENT_FR'],['r_peep','VENT_PEEP'],['r_pmax','VENT_PMAX'],['r_pmedia','VENT_PMEDIA'],
+   ['r_ppl','VENT_PPL'],['r_fio2','VENT_FIO2'],['r_spo2','VENT_SPO2'],['r_flujo','VENT_FLUJO'],['r_ti','VENT_TI'],
+   ['r_ps','VENT_PS'],['r_ipap','VENT_IPAP'],['r_epap','VENT_EPAP'],['r_litros','VENT_LITROS'],['r_temp','VENT_TEMP'],
+   ['r_autopeep','VENT_AUTOPEEP']].forEach(([id,key])=>{
+    const e=$(id); if(!e||d[key]===undefined||d[key]===null||d[key]==='') return;
+    if(e.tagName==='SELECT'){ if(opcion(id,d[key])) marca(id); }
+    else { e.value=String(d[key]).replace(',','.'); marca(id); }   // type=number: punto decimal
+    if(typeof calcResp==='function') try{ calcResp(e); }catch(_){}
+  });
+  // Conciencia
+  let gcs=false;
+  [['fGCSO','SED_GCS_O'],['fGCSV','SED_GCS_V'],['fGCSM','SED_GCS_M']].forEach(([id,key])=>{
+    if(d[key]===undefined||d[key]===null||d[key]==='') return;
+    const e=$(id); if(!e) return;
+    if(e.tagName==='SELECT'){ if(opcion(id,d[key])){ marca(id); gcs=true; } } else { e.value=String(d[key]); marca(id); gcs=true; }
+  });
+  if(gcs && typeof calcGCS==='function') calcGCS();
+  if(d.SED_SAS!==undefined && d.SED_SAS!==null && d.SED_SAS!==''){ const e=$('fSAS'); if(e){ if(e.tagName==='SELECT'?opcion('fSAS',d.SED_SAS):(e.value=String(d.SED_SAS),true)) marca('fSAS'); } }
+  // Secreciones: solo si el valor existe tal cual en la lista del RCE.
+  if(opcion('fSecrCar',d.RESP_SECR_CAR)){ marca('fSecrCar'); if(typeof hSecrCond==='function') hSecrCond(); }
+  if(opcion('fSecrReol',d.RESP_SECR_REOL)) marca('fSecrReol');
+  // DVA: el celular sabe si hay o no, no la dosis. Sin DVA en el celular ⇒ «Sin requerimientos».
+  if(!d.HEMO_DVA && $('fDVA') && v('fDVA')!=='Sin requerimientos'){ $('fDVA').value='Sin requerimientos'; if(typeof hMultiDVA==='function') hMultiDVA(); marca('fDVA'); }
+  _kaptusTurno=k;
+  _kaptusAviso(k, n, false);
+  return n;
+}
+/** La línea del encabezado del panel: qué control del celular se cargó (o el botón para cargarlo). */
+function _kaptusAviso(k, n, conBoton){
+  const ri=$('spRepInfo'); if(!ri||!k) return;
+  const txt = conBoton
+    ? `<button type="button" class="hbtn" style="font-size:.7rem;padding:2px 8px;" onclick="_kaptusActualizar()">📱 Actualizar con el celular (${k.hora})</button>`
+    : `📱 ${n} valor${n===1?'':'es'} del celular · control de las ${k.hora}`;
+  ri.innerHTML = (ri.textContent && !conBoton && ri.dataset.kaptus!=='1' ? ri.textContent+' · ' : '') + txt;
+  ri.dataset.kaptus='1'; ri.style.display='';
+}
+function _kaptusActualizar(){
+  if(!_kaptusTurno) return;
+  const n=_kaptusAlFormulario(_kaptusTurno);
+  _formDirty=true;
+  toast(n ? `📱 ${n} valores del celular cargados (control de las ${_kaptusTurno.hora}). Revisa y guarda.` : 'El celular no trae valores nuevos para este formulario.');
 }
 
 function fillForm(s) {

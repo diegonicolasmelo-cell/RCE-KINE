@@ -87,7 +87,19 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   como `EVENTO_DESCONOCIDO`. Guardia `kaptus_enlace.js` §12.
   · Mismo día, Diego: «puede ser lo mismo con las DVA» ⇒ `SUSPENSION_DVA` con vasopresores E inótropos
   (como ya los agrupa `dvaDe` del texto de Kaptus). En el texto de la evolución NO se narra como
-  evento: la línea de hemodinamia ya dice «se suspende noradrenalina durante el turno». Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  evento: la línea de hemodinamia ya dice «se suspende noradrenalina durante el turno».
+- **7.15 · La evolución del RCE se alimenta del celular (23-nov, Diego: «en la evolución deberían
+  cambiarse igual los valores para que el texto esté actualizado»; eligió «automático»).** Hasta
+  aquí los controles de Kaptus solo llenaban la sábana: el formulario replicaba el turno anterior y
+  el texto salía con esos valores. Ahora `GET_EVO_TURNO` manda `kaptus` = el ÚLTIMO control vigente
+  de Kaptus del turno, y `_kaptusAlFormulario` lo carga encima de la réplica: parámetros, FiO2,
+  SpO2, GCS, SAS, secreciones (si el valor existe tal cual en la lista) y «Sin requerimientos» de
+  DVA cuando el celular no trae ninguna (la dosis no la sabe). Cada campo queda `.desde-kaptus`
+  (verde, con la hora). 🔒 Vía aérea y soporte NO (cambian solo con su evento); el modo solo con la
+  misma vía aérea y soporte. Turno ya guardado: no se pisa, aparece «📱 Actualizar con el celular».
+  🪤 Los parámetros son `type=number`: el decimal va con PUNTO aunque la planilla guarde coma.
+  Se carga ANTES de `_snapIniEstado`, para que las cascadas no lo tomen como cambio. Guardia
+  `evolucion_desde_kaptus.js`. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
