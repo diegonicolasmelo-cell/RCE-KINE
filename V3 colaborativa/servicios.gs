@@ -7196,7 +7196,7 @@ var KAPTUS_EVENTOS = {
   DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
   CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
   IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
-  TRASLADO: 'Cambio de cama',
+  TRASLADO: 'Cambio de cama', EQUIPOS: 'Cambio de equipo',
   // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
   NOTA: 'Nota',
 };
@@ -7398,6 +7398,24 @@ function kaptusDesdeServidor(cuerpo) {
     const r = _kaptusAplicarTraslado(it, nCamas, firmas);
     if (r.ok) { yaMovidos[id] = r; } else { rechazados.push({ id: id, motivo: r.motivo }); yaMovidos[id] = r; }
   });
+  // 🔧 Equipos de la sala (23-nov-2026, Diego: «se debe sincronizar el VM que anuncia arriba el RCE
+  // con el que tiene Kaptus»). Kaptus alimenta y el RCE muestra: por cama se aplica la lista MÁS
+  // RECIENTE del lote (control o cambio de equipo). También fuera del candado del lote.
+  const ultEquipos = {};
+  lista.forEach(function (it) {
+    if (!it || !Array.isArray(it.equipos) || !it.equipos.length) return;
+    const c = parseInt(it.cama, 10), ts = String(it.horaToma || '');
+    if (!(c >= 1 && c <= nCamas + KAPTUS_CAMAS_PRUEBA)) return;
+    if (!ultEquipos[c] || ts >= ultEquipos[c].ts) ultEquipos[c] = { ts: ts, equipos: it.equipos, autor: it.autor };
+  });
+  const avisosEquipos = [];
+  Object.keys(ultEquipos).forEach(function (c) {
+    const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(c)) || {};
+    if (!esVerdadero(camaEst.OCUPADA)) return;
+    const u = ultEquipos[c];
+    const rr = _kaptusAplicarEquipos(String(c), u.equipos, firmas[String(u.autor || '').trim().toLowerCase()] || 'KAPTUS');
+    (rr.avisos || []).forEach(function (a) { avisosEquipos.push('Cama ' + c + ': ' + a); });
+  });
   const r = _pulseConLock(function () {
     lista.forEach(function (it) {
       const id = String((it && it.id) || '');
@@ -7441,8 +7459,9 @@ function kaptusDesdeServidor(cuerpo) {
     return { ok: true };
   });
   if (r && r.ok === false) return r;
-  _pulseAuditar('KAPTUS', 'KAPTUS_ENLACE', recibidos.length + ' recibidos, ' + rechazados.length + ' rechazados');
-  return { ok: true, recibidos: recibidos, rechazados: rechazados };
+  _pulseAuditar('KAPTUS', 'KAPTUS_ENLACE', recibidos.length + ' recibidos, ' + rechazados.length + ' rechazados' +
+    (avisosEquipos.length ? ' · equipos: ' + avisosEquipos.join(' | ') : ''));
+  return { ok: true, recibidos: recibidos, rechazados: rechazados, avisosEquipos: avisosEquipos };
 }
 
 /** Datos de un evento: solo valores simples, cortos, nunca un RUT. */
@@ -7661,6 +7680,67 @@ function guardarIdentificacion(datos, ctx) {
       return ok({ idCama: id, nombre: nombre, rut: rut, edad: cambios.EDAD != null ? cambios.EDAD : cama.EDAD, sexo: cambios.SEXO || cama.SEXO, diagnostico: diag });
     } catch (e) { return err('guardarIdentificacion: ' + e.message, ERR.INTERNO, e); }
   });
+}
+
+/**
+ * Clave para reconocer un equipo aunque cada sistema lo escriba distinto:
+ * «Meckis 12» = «Mek 12» = «Mekics 12» · «PB 840 1» = «PB 1» · «V60 1» = «V60 Nº1» ·
+ * «Airvo 2 n.º 3» = «Airvo2 Nº3» · «Servo U» = «Servo-u» · «PB 980 1» = «PB 980».
+ */
+function _eqClave(nombre) {
+  let t = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/n\.?\s*[ºo°]\.?\s*/g, ' ').replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+  let m;
+  if ((m = /^(meckis|mekics|mekic|mek)\s*(\d+)$/.exec(t))) return 'mek' + (+m[2]);
+  if (/^pb\s*980(\s*\d+)?$/.test(t)) return 'pb980';
+  if ((m = /^pb\s*840\s*(\d+)$/.exec(t)) || (m = /^pb\s*(\d+)$/.exec(t))) return 'pb' + (+m[1]);
+  if ((m = /^airvo\s*2?\s+(\d+)$/.exec(t)) || (m = /^airvo2\s*(\d+)$/.exec(t))) return 'airvo' + (+m[1]);
+  if (/^servo\s*u$/.test(t)) return 'servou';
+  if ((m = /^([a-z]+)\s*(\d+)$/.exec(t.replace(/\s+(?=\d)/, ' ')))) return m[1] + (+m[2]);
+  return t.replace(/\s+/g, '');
+}
+
+/**
+ * Pone en la cama los equipos que Kaptus dice que están en la sala, y marca cuál está en uso.
+ * Lo que el RCE tenía en esa cama y Kaptus ya no lista (solo VM, VNI y CNAF; los de apoyo no los
+ * maneja Kaptus) pasa a PASILLO. Una lista vacía no cambia nada. Se mueve con el mismo «mover
+ * varios» del tablero: valida el lote completo y deja la huella en MOVIMIENTOS_VM.
+ * @return {{ok:boolean, avisos:string[]}}
+ */
+function _kaptusAplicarEquipos(cama, lista, firma) {
+  const avisos = [];
+  if (!Array.isArray(lista) || !lista.length) return { ok: true, avisos: avisos };
+  let vms = [];
+  try { vms = repoLeerTodos('VENTILADORES').filter(function (x) { return esVerdadero(x.ACTIVO); }); } catch (e) { return { ok: false, avisos: ['sin hoja de ventiladores'] }; }
+  const porClave = {};
+  vms.forEach(function (v) { porClave[_eqClave(v.NOMBRE)] = v; });
+  const quiero = [];
+  lista.slice(0, 8).forEach(function (q) {
+    const v = porClave[_eqClave(q && q.equipo)];
+    if (!v) { avisos.push('«' + String((q && q.equipo) || '') + '» no está en el inventario del RCE'); return; }
+    quiero.push({ v: v, enUso: !!(q && q.enUso) });
+  });
+  const movs = [];
+  quiero.forEach(function (q) {
+    const yaEsta = q.v.UBIC_TIPO === 'CAMA' && String(q.v.UBIC_DETALLE) === cama;
+    if (!yaEsta) movs.push({ idVm: q.v.ID_VM, tipo: 'CAMA', detalle: cama, enUso: q.enUso, motivo: 'Kaptus' });
+  });
+  vms.forEach(function (v) {
+    if (v.UBIC_TIPO !== 'CAMA' || String(v.UBIC_DETALLE) !== cama) return;
+    if (['VM', 'VNI', 'CNAF'].indexOf(_vmCategoria(v)) === -1) return;
+    if (quiero.some(function (q) { return q.v.ID_VM === v.ID_VM; })) return;
+    movs.push({ idVm: v.ID_VM, tipo: 'PASILLO', motivo: 'Kaptus: ya no está en la sala' });
+  });
+  if (movs.length) {
+    const r = moverVentiladoresLote({ movimientos: movs }, { firma: firma, email: '' });
+    if (!r || r.ok === false) { avisos.push('no se pudo mover: ' + String((r && r.error) || '')); return { ok: false, avisos: avisos }; }
+  }
+  // «En uso» de los que ya estaban en la cama (los que se movieron ya lo traen).
+  quiero.forEach(function (q) {
+    const yaEsta = q.v.UBIC_TIPO === 'CAMA' && String(q.v.UBIC_DETALLE) === cama;
+    if (yaEsta && esVerdadero(q.v.EN_USO) !== q.enUso) repoActualizar('VENTILADORES', 'ID_VM', q.v.ID_VM, { EN_USO: q.enUso });
+  });
+  return { ok: true, avisos: avisos };
 }
 
 

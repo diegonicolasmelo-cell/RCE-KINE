@@ -110,5 +110,25 @@ r = manda([item('ctl-pr001', { cama: 19 })]);
 eq('un control de la cama de prueba 1 entra', r.recibidos, ['ctl-pr001']);
 eq('la cama 21 no existe: se rechaza', manda([item('ctl-pr002', { cama: 21 })]).rechazados[0].motivo, 'CAMA_INVALIDA');
 
+console.log('\n9 · Equipos de la sala: Kaptus alimenta, el RCE muestra');
+DB.VENTILADORES = DB.VENTILADORES || [];
+DB.MOVIMIENTOS_VM = DB.MOVIMIENTOS_VM || [];
+DB.VENTILADORES.push(
+  { ID_VM: 'vm-sav2', NOMBRE: 'Savina 2', MODELO: 'Savina', ACTIVO: true, UBIC_TIPO: 'BODEGA', UBIC_DETALLE: '', ESTADO: 'Operativo', EN_USO: false },
+  { ID_VM: 'vm-mek12', NOMBRE: 'Mek 12', ACTIVO: true, UBIC_TIPO: 'CAMA', UBIC_DETALLE: '3', ESTADO: 'Operativo', EN_USO: true },
+  { ID_VM: 'vm-v601', NOMBRE: 'V60 Nº1', MODELO: 'V60', ACTIVO: true, UBIC_TIPO: 'BODEGA', UBIC_DETALLE: '', ESTADO: 'Operativo', OBS: 'VNI', EN_USO: false });
+const vm = id => DB.VENTILADORES.find(x => x.ID_VM === id);
+r = manda([item('ctl-eq001', { horaToma: SIM.fecha + ' 09:58', equipos: [{ equipo: 'Savina 2', enUso: true }, { equipo: 'V60 1', enUso: false }, { equipo: 'Vela 99', enUso: false }] })]);
+eq('el control entra igual', r.recibidos, ['ctl-eq001']);
+eq('el Savina 2 queda en la cama 3, en uso', [vm('vm-sav2').UBIC_TIPO, vm('vm-sav2').UBIC_DETALLE, String(vm('vm-sav2').EN_USO)], ['CAMA', '3', 'true']);
+eq('el V60 «1» de Kaptus es el «V60 Nº1» del RCE, y queda en la sala sin uso', [vm('vm-v601').UBIC_TIPO, vm('vm-v601').UBIC_DETALLE], ['CAMA', '3']);
+eq('el Mek 12 que el RCE tenía en la cama 3 pasa al pasillo', vm('vm-mek12').UBIC_TIPO, 'PASILLO');
+si('avisa del equipo que no está en el inventario', (r.avisosEquipos || []).some(a => /Vela 99/.test(a)), r.avisosEquipos);
+const movs0 = DB.MOVIMIENTOS_VM.length;
+manda([item('ctl-eq002', { horaToma: SIM.fecha + ' 09:59', equipos: [{ equipo: 'Savina 2', enUso: true }, { equipo: 'V60 1', enUso: false }] })]);
+eq('si nada cambió, no se mueve nada', DB.MOVIMIENTOS_VM.length, movs0);
+manda([item('ctl-eq003', { horaToma: SIM.fecha + ' 10:00', equipos: [] })]);
+eq('una lista vacía no saca a nadie', vm('vm-sav2').UBIC_DETALLE, '3');
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
