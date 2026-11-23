@@ -153,5 +153,12 @@ eq('un filtro que ya había llegado no se vuelve a aplicar', cama(3).DISP_HME_FE
 r = manda([{ ...tras('ev-tr003'), relleno: true, datos: { desde: 'UCI-09', hasta: 'UCI-11' } }]);
 eq('un traslado de relleno no mueve al paciente', cama(9).PATIENT_ID, 'pid-8');
 
+console.log('\n12 · Suspensión de sedación y de BNM (automáticas al guardar el control en Kaptus)');
+r = manda([
+  { id: 'ct-auto01-sed', tipo: 'EVENTO', evento: 'SUSPENSION_SEDACION', cama: 3, horaToma: SIM.fecha + ' 10:05', autor: 'kine.prueba@demo.cl', datos: { hora: '10:05', farmacos: 'Fentanilo, Propofol' } },
+  { id: 'ct-auto01-bnm', tipo: 'EVENTO', evento: 'FIN_BNM', cama: 3, horaToma: SIM.fecha + ' 10:05', autor: 'kine.prueba@demo.cl', datos: { hora: '10:05' } }]);
+eq('las dos entran (no son eventos desconocidos)', r.recibidos, ['ct-auto01-sed', 'ct-auto01-bnm']);
+eq('quedan en KAPTUS_EVENTOS con su código', DB.KAPTUS_EVENTOS.filter(x => /^ct-auto01/.test(x.ID_EVENTO)).map(x => x.CODIGO), ['SUSPENSION_SEDACION', 'FIN_BNM']);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

@@ -10233,7 +10233,8 @@ const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTU
   PVE:'PVE',TQT:'Traqueostomía',DECANULACION:'Decanulación',PRONO:'Prono',SUPINO:'Supino',KTM:'KTM',IMT:'IMT',EDUCACION:'Educación',
   EXTUBACION_ACCIDENTAL:'Extubación accidental',FALLA_POST_EXTUB:'Falla post extubación',PVE_FIN:'Fin de PVE',PVE_NO_REALIZADA:'PVE no realizada',
   PVE_SIN_EXTUBAR:'PVE superada sin extubar',DESVINCULACION:'Desvinculación',RECONEXION:'Reconexión',CAMBIO_TUBO:'Cambio de tubo',
-  CAMBIO_CANULA:'Cambio de cánula',AJUSTE_TUBO:'Ajuste de tubo',CULTIVO:'Cultivo',IMAGEN:'Traslado a imagen',ASISTENCIA:'Asistencia a procedimiento',EVALUACION:'Evaluación',NOTA:'Nota'};
+  CAMBIO_CANULA:'Cambio de cánula',AJUSTE_TUBO:'Ajuste de tubo',CULTIVO:'Cultivo',IMAGEN:'Traslado a imagen',ASISTENCIA:'Asistencia a procedimiento',EVALUACION:'Evaluación',NOTA:'Nota',
+  SUSPENSION_SEDACION:'Suspensión de sedación',FIN_BNM:'Suspensión de BNM'};
 function _sabTurnoTxt(k){ const m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})-(Dia|Noche)$/);
   return m ? m[3]+'-'+m[2]+' · '+(m[4]==='Dia'?'día':'noche') : String(k||''); }
 /** Columnas del rango: controles de Kaptus por hora y, al final de cada turno, la evolución del RCE. */

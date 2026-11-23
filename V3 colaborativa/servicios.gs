@@ -7190,6 +7190,8 @@ var KAPTUS_CAMPOS = [
 var KAPTUS_EVENTOS = {
   INTUBACION: 'Intubación', EXTUBACION: 'Extubación', REINTUBACION: 'Reintubación',
   AUTOEXTUBACION: 'Autoextubación', PVE: 'PVE', TQT: 'Traqueostomía', DECANULACION: 'Decanulación',
+  // Automáticos al guardar el control en Kaptus (23-nov-2026): sedantes o BNM que se apagan.
+  SUSPENSION_SEDACION: 'Suspensión de sedación', FIN_BNM: 'Suspensión de BNM',
   PRONO: 'Prono', SUPINO: 'Supino', KTM: 'KTM', IMT: 'IMT', EDUCACION: 'Educación a la familia',
   // RCE by Kaptus (22-nov-2026): el resto de la primera tanda del PRD de eventos oficiales.
   EXTUBACION_ACCIDENTAL: 'Extubación accidental', FALLA_POST_EXTUB: 'Falla post extubación',

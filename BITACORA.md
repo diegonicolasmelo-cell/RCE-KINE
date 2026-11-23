@@ -77,7 +77,14 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   con el día calendario; al arrancar se usa si es del MISMO día y por detrás llega la fresca. 🔒 Dura UN
   DÍA y vence a las 00:00 (Diego, 23-nov: «de noche los computadores con internet corren más
   rápido»; primero había quedado hasta el cambio de turno): otro día ⇒ se borra sin usarse, y con el
-  RCE abierto un reloj de un minuto la borra al pasar la medianoche. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  RCE abierto un reloj de un minuto la borra al pasar la medianoche.
+- **7.15 · Suspensión de sedación y de BNM, automáticas (23-nov, Diego: «que sea automático cuando
+  se guarda el control»).** Las decide Kaptus al guardar: compara el control con el VIGENTE anterior
+  del episodio (los corregidos los reemplaza su corrección); si antes había sedantes y ahora
+  ninguno ⇒ `SUSPENSION_SEDACION` (con los fármacos), si antes había BNM y ahora no ⇒ `FIN_BNM`.
+  Bajar la dosis o cambiar de sedante no es suspensión, y una corrección no genera nada. El RCE solo
+  tenía que conocer los dos códigos (`KAPTUS_EVENTOS` y `_SAB_EV_KAPTUS`): sin eso los rechazaba
+  como `EVENTO_DESCONOCIDO`. Guardia `kaptus_enlace.js` §12. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
