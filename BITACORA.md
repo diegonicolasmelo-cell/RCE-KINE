@@ -84,7 +84,10 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   ninguno ⇒ `SUSPENSION_SEDACION` (con los fármacos), si antes había BNM y ahora no ⇒ `FIN_BNM`.
   Bajar la dosis o cambiar de sedante no es suspensión, y una corrección no genera nada. El RCE solo
   tenía que conocer los dos códigos (`KAPTUS_EVENTOS` y `_SAB_EV_KAPTUS`): sin eso los rechazaba
-  como `EVENTO_DESCONOCIDO`. Guardia `kaptus_enlace.js` §12. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  como `EVENTO_DESCONOCIDO`. Guardia `kaptus_enlace.js` §12.
+  · Mismo día, Diego: «puede ser lo mismo con las DVA» ⇒ `SUSPENSION_DVA` con vasopresores E inótropos
+  (como ya los agrupa `dvaDe` del texto de Kaptus). En el texto de la evolución NO se narra como
+  evento: la línea de hemodinamia ya dice «se suspende noradrenalina durante el turno». Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
