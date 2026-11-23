@@ -136,7 +136,7 @@ function kaptusSubirControles(cuerpo) {
       const no = function (m) { rechazados.push({ id: id, motivo: m }); };
       if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
       const cama = parseInt(c.cama, 10);
-      if (!(cama >= 1 && cama <= nCamas)) return no('CAMA_INVALIDA');
+      if (!(cama >= 1 && cama <= nCamas + KAPTUS_CAMAS_PRUEBA)) return no('CAMA_INVALIDA');
       const ts = String(c.horaToma || '');
       if (!_KAPTUS_RE_TS.test(ts)) return no('HORA_INVALIDA');
       if (_pulseAntesDe(_pulseTsMas(ahora, 10), ts)) return no('HORA_FUTURA');
@@ -211,6 +211,9 @@ function _kaptusControlesDeFilas(filas) {
 //     que no está en la dotación del RCE firma «KAPTUS».
 
 var KAPTUS_SERVIDOR_MAX = 200;
+/** Las camas de prueba van a continuación de las reales (agregarCamasPrueba crea 2): Kaptus las
+    llama «Cama de prueba 1/2» y las manda como 19 y 20. Si la cama no existe, igual se rechaza. */
+var KAPTUS_CAMAS_PRUEBA = 2;
 
 function kaptusEnlaceActivo() {
   return String(leerConfig('KAPTUS_ENLACE_ACTIVO', 'FALSE') || 'FALSE').trim().toUpperCase() === 'TRUE';
@@ -265,7 +268,7 @@ function kaptusDesdeServidor(cuerpo) {
       const no = function (m) { rechazados.push({ id: id, motivo: m }); };
       if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
       const cama = parseInt(it.cama, 10);
-      if (!(cama >= 1 && cama <= nCamas)) return no('CAMA_INVALIDA');
+      if (!(cama >= 1 && cama <= nCamas + KAPTUS_CAMAS_PRUEBA)) return no('CAMA_INVALIDA');
       const ts = String(it.horaToma || '');
       if (!_KAPTUS_RE_TS.test(ts)) return no('HORA_INVALIDA');
       if (_pulseAntesDe(_pulseTsMas(ahora, 10), ts)) return no('HORA_FUTURA');
@@ -423,14 +426,33 @@ function kaptusHistoriasEntrega(cuerpo) {
   if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
   var camas = Array.isArray(cuerpo && cuerpo.camas) ? cuerpo.camas.slice(0, 40) : [];
   var historias = [];
+  var porCama = {}, pids = {};
   camas.forEach(function (n) {
     var id = String(parseInt(n, 10));
     if (!/^\d+$/.test(id)) return;
     var c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
-    if (!c || !esVerdadero(c.OCUPADA)) return;
+    if (!c || !esVerdadero(c.OCUPADA) || !c.PATIENT_ID) return;
+    porCama[id] = c; pids[String(c.PATIENT_ID)] = id;
+  });
+  // v7.15: el pendiente y el plan de la ÚLTIMA evolución de cada paciente viajan con la historia
+  // («Para el que llega» en la Entrega del celular). Una sola lectura para todas las camas.
+  var ultima = {};
+  try {
+    repoLeerFiltrado('EVOLUCIONES', 'PATIENT_ID', function (v) { return pids[String(v).trim()] !== undefined; }).forEach(function (e) {
+      var pid = String(e.PATIENT_ID).trim();
+      if (!ultima[pid] || String(e.TURNO_KEY) > String(ultima[pid].TURNO_KEY)) ultima[pid] = e;
+    });
+  } catch (e) { /* sin evoluciones: solo la historia */ }
+  Object.keys(porCama).forEach(function (id) {
+    var c = porCama[id];
+    var e = ultima[String(c.PATIENT_ID)] || {};
+    var pend = [];
+    try { pend = (JSON.parse(e.PLAN_PENDIENTES || '[]') || []).map(function (x) { return _historiaAnonima(x, c).slice(0, 140); }).filter(Boolean).slice(0, 8); } catch (x) { pend = []; }
+    var plan = _historiaAnonima(e.PLAN_PLANES || '', c).slice(0, 400);
     var texto = _historiaAnonima(c.HISTORIA_ENTREGA, c).slice(0, HISTORIA_MAX);
-    if (!texto) return;
-    historias.push({ cama: Number(id), texto: texto, firma: String(c.HISTORIA_FIRMA || ''), fecha: String(c.HISTORIA_FECHA || '') });
+    if (!texto && !pend.length && !plan) return;
+    historias.push({ cama: Number(id), texto: texto, firma: String(c.HISTORIA_FIRMA || ''), fecha: String(c.HISTORIA_FECHA || ''),
+      pendientes: pend, plan: plan, turnoPlan: String(e.TURNO_KEY || '') });
   });
   _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)');
   return { ok: true, historias: historias };
@@ -451,7 +473,7 @@ function _kaptusNumCama(x) {
 function _kaptusAplicarTraslado(it, nCamas, firmas) {
   const datos = it.datos || {};
   const desde = _kaptusNumCama(datos.desde), hasta = _kaptusNumCama(datos.hasta);
-  if (!(desde >= 1 && desde <= nCamas) || !(hasta >= 1 && hasta <= nCamas) || desde === hasta) return { ok: false, motivo: 'TRASLADO_CAMAS_INVALIDAS' };
+  if (!(desde >= 1 && desde <= nCamas + KAPTUS_CAMAS_PRUEBA) || !(hasta >= 1 && hasta <= nCamas + KAPTUS_CAMAS_PRUEBA) || desde === hasta) return { ok: false, motivo: 'TRASLADO_CAMAS_INVALIDAS' };
   const O = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(desde)) || {};
   const D = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(hasta)) || {};
   const ocupada = function (c) { return esVerdadero(c.OCUPADA) && !!c.PATIENT_ID; };
@@ -461,4 +483,45 @@ function _kaptusAplicarTraslado(it, nCamas, firmas) {
   const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
   const r = moverACamaVacia(String(desde), String(hasta), { firma: firma, email: '' });
   return r && r.ok ? { ok: true } : { ok: false, motivo: 'TRASLADO_FALLO' };
+}
+
+/** Cuántos controles de Kaptus (vigentes) tiene un episodio en un turno: cada uno es una KTR. */
+function kaptusControlesDelTurno(patientId, turnoKey) {
+  if (!patientId || !turnoKey) return 0;
+  try {
+    return repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(patientId))
+      .filter(function (f) { return String(f.TURNO_KEY) === String(turnoKey) && String(f.ESTADO || '') !== 'anulado'; }).length;
+  } catch (e) { return 0; }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ✏️ Identificación sin abrir el formulario (v7.15, 23-nov-2026, Diego)
+// ─────────────────────────────────────────────────────────────────────────────
+// Un paciente se ingresa a veces como «cama 1» y después se corrige el nombre. Hasta ahora eso
+// obligaba a abrir el formulario y guardar la evolución a medio turno. Esto escribe SOLO la
+// identificación del episodio en CAMAS_ESTADO; no toca ninguna evolución.
+function guardarIdentificacion(datos, ctx) {
+  ctx = ctx || {};
+  return conLock(function () {
+    try {
+      var id = String((datos && datos.idCama) || '');
+      var cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+      if (!cama || !esVerdadero(cama.OCUPADA)) return err('La cama no tiene paciente.', ERR.VALIDACION);
+      var nombre = String((datos && datos.nombre) || '').trim().slice(0, 80);
+      var rut = String((datos && datos.rut) || '').trim();
+      var edad = String((datos && datos.edad) != null ? datos.edad : '').trim();
+      var sexo = String((datos && datos.sexo) || '').trim();
+      var diag = String((datos && datos.diagnostico) || '').trim().slice(0, 200);
+      if (!nombre) return err('El nombre no puede quedar vacío.', ERR.VALIDACION);
+      if (rut && typeof rutValido === 'function' && !rutValido(rut)) return err('El RUT no es válido (revisa el dígito verificador).', ERR.VALIDACION);
+      if (edad && !(/^\d{1,3}$/.test(edad) && +edad <= 120)) return err('Revisa la edad.', ERR.VALIDACION);
+      if (sexo && ['M', 'F'].indexOf(sexo) === -1) return err('Sexo: M o F.', ERR.VALIDACION);
+      var cambios = { NOMBRE: nombre, RUT: rut, DIAGNOSTICO: diag };
+      if (edad) cambios.EDAD = +edad;
+      if (sexo) cambios.SEXO = sexo;
+      repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, cambios);
+      SpreadsheetApp.flush();
+      return ok({ idCama: id, nombre: nombre, rut: rut, edad: cambios.EDAD != null ? cambios.EDAD : cama.EDAD, sexo: cambios.SEXO || cama.SEXO, diagnostico: diag });
+    } catch (e) { return err('guardarIdentificacion: ' + e.message, ERR.INTERNO, e); }
+  });
 }

@@ -104,5 +104,11 @@ r = manda([{ ...tras('ev-tr002'), datos: { desde: 'UCI-09', hasta: 'UCI-10' } }]
 eq('a una cama ocupada no se mueve', r.rechazados[0] && r.rechazados[0].motivo, 'TRASLADO_DESTINO_OCUPADA');
 eq('…y nadie se movió', [cama(9).PATIENT_ID, cama(10).PATIENT_ID], ['pid-8', 'pid-10']);
 
+console.log('\n8 · Camas de prueba (19 y 20 = «Cama de prueba 1/2» en Kaptus)');
+DB.CAMAS_ESTADO.push({ ID_CAMA: '19', OCUPADA: true, PATIENT_ID: 'pid-19' });
+r = manda([item('ctl-pr001', { cama: 19 })]);
+eq('un control de la cama de prueba 1 entra', r.recibidos, ['ctl-pr001']);
+eq('la cama 21 no existe: se rechaza', manda([item('ctl-pr002', { cama: 21 })]).rechazados[0].motivo, 'CAMA_INVALIDA');
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

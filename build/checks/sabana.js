@@ -62,8 +62,8 @@ const path = require('path');
       cols: th.map(x => x.textContent),
       fc: fila('Frec. cardiaca'), sop: fila('Soporte'), fio2: fila('FiO₂'), peep: fila('PEEP / EPAP'),
       sinFilaPlateau: !fila('P. plateau'),
-      evtLinea: th[1].classList.contains('sab-evt'),
-      evoEditar: !!th[3].querySelector('.sab-ed'),
+      evtLinea: th[2].classList.contains('sab-evt'),
+      evoEditar: !!th[4].querySelector('.sab-ed'),
       nav: document.querySelector('.sab-quien')?.textContent || '',
       prev: document.querySelectorAll('.sab-flecha')[0]?.textContent.trim(),
       next: document.querySelectorAll('.sab-flecha')[1]?.textContent.trim(),
@@ -71,23 +71,45 @@ const path = require('path');
     };
   });
   eq('el botón de la tarjeta abre directo la pestaña Sábana', S.tabOn, true);
-  eq('rango «Turno»: los 3 controles de Kaptus y la evolución de hoy, en orden',
-     JSON.stringify(S.cols), JSON.stringify(['09:10K', 'Extubación 10:4010:40K', '13:00K', 'ExtubaciónEvoluciónRCEeditar']));
+  // v7.15: abre en 24 h (la noche de ayer + el turno de hoy).
+  eq('rango «24 h» por defecto: la evolución de anoche, los 3 controles de Kaptus y la de hoy, en orden',
+     JSON.stringify(S.cols), JSON.stringify(['EvoluciónRCEeditar', '09:10K', 'Extubación 10:4010:40K', '13:00K', 'ExtubaciónEvoluciónRCEeditar']));
   eq('la columna con evento lleva la línea roja', S.evtLinea, true);
   eq('la evolución del RCE se muestra siempre y trae «editar»', S.evoEditar, true);
-  eq('FC solo existe en los controles de Kaptus (la evolución muestra --)', S.fc.map(x => x.t).join('|'), '98|104|92|--');
-  eq('negrita solo donde cambió el soporte', S.sop.map(x => x.b ? '*' + x.t : x.t).join('|'), 'VM|*CNAF|CNAF|CNAF');
-  eq('FiO₂ con negrita en cada cambio', S.fio2.map(x => x.b ? '*' + x.t : x.t).join('|'), '30|*40|*35|*30');
-  eq('un vacío se escribe «--», no un número inventado', S.peep.map(x => x.t).join('|'), '6|--|--|--');
+  eq('FC solo existe en los controles de Kaptus (la evolución muestra --)', S.fc.map(x => x.t).join('|'), '--|98|104|92|--');
+  eq('negrita solo donde cambió el soporte', S.sop.map(x => x.b ? '*' + x.t : x.t).join('|'), 'VM|VM|*CNAF|CNAF|CNAF');
+  eq('FiO₂ con negrita en cada cambio', S.fio2.map(x => x.b ? '*' + x.t : x.t).join('|'), '35|*30|*40|*35|*30');
+  eq('un vacío se escribe «--», no un número inventado', S.peep.map(x => x.t).join('|'), '6|6|--|--|--');
   eq('la fila sin datos en el rango no aparece', S.sinFilaPlateau, true);
   eq('flechas: cama anterior y siguiente OCUPADAS', S.prev + ' / ' + S.next, '‹ Cama 2 / Cama 5 ›');
   eq('…y dice cuál es entre las ocupadas', /cama 3 de 5 ocupadas/.test(S.nav), true);
   eq('los filtros del Resumen no se ven en la Sábana', S.filtros, true);
 
-  // Rango 24 h: suma la noche de ayer (solo evolución RCE).
+  // Rango 24 h: el turno anterior y el vigente.
   const R24 = await p.evaluate(() => { sabRango('24h');
     return [...document.querySelectorAll('#tlBody table.sab-t thead tr.sab-dias th')].slice(1).map(x => x.textContent); });
   eq('rango 24 h: el turno anterior y el vigente', R24.length, 2);
+  // v7.15 · «Por turno»: una columna por turno; manda la evolución y junta los eventos del turno.
+  const PT = await p.evaluate(() => { sabRango('turnos');
+    const th = [...document.querySelectorAll('#tlBody table.sab-t thead tr:not(.sab-dias) th')].slice(1).map(x => x.textContent);
+    sabRango('24h'); return th; });
+  eq('«Por turno»: una columna por turno', PT.length, 2);
+  eq('…con la evolución y los eventos del turno juntos', /Extubación/.test(PT[1]) && /Evolución/.test(PT[1]), true);
+  // v7.15 · solo la Sábana: sin Resumen ni Hoja UCI.
+  const SOLO = await p.evaluate(() => ({ res: !!document.getElementById('tlMt-res'), hoja: !!document.getElementById('tlMt-hoja') }));
+  eq('el historial ya no tiene Resumen ni Hoja UCI', SOLO.res || SOLO.hoja, false);
+  // v7.15 · ⚠ fuera de rango (rangos de Diego, 23-nov-2026).
+  const AL = await p.evaluate(() => [_sabAlerta('Frec. cardiaca', '130'), _sabAlerta('Frec. cardiaca', '98'), _sabAlerta('P. arterial (PAM)', '90/40 (56)'),
+    _sabAlerta('SpO₂', '88 %'), _sabAlerta('FiO₂', '40 %'), _sabAlerta('Frecuencia', '14 / 34')]);
+  eq('⚠ marca FC 130, PAM 56, SpO₂ 88 y FR total 34; no FC 98 ni FiO₂ 40', AL.map(Boolean).join(','), 'true,false,true,true,false,true');
+  // v7.15 · barra de desplazamiento también arriba, del mismo ancho que la tabla.
+  const BAR = await p.evaluate(() => { const t = document.querySelector('#tlBody .sab-scroll table'), b = document.querySelector('#tlBody .sab-scroll-top > div');
+    return !!t && !!b && Math.abs(parseInt(b.style.width, 10) - t.scrollWidth) < 2; });
+  eq('hay barra arriba, del ancho de la tabla', BAR, true);
+  // v7.15 · imprimir: 24 h + eventos de la estadía, sin botones «editar».
+  const PR = await p.evaluate(() => { window.print = () => {}; tlImprimir(); const el = document.getElementById('tlPrint');
+    return { tabla: !!el.querySelector('table.sab-t'), eventos: /Eventos de toda la estadía/.test(el.textContent), editar: !!el.querySelector('.sab-ed') }; });
+  eq('imprimir trae la tabla de 24 h y los eventos de la estadía, sin «editar»', JSON.stringify(PR), JSON.stringify({ tabla: true, eventos: true, editar: false }));
 
   // Flecha → con la tecla: pide el historial de la cama 5.
   PEDIDOS.length = 0;

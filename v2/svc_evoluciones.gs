@@ -215,6 +215,14 @@ function guardarEvolucion(datos, ctx) {
       let patientId = datos.PATIENT_ID || cama.PATIENT_ID || '';
       if (!patientId) patientId = Utilities.getUuid();
       datos.PATIENT_ID = patientId;
+      // 📱 KTR (Diego, 23-nov-2026): cada control de Kaptus del turno cuenta como una KTR. Si el
+      // colega además anotó la KTR en el formulario (quien no usa Kaptus), manda el MAYOR de los dos:
+      // así no se cuenta doble ni se pierde lo anotado a mano.
+      if (typeof kaptusControlesDelTurno === 'function' && datos.PATIENT_ID) {
+        const nK = kaptusControlesDelTurno(String(datos.PATIENT_ID), turnoKey);
+        const nF = parseInt(datos.RESP_KTR_CANT, 10) || 0;
+        if (nK > nF) datos.RESP_KTR_CANT = nK;
+      }
 
       // COD_PACIENTE — de la cama; si falta, se genera desde el nombre.
       let cod = datos.PAC_COD || cama.COD_PACIENTE || '';

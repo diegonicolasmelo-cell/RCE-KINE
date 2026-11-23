@@ -49,7 +49,10 @@ const EVOS = [
   await p.evaluate(e => {
     window.CFG = { NUM_CAMAS: 12, BANNERS: {}, FREC_HME_DIAS: 2, FREC_HEPA_DIAS: 3, FREC_SONDA_DIAS: 3, PTT_OK: 10, PTT_ALERTA: 12 };
     TL_EVOS = e; TL_HITOS = []; HJ_SEG = 'todo'; HJ_RANGO = 7; HJ_VACIAS = true;
-    setTLtab('hoja');
+    // v7.15: la Hoja UCI salió del historial (Diego, 23-nov-2026: «lo que importa es la sábana»).
+    // Sus lectores de filas (HJ_F) siguen vivos —la Sábana los usa—, así que se prueba pintándola directo.
+    window.renderTL = () => { document.getElementById('tlBody').innerHTML = hojaUCI(); _hjEnganchar(); };
+    renderTL();
   }, EVOS);
 
   // ── Estructura ──
@@ -61,10 +64,8 @@ const EVOS = [
     bandas: [...document.querySelectorAll('#tlBody tr.band')].map(t => t.textContent.split('—')[0].trim()),
     filtrosOcultos: document.getElementById('tlFiltros').classList.contains('hidden'),
   }));
-  eq('existe la pestaña Hoja UCI', S.tabHoja, true);
   eq('una columna por fecha del episodio (4 días)', S.fechas, 4);
   eq('cada fecha se divide en DÍA y NOCHE', S.dn, 8);
-  eq('los filtros viejos del historial se ocultan', S.filtrosOcultos, true);
   eq('bandas en el orden del papel', JSON.stringify(S.bandas),
      JSON.stringify(['MONITORIZACIÓN', 'TERAPIA VENTILATORIA', 'DISPOSITIVOS Y PREVENCIÓN DE NAVM', 'CUIDADOS NEUROMUSCULARES', 'EVENTOS DEL TURNO']));
   eq('en «Todo» el weaning NO se duplica como banda propia', S.bandas.indexOf('PROTOCOLO DE WEANING'), -1);
@@ -190,17 +191,8 @@ const EVOS = [
   const H4 = await p.evaluate(async () => {
     const r = {};
     r.sinSeg = !document.getElementById('tlMt-seg');
-    // Desde nov-2026 la Sábana va primera en la barra (mockup aprobado por Diego);
-    // Resumen sigue siendo la primera de las vistas del episodio y con la que abre ⏱️.
-    r.primeraTab = document.querySelector('.tl-tabs .tl-mtab:not(#tlMt-sab)').id;
-    // Resumen: evoluciones plegadas, solo la última (más reciente) abierta
-    setTLtab('res');
-    const folds = [...document.querySelectorAll('#tlBody details.tlr-fold')];
-    r.folds = folds.length;
-    r.abiertas = folds.filter(f => f.open).length;
-    r.primeraAbierta = folds[0] ? folds[0].open : false;
-    r.cabecera = folds[0] ? folds[0].querySelector('summary').textContent.replace(/\s+/g, ' ').trim() : '';
-    r.sinTendencia = !document.querySelector('#tlBody details.tlr-det');
+    // v7.15: el historial es solo la Sábana (sin Resumen ni Hoja UCI).
+    r.soloSabana = !document.getElementById('tlMt-res') && !document.getElementById('tlMt-hoja');
     // Pantalla completa
     document.getElementById('tlp').classList.add('on');
     const rc = document.getElementById('tlp').getBoundingClientRect();
@@ -223,16 +215,12 @@ const EVOS = [
     return r;
   });
   eq('la pestaña Seguimiento ya no existe', H4.sinSeg, true);
-  eq('Resumen es la primera pestaña tras la Sábana (hoja de recepción)', H4.primeraTab, 'tlMt-res');
-  eq('feed: una tarjeta plegable por evolución', H4.folds, 7);
-  eq('feed: SOLO la última evolución parte abierta', H4.abiertas === 1 && H4.primeraAbierta, true);
-  eq('la cabecera plegada identifica fecha + turno + firma', /Día 4/.test(H4.cabecera) && /DÍA/.test(H4.cabecera) && /DMV/.test(H4.cabecera), true);
-  eq('el plegable «Tendencia por día» se eliminó', H4.sinTendencia, true);
+  eq('el historial es solo la Sábana', H4.soloSabana, true);
   eq('el historial ocupa la pantalla completa', H4.fullW && H4.fullH, true);
   eq('clic en el telón NO lo cierra', H4.trasVelo, true);
   eq('Escape NO lo cierra', H4.trasEsc, true);
   eq('la X sí lo cierra', H4.trasX, false);
-  eq('imprimir arma la hoja de seguimiento (plantilla)', H4.printHead && H4.printTablas >= 2, true);
+  eq('imprimir arma la sábana con el encabezado del hospital', H4.printHead, true);
   eq('la plantilla no es visible en pantalla', H4.printOculto, true);
 
   console.log(errs.length ? ('\nERRORES JS:\n' + errs.join('\n')) : '\nsin errores JS');

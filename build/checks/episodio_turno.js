@@ -212,15 +212,15 @@ const si = (l, g) => eq(l, !!g, 'true');
     renderGrid();
   });
   const card = await p.evaluate(() => (document.querySelector('.ep-escalas') || {}).textContent || '');
-  si('★ la tarjeta muestra ECF pendiente', /ECF pend\./.test(card));
-  si('…Barthel con su valor', /Barthel 80/.test(card));
-  si('…Charlson pendiente', /Charlson pend\./.test(card));
+  // v7.15 (Diego, 23-nov-2026): ECF, Barthel y Charlson salieron de la tarjeta (se miden desde el
+  // celular). Siguen midiéndose desde la tarjeta por código y en la franja del formulario.
+  si('★ la tarjeta ya NO muestra ECF / Barthel / Charlson', card === '', card);
   const mrcTxt = await p.evaluate(() => Array.from(document.querySelectorAll('.abadge')).map(e => e.textContent).find(t => /^MRC/.test(t)) || '');
   si('★ el badge del MRC lleva la FIRMA junto a la fecha', /MRC 36 · .* · MCC/.test(mrcTxt));
 
   console.log('\n3a · Medir la ECF desde la tarjeta, sin abrir la evolución');
   await p.evaluate(() => { window._pedirFirma = () => Promise.resolve('MCC'); });
-  await p.evaluate(() => { document.querySelector('.ep-escalas .abadge').click(); });
+  await p.evaluate(() => { escalaDesdeTarjeta('3', 'ecf'); });
   await p.waitForTimeout(200);
   si('se abre la calculadora de ECF', await p.evaluate(() => document.getElementById('mEcf').classList.contains('on')));
   await p.evaluate(() => _pickEcf(4));

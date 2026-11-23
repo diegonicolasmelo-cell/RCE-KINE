@@ -19,6 +19,38 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.12 → v7.15 (22/23-nov-2026) — RCE by Kaptus: enlace inmediato, historia para la entrega, sábana rápida y RCE más sobrio
+
+Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `probarEnlaceRce()` → «listo».
+
+- **7.12 · Enlace inmediato.** `desdeKaptus` (svc_kaptus): el servidor de Kaptus reenvía cada control y evento al
+  guardarse. Llave `KAPTUS_SERVIDOR_TOKEN` (la genera `kaptusGenerarLlaveEnlace()`), interruptor
+  `CONFIG.KAPTUS_ENLACE_ACTIVO`. La cama decide el episodio; firma por `KINESIOLOGOS.EMAIL`. Hoja `KAPTUS_EVENTOS`.
+  Eventos libres de Kaptus llegan como `NOTA`.
+- **7.13 · Historia para la entrega.** CAMAS_ESTADO suma `HISTORIA_ENTREGA/FIRMA/FECHA` (al final). Botón 📝 en la
+  tarjeta; ≤600 letras; el servidor cambia nombre y RUT por «Paciente»; aviso si trae dirección, teléfono, familiar,
+  previsión o ficha. Viaja con el traslado y se borra al egreso. Puerta `historiasEntrega` para Kaptus (que no la
+  guarda). Diego descartó guardarla en un PC del hospital: no se alcanza desde Google ni es más anónimo.
+- **7.14 · Sábana rápida.** 🔑 Por qué Kaptus Estación vuela: baja los datos una vez y no vuelve a preguntar. El RCE
+  hacía 6 lecturas de hoja por cada cambio de cama. `GET_HISTORIAL_UNIDAD` trae a todos los pacientes en cama en un
+  viaje (evoluciones en columnas) y el navegador lo guarda en memoria (`_HU`): cambiar de cama no sale a Google.
+  `medirHistorial()` para medir en la planilla real. 🪤 CTAF mostraba solo FR/SpO₂/UMA: el modo pasó de «OAF/CTAF» a
+  «CTAF» en ago-2026 y nadie actualizó las listas — guardia `ctaf_campos.js`. Evento `TRASLADO` de Kaptus mueve al
+  paciente en el RCE antes de procesar los controles que vienen detrás.
+- **7.15 · RCE sobrio (pedido de Diego del 23-nov).** Historial = solo Sábana (24 h por defecto · Estadía · Por turno),
+  barra arriba y abajo, arrastre con el mouse, ⚠ fuera de rango (rangos de Diego: FC<50/>120, PAM<65, SpO₂<90,
+  FR>30, FiO₂>60, PEEP>12, Pplat>30, ΔP>15, Tobin>105), Imprimir = 24 h + eventos de la estadía. Registro: Documentos,
+  Listado de pacientes (censo fresco) y Hojas del día. Entrega sin selección, con el turno LÓGICO. Ventiladores solo
+  tablero. Tarjeta sin ECF/Barthel/Charlson. Fuera mascota, festividades y tutorial (CSS + funciones en no-op; el
+  código queda). Formulario: fase como lista desplegable, pendiente en texto libre (viaja al celular con el plan), sin
+  Nota del turno, «Eventos del turno», KTR = mayor entre controles de Kaptus del turno y lo anotado. ✏️ de la tarjeta
+  abre solo la identificación (`GUARDAR_IDENTIFICACION`). Camas de prueba 19/20 = «Cama de prueba 1/2».
+  Archivados se queda como pestaña (Diego lo consulta con el equipo).
+- Guardias retiradas con razón: `equipos_lista_ui` (la lista/ronda pasa al celular), `fiestas_patrias` y `tutorial`
+  (funciones apagadas). Ajustadas: `sabana`, `hoja_uci` (pinta la hoja directo: sus lectores HJ_F siguen vivos en la
+  Sábana), `episodio_turno`, `lista_y_filtros`, `nota_synapse_cumple`, `reporte_colega`, `rendimiento`,
+  `regresion_ui`, `ficha_y_antes`. Batería: 146 verdes, las mismas 6 rojas previas.
+
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
 Rama `enlace-kaptus`, salida de `modal-sin-filtros` (trae la 7.10). Sin publicar: Diego la prueba primero.

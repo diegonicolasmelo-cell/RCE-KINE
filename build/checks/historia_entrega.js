@@ -54,6 +54,29 @@ r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5, 6, 7] });
 eq('solo la cama ocupada con historia', (r.historias || []).map(h => h.cama), [5]);
 si('sin nombre ni RUT en lo que sale', !/Juan|11\.111/.test(JSON.stringify(r)));
 
+console.log('\n3b · El pendiente y el plan de la última evolución viajan con la historia');
+DB.EVOLUCIONES = DB.EVOLUCIONES || [];
+DB.EVOLUCIONES.push({ ID_EVOLUCION: 'e1', ID_CAMA: '5', PATIENT_ID: 'pid-5', TURNO_KEY: SIM.fecha + '-Dia', PLAN_PENDIENTES: JSON.stringify(['Rx tórax control 18:00', 'Llamar a Juan']), PLAN_PLANES: 'Progresar PS a 6' });
+r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5] });
+const h5 = (r.historias || [])[0] || {};
+eq('trae los pendientes (sin el nombre)', h5.pendientes, ['Rx tórax control 18:00', 'Llamar a Paciente']);
+eq('trae el plan', h5.plan, 'Progresar PS a 6');
+
+console.log('\n3c · Identificación sin abrir el formulario (v7.15)');
+const evoAntes = JSON.stringify(DB.EVOLUCIONES);
+r = api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: 'Juana Prueba Real', rut: '', edad: '70', sexo: 'F', diagnostico: 'Neumonía' }, null);
+si('guarda', r.ok, r.error);
+eq('cambia solo la identificación de la cama', [cama(5).NOMBRE, cama(5).EDAD, cama(5).SEXO, cama(5).DIAGNOSTICO], ['Juana Prueba Real', 70, 'F', 'Neumonía']);
+si('no toca ninguna evolución', JSON.stringify(DB.EVOLUCIONES) === evoAntes);
+eq('un RUT inválido se rechaza', api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: 'X', rut: '12.345.678-0' }, null).ok, false);
+eq('sin nombre se rechaza', api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: '' }, null).ok, false);
+
+console.log('\n3d · KTR: cada control de Kaptus del turno cuenta como una');
+DB.KAPTUS_CONTROLES = DB.KAPTUS_CONTROLES || [];
+['k1', 'k2', 'k3', 'k4'].forEach(id => DB.KAPTUS_CONTROLES.push({ ID_CONTROL: id, PATIENT_ID: 'pid-5', TURNO_KEY: SIM.fecha + '-Dia', ESTADO: 'vigente' }));
+DB.KAPTUS_CONTROLES.push({ ID_CONTROL: 'k5', PATIENT_ID: 'pid-5', TURNO_KEY: SIM.fecha + '-Noche', ESTADO: 'vigente' });
+eq('4 controles en el turno de día', global.kaptusControlesDelTurno('pid-5', SIM.fecha + '-Dia'), 4);
+
 console.log('\n4 · Del episodio: traslado y egreso');
 r = api('MOVER_CAMA_VACIA', { idOrigen: '5', idDestino: '6' }, null);
 if (!r || r.ok === false) r = global.moverACamaVacia('5', '6', {});
