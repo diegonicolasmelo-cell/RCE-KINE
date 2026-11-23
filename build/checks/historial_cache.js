@@ -1,8 +1,8 @@
 // historial_cache.js — 💾 La sábana de la unidad guardada en el navegador (7.15, 23-nov-2026).
 // Diego: «dale con caché en el navegador». Medido en la unidad: 7 s y 2 MB en cada apertura.
-//   1. Lo que trae el servidor queda guardado en IndexedDB con el turno vigente.
-//   2. Al abrir de nuevo (memoria vacía), la copia del MISMO turno se usa al tiro.
-//   3. Una copia de OTRO turno no se usa y se borra (dura hasta el cambio de turno).
+//   1. Lo que trae el servidor queda guardado en IndexedDB con el día de hoy.
+//   2. Al abrir de nuevo (memoria vacía), la copia del MISMO día se usa al tiro.
+//   3. Una copia de OTRO día no se usa y se borra (dura un día: vence a las 00:00).
 //   4. Si llegó la fresca antes que la copia, la copia no la pisa.
 // Uso: node build/checks/historial_cache.js (requiere playwright-core)
 const { chromium } = require('playwright-core');
@@ -26,8 +26,6 @@ const path = require('path');
 
   const R = await p.evaluate(async () => {
     const r = {};
-    // Turno fijo (trampa del 12-sep: el turno lógico depende de la hora).
-    window._turnoLogico = () => ({ fecha: hoy(), turno: 'Dia' });
     const espera = () => new Promise(res => histUnidadCargar(res));
     const unidad = (fio2) => ({ evoCols: ['ID_CAMA', 'PATIENT_ID', 'TURNO_KEY', 'VENT_FIO2'],
       porPid: { p3: { hitos: [], gsa: [], kaptus: [], kaptusEventos: [], evoluciones: [['3', 'p3', hoy() + '-Dia', fio2]] } } });
@@ -36,7 +34,7 @@ const path = require('path');
     await espera();
     await new Promise(res => setTimeout(res, 100));
     const v = await _huDisco('leer');
-    r.guardada = !!v && v.turnoKey === hoy() + '-Dia';
+    r.guardada = !!v && v.turnoKey === hoy();
     r.sinNombre = !/NOMBRE|RUT/.test(JSON.stringify(v || {}));
     // 2 · memoria vacía (como al abrir de nuevo): la copia de este turno se usa al tiro
     _HU.t = 0; _HU.porPid = {};
@@ -48,18 +46,18 @@ const path = require('path');
     await espera();
     r.noPisa = await histUnidadDesdeDisco();
     r.fio2Fresca = ((_HU.porPid.p3 || {}).evoluciones || [])[0]?.VENT_FIO2;
-    // 3 · cambia el turno: la copia vieja no se usa y se borra
-    window._turnoLogico = () => ({ fecha: hoy(), turno: 'Noche' });
+    // 3 · pasó la medianoche: la copia de ayer no se usa y se borra
+    await _huDisco('guardar', { turnoKey: '2000-01-01', t: 1, d: unidad(21) });
     _HU.t = 0; _HU.porPid = {};
     r.otroTurno = await histUnidadDesdeDisco();
     r.borrada = (await _huDisco('leer')) === undefined;
     return r;
   });
-  eq('lo que trae el servidor queda en el navegador con el turno vigente', R.guardada, true);
+  eq('lo que trae el servidor queda en el navegador con el día de hoy', R.guardada, true);
   eq('la copia no lleva nombre ni RUT', R.sinNombre, true);
-  eq('al abrir de nuevo, la copia del mismo turno se usa al tiro', [R.usada, R.fio2, R.marcadaDeDisco], [true, 35, true]);
+  eq('al abrir de nuevo, la copia del mismo día se usa al tiro', [R.usada, R.fio2, R.marcadaDeDisco], [true, 35, true]);
   eq('si la fresca ya llegó, la copia no la pisa', [R.noPisa, R.fio2Fresca], [false, 50]);
-  eq('una copia de otro turno no se usa…', R.otroTurno, false);
+  eq('una copia de otro día no se usa…', R.otroTurno, false);
   eq('…y se borra', R.borrada, true);
   eq('sin errores de página', errs, []);
   await b.close();

@@ -5551,8 +5551,6 @@ function _syncTurnoAuto(){
   }
   _aplicarTurno(t.fecha, t.turno);
   refrescarVista();
-  // 🔒 La copia del historial dura hasta el cambio de turno.
-  _huDisco('borrar').catch(()=>{}); histUnidadVencer();
   toast(`🕘 Turno actualizado: ${t.turno==='Dia'?'☀️ Día':'🌙 Noche'} del ${t.fecha.slice(8,10)}-${t.fecha.slice(5,7)}`, 5000);
 }
 
@@ -8682,13 +8680,18 @@ const REH_VARS = [
    💾 CACHÉ EN EL NAVEGADOR (7.15, 23-nov, Diego: «dale con caché en el navegador»). Medido en la
    unidad: el viaje de la unidad cuesta 7 s y 2 MB, y se pagaba en CADA apertura del RCE. Ahora la
    última copia queda en la base del navegador (IndexedDB: 2 MB no caben cómodos en localStorage)
-   y al abrir se muestra al tiro; por detrás se trae la fresca. 🔒 La copia dura HASTA EL CAMBIO DE
-   TURNO: una copia de otro turno se borra sin usarse. No lleva nombre ni RUT (el historial no los
+   y al abrir se muestra al tiro; por detrás se trae la fresca. 🔒 La copia dura UN DÍA y se borra a
+   las 00:00 (Diego: «de noche los computadores corren más rápido»): una copia de otro día se borra
+   sin usarse, y con el RCE abierto se borra al pasar la medianoche. No lleva nombre ni RUT (el historial no los
    trae). Si el navegador no deja guardar, todo funciona igual que antes, solo sin la copia. */
 const _HU={ t:0, porPid:{}, cargando:false, cbs:[], deDisco:false };
 const HU_VIGENCIA_MS=60000;
 const HU_BD='rce-cache', HU_ALMACEN='historial', HU_CLAVE='unidad';
-function _huTurnoKey(){ const t=_turnoLogico(); return t.fecha+'-'+t.turno; }
+/** Día calendario del PC (no el turno lógico): la copia vence a las 00:00. */
+function _huTurnoKey(){ return hoy(); }
+// Con el RCE abierto a medianoche: se borra la copia y la próxima carga baja todo de nuevo.
+let _huDia=hoy();
+setInterval(()=>{ if(hoy()!==_huDia){ _huDia=hoy(); _huDisco('borrar').catch(()=>{}); histUnidadVencer(); } }, 60000);
 function _huAbrirBD(){
   return new Promise((ok, mal)=>{
     try{

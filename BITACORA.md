@@ -74,9 +74,10 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   unidad completa 7 s y 2 MB, pagados en CADA apertura porque `_HU` vivía en la memoria de la
   pestaña. Se ofreció la caché en Google (CacheService, nada en el PC); Diego eligió el navegador.
   La respuesta de `GET_HISTORIAL_UNIDAD` se guarda tal cual en IndexedDB (`rce-cache`/`historial`)
-  con el turno vigente; al arrancar se usa si es del MISMO turno y por detrás llega la fresca. 🔒 Dura
-  hasta el cambio de turno: otra clave de turno ⇒ se borra sin usarse, y `_syncTurnoAuto` la borra al
-  cambiar. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  con el día calendario; al arrancar se usa si es del MISMO día y por detrás llega la fresca. 🔒 Dura UN
+  DÍA y vence a las 00:00 (Diego, 23-nov: «de noche los computadores con internet corren más
+  rápido»; primero había quedado hasta el cambio de turno): otro día ⇒ se borra sin usarse, y con el
+  RCE abierto un reloj de un minuto la borra al pasar la medianoche. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
