@@ -59,7 +59,7 @@ var KAPTUS_EVENTOS = {
   DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
   CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
   IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
-  TRASLADO: 'Cambio de cama', EQUIPOS: 'Cambio de equipo',
+  TRASLADO: 'Cambio de cama', EQUIPOS: 'Cambio de equipo', FILTRO: 'Cambio de filtro', RONDA: 'Ronda de equipos',
   // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
   NOTA: 'Nota',
 };
@@ -279,6 +279,27 @@ function kaptusDesdeServidor(cuerpo) {
     const rr = _kaptusAplicarEquipos(String(c), u.equipos, firmas[String(u.autor || '').trim().toLowerCase()] || 'KAPTUS');
     (rr.avisos || []).forEach(function (a) { avisosEquipos.push('Cama ' + c + ': ' + a); });
   });
+  // 🔧 Ronda y filtros (23-nov-2026): la fecha que se VE en la etiqueta pasa a la cama del RCE (manda la
+  // última edición, igual que la lista de ventiladores) y la ronda deja la cama «revisada» en el turno.
+  lista.filter(function (it) { return it && it.tipo === 'EVENTO' && ['FILTRO', 'RONDA'].indexOf(String(it.evento || '').toUpperCase()) !== -1; })
+    .sort(function (a, b) { return String(a.horaToma || '').localeCompare(String(b.horaToma || '')); })
+    .forEach(function (it) {
+      const c = String(parseInt(it.cama, 10));
+      const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', c) || {};
+      if (!esVerdadero(camaEst.OCUPADA)) return;
+      const ctxK = { firma: firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS', email: '' };
+      const datos = it.datos || {};
+      // Una cama de prueba fuera de NUM_CAMAS o un dato raro no puede tumbar el lote entero.
+      try {
+      if (String(it.evento).toUpperCase() === 'FILTRO') {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(datos.fecha || '')) && ['hme', 'hepa', 'tc'].indexOf(String(datos.k)) !== -1) {
+          equipoFiltroFecha({ k: String(datos.k), idCama: c, fecha: String(datos.fecha), origen: 'kaptus' }, ctxK);
+        }
+      } else {
+        equipoCheck({ idCama: c, detalle: { origen: 'kaptus', hallazgos: String(datos.hallazgos || '') } }, ctxK);
+      }
+      } catch (e) { Logger.log('Ronda/filtro de Kaptus no aplicado en cama ' + c + ': ' + e); }
+    });
   const r = _pulseConLock(function () {
     lista.forEach(function (it) {
       const id = String((it && it.id) || '');

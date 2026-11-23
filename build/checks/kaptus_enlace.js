@@ -130,5 +130,17 @@ eq('si nada cambió, no se mueve nada', DB.MOVIMIENTOS_VM.length, movs0);
 manda([item('ctl-eq003', { horaToma: SIM.fecha + ' 10:00', equipos: [] })]);
 eq('una lista vacía no saca a nadie', vm('vm-sav2').UBIC_DETALLE, '3');
 
+console.log('\n10 · La ronda del celular: fecha de etiqueta y cama revisada');
+DB.CHECK_EQUIPOS = DB.CHECK_EQUIPOS || [];
+const ayer2 = hace(2);
+r = manda([
+  { id: 'ev-fi001', tipo: 'EVENTO', evento: 'FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:30', autor: 'kine.prueba@demo.cl', datos: { k: 'hme', fecha: ayer2 } },
+  { id: 'ev-ro001', tipo: 'EVENTO', evento: 'RONDA', cama: 3, horaToma: SIM.fecha + ' 09:31', autor: 'kine.prueba@demo.cl', datos: { hallazgos: 'Filtro HME vencido' } }]);
+eq('los dos entran', r.recibidos, ['ev-fi001', 'ev-ro001']);
+eq('la fecha de etiqueta del HME pasa a la cama', cama(3).DISP_HME_FECHA, ayer2);
+eq('…con procedencia Kaptus', JSON.parse(cama(3).DISP_EDIT_JSON || '{}').hme.o, 'kaptus');
+const chk = DB.CHECK_EQUIPOS.filter(x => String(x.ID_CAMA) === '3').pop() || {};
+eq('la cama queda revisada en el turno, con la firma de quien hizo la ronda', [chk.ESTADO, chk.FIRMA], ['ok', 'DMV']);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

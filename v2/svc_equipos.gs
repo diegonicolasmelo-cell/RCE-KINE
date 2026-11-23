@@ -835,7 +835,8 @@ function equipoFiltroFecha(d, ctx) {
       const fecha = String(d.fecha || '').slice(0, 10);
       if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return err('Fecha inválida.', ERR.VALIDACION);
       const edit = _eqDispEdit(cama);
-      edit[f.k] = { ts: ahoraTS(), f: String(ctx.firma || ''), o: 'grilla' };
+      // Procedencia: 'grilla' (lista del RCE) o 'kaptus' (la ronda o un cambio anotado en el celular).
+      edit[f.k] = { ts: ahoraTS(), f: String(ctx.firma || ''), o: String(d.origen || 'grilla') };
       const upd = { DISP_EDIT_JSON: JSON.stringify(edit) };
       upd[f.campo] = fecha;
       repoActualizar('CAMAS_ESTADO', 'ID_CAMA', idCama, upd);
