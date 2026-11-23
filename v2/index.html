@@ -5551,6 +5551,8 @@ function _syncTurnoAuto(){
   }
   _aplicarTurno(t.fecha, t.turno);
   refrescarVista();
+  // 🔒 La copia del historial dura hasta el cambio de turno.
+  _huDisco('borrar').catch(()=>{}); histUnidadVencer();
   toast(`🕘 Turno actualizado: ${t.turno==='Dia'?'☀️ Día':'🌙 Noche'} del ${t.fecha.slice(8,10)}-${t.fecha.slice(5,7)}`, 5000);
 }
 
@@ -8676,22 +8678,62 @@ const REH_VARS = [
 /* ⚡ HISTORIAL DE LA UNIDAD EN MEMORIA (v7.14, 23-nov-2026, Diego: «lo que más me importa es la
    velocidad»). Un solo viaje trae la sábana de todos los pacientes en cama y queda en la memoria de
    esta pestaña: cambiar de paciente ya no sale a Google, como en Kaptus Estación. Se refresca por
-   detrás si tiene más de un minuto o después de guardar. No se guarda en el disco del PC. */
-const _HU={ t:0, porPid:{}, cargando:false, cbs:[] };
+   detrás si tiene más de un minuto o después de guardar.
+   💾 CACHÉ EN EL NAVEGADOR (7.15, 23-nov, Diego: «dale con caché en el navegador»). Medido en la
+   unidad: el viaje de la unidad cuesta 7 s y 2 MB, y se pagaba en CADA apertura del RCE. Ahora la
+   última copia queda en la base del navegador (IndexedDB: 2 MB no caben cómodos en localStorage)
+   y al abrir se muestra al tiro; por detrás se trae la fresca. 🔒 La copia dura HASTA EL CAMBIO DE
+   TURNO: una copia de otro turno se borra sin usarse. No lleva nombre ni RUT (el historial no los
+   trae). Si el navegador no deja guardar, todo funciona igual que antes, solo sin la copia. */
+const _HU={ t:0, porPid:{}, cargando:false, cbs:[], deDisco:false };
 const HU_VIGENCIA_MS=60000;
+const HU_BD='rce-cache', HU_ALMACEN='historial', HU_CLAVE='unidad';
+function _huTurnoKey(){ const t=_turnoLogico(); return t.fecha+'-'+t.turno; }
+function _huAbrirBD(){
+  return new Promise((ok, mal)=>{
+    try{
+      const r=indexedDB.open(HU_BD, 1);
+      r.onupgradeneeded=()=>{ try{ r.result.createObjectStore(HU_ALMACEN); }catch(e){} };
+      r.onsuccess=()=>ok(r.result); r.onerror=()=>mal(r.error);
+    }catch(e){ mal(e); }
+  });
+}
+function _huDisco(modo, valor){
+  return _huAbrirBD().then(bd=>new Promise((ok, mal)=>{
+    const tx=bd.transaction(HU_ALMACEN, modo==='leer'?'readonly':'readwrite'), al=tx.objectStore(HU_ALMACEN);
+    const r = modo==='leer' ? al.get(HU_CLAVE) : modo==='borrar' ? al.delete(HU_CLAVE) : al.put(valor, HU_CLAVE);
+    r.onsuccess=()=>ok(r.result); r.onerror=()=>mal(r.error);
+    tx.oncomplete=()=>bd.close();
+  }));
+}
+/** Pasa la respuesta del servidor (evoluciones en columnas) a lo que lee la sábana. */
+function _huArmar(d){
+  const cols=(d&&d.evoCols)||[], por={};
+  Object.keys((d&&d.porPid)||{}).forEach(pid=>{
+    const b=d.porPid[pid];
+    por[pid]={ hitos:b.hitos||[], gsa:b.gsa||[], kaptus:b.kaptus||[], kaptusEventos:b.kaptusEventos||[],
+      evoluciones:(b.evoluciones||[]).map(fila=>{ const o={}; for(let i=0;i<cols.length;i++) o[cols[i]]=fila[i]; return o; }) };
+  });
+  return por;
+}
+/** Al arrancar: si hay copia de ESTE turno, se usa al tiro; si es de otro turno, se borra. */
+function histUnidadDesdeDisco(){
+  return _huDisco('leer').then(v=>{
+    if(!v) return false;
+    if(v.turnoKey!==_huTurnoKey()){ return _huDisco('borrar').then(()=>false); }
+    if(_HU.t) return false;               // ya llegó la fresca: la copia sobra
+    _HU.porPid=_huArmar(v.d); _HU.t=Number(v.t)||1; _HU.deDisco=true;
+    return true;
+  }).catch(()=>false);
+}
 function histUnidadCargar(cb){
   if(cb) _HU.cbs.push(cb);
   if(_HU.cargando) return;
   _HU.cargando=true;
   const t0=Date.now();
   gs('GET_HISTORIAL_UNIDAD',{}, d=>{
-    const cols=(d&&d.evoCols)||[], por={};
-    Object.keys((d&&d.porPid)||{}).forEach(pid=>{
-      const b=d.porPid[pid];
-      por[pid]={ hitos:b.hitos||[], gsa:b.gsa||[], kaptus:b.kaptus||[], kaptusEventos:b.kaptusEventos||[],
-        evoluciones:(b.evoluciones||[]).map(fila=>{ const o={}; for(let i=0;i<cols.length;i++) o[cols[i]]=fila[i]; return o; }) };
-    });
-    _HU.porPid=por; _HU.t=Date.now(); _HU.cargando=false; _HU.ms=_HU.t-t0;
+    _HU.porPid=_huArmar(d); _HU.t=Date.now(); _HU.cargando=false; _HU.ms=_HU.t-t0; _HU.deDisco=false;
+    _huDisco('guardar', { turnoKey:_huTurnoKey(), t:_HU.t, d:d }).catch(()=>{});
     const l=_HU.cbs.splice(0); l.forEach(f=>{ try{ f(true); }catch(e){} });
   }, ()=>{ _HU.cargando=false; const l=_HU.cbs.splice(0); l.forEach(f=>{ try{ f(false); }catch(e){} }); });
 }
@@ -20094,7 +20136,9 @@ window.onload = function() {
     EVO_SET=new Set(EVOS_DIA.filter(e=>String(e.TURNO_KEY)===`${_f0}-${SHIFT}`).map(e=>String(e.ID_CAMA)));
     if(window.Turnos) Turnos.init(b.asignacion);
     renderGrid(); loading(false); tutHolaMostrar(); serviInit();
-    // ⚡ La sábana de la unidad se trae por detrás, cuando la grilla ya está pintada.
+    // ⚡ La sábana de la unidad: primero la copia del navegador (si es de este turno), y por
+    // detrás la fresca, cuando la grilla ya está pintada.
+    histUnidadDesdeDisco();
     setTimeout(()=>histUnidadCargar(), 1500);
   }).catch(()=>{ _bootLegacy(); });
 };

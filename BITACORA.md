@@ -69,6 +69,14 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   `KAPTUS_EVENTOS`, no mueve camas, equipos ni filtros (repetir un traslado viejo movería al paciente
   de nuevo). Traslados, equipos, filtros y rondas viejos ni siquiera viajan en el relleno. Guardia
   `kaptus_enlace.js` §11.
+- **7.15 · Caché de la sábana en el navegador (23-nov).** `medirHistorial()` en la unidad: 18 camas,
+  4,8 s promedio por paciente (casi 4 s aunque tenga 2 evoluciones: lo caro es abrir las hojas),
+  unidad completa 7 s y 2 MB, pagados en CADA apertura porque `_HU` vivía en la memoria de la
+  pestaña. Se ofreció la caché en Google (CacheService, nada en el PC); Diego eligió el navegador.
+  La respuesta de `GET_HISTORIAL_UNIDAD` se guarda tal cual en IndexedDB (`rce-cache`/`historial`)
+  con el turno vigente; al arrancar se usa si es del MISMO turno y por detrás llega la fresca. 🔒 Dura
+  hasta el cambio de turno: otra clave de turno ⇒ se borra sin usarse, y `_syncTurnoAuto` la borra al
+  cambiar. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
