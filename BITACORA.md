@@ -50,6 +50,12 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   (funciones apagadas). Ajustadas: `sabana`, `hoja_uci` (pinta la hoja directo: sus lectores HJ_F siguen vivos en la
   Sábana), `episodio_turno`, `lista_y_filtros`, `nota_synapse_cumple`, `reporte_colega`, `rendimiento`,
   `regresion_ui`, `ficha_y_antes`. Batería: 146 verdes, las mismas 6 rojas previas.
+- **7.15 · Ronda de equipos desde el celular (23-nov).** Kaptus manda dos eventos nuevos: `FILTRO` (la fecha
+  que se VE en la etiqueta: `{k:'hme'|'tc'|'hepa', fecha}`) y `RONDA` (cama revisada, con los hallazgos). El RCE los
+  aplica ANTES del candado de Pulse, como los traslados y los equipos: `equipoFiltroFecha` con `origen:'kaptus'`
+  (manda la última edición, el sello `DISP_EDIT_JSON` dice de dónde vino) y `equipoCheck` (la cama queda revisada en
+  `CHECK_EQUIPOS` con la firma de quien pasó la ronda). Cada uno va en su `try`: una cama de prueba fuera de
+  `NUM_CAMAS` o un dato raro no tumba el lote. Guardia `kaptus_enlace.js` §10. Solo cambia `servicios`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
