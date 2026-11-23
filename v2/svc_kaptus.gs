@@ -59,6 +59,7 @@ var KAPTUS_EVENTOS = {
   DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
   CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
   IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
+  TRASLADO: 'Cambio de cama',
   // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
   NOTA: 'Nota',
 };
@@ -175,6 +176,11 @@ function kaptusControlesDeEpisodio(patientId) {
   if (!patientId) return [];
   let filas = [];
   try { filas = repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
+  return _kaptusControlesDeFilas(filas);
+}
+
+/** Filas de KAPTUS_CONTROLES → lo que lee la sábana (también para la unidad completa). */
+function _kaptusControlesDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || null; } catch (e) { return null; } };
   return filas.map(function (f) {
     return {
@@ -241,9 +247,21 @@ function kaptusDesdeServidor(cuerpo) {
   const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
   const firmas = _kaptusFirmasPorCorreo();
   const recibidos = [], rechazados = [];
+  // 🔀 Cambios de cama primero (23-nov-2026, Diego: «necesito la certeza de que si muevo un
+  // paciente en el celular también se mueve en el RCE»). Van antes que el resto porque los
+  // controles que vienen detrás ya traen la cama nueva. Fuera del candado del lote: mover la
+  // cama toma su propio candado.
+  const yaMovidos = {};
+  lista.forEach(function (it) {
+    if (!it || it.tipo !== 'EVENTO' || String(it.evento || '').toUpperCase() !== 'TRASLADO') return;
+    const id = String(it.id || '');
+    const r = _kaptusAplicarTraslado(it, nCamas, firmas);
+    if (r.ok) { yaMovidos[id] = r; } else { rechazados.push({ id: id, motivo: r.motivo }); yaMovidos[id] = r; }
+  });
   const r = _pulseConLock(function () {
     lista.forEach(function (it) {
       const id = String((it && it.id) || '');
+      if (yaMovidos[id] && !yaMovidos[id].ok) return;
       const no = function (m) { rechazados.push({ id: id, motivo: m }); };
       if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
       const cama = parseInt(it.cama, 10);
@@ -306,6 +324,11 @@ function kaptusEventosDeEpisodio(patientId) {
   if (!patientId) return [];
   let filas = [];
   try { filas = repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
+  return _kaptusEventosDeFilas(filas);
+}
+
+/** Filas de KAPTUS_EVENTOS → lo que lee la sábana (también para la unidad completa). */
+function _kaptusEventosDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
   return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
     const datos = parse(f.DATOS_JSON);
@@ -411,4 +434,31 @@ function kaptusHistoriasEntrega(cuerpo) {
   });
   _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)');
   return { ok: true, historias: historias };
+}
+
+/** «UCI-03» o «3» → 3. */
+function _kaptusNumCama(x) {
+  const m = /(\d+)\s*$/.exec(String(x || ''));
+  return m ? parseInt(m[1], 10) : NaN;
+}
+
+/**
+ * Un cambio de cama de Kaptus en el RCE: lo mismo que «mover a cama vacía». Se aplica una sola
+ * vez: si el paciente ya está en la cama nueva (reintento, o lo movieron a mano en el RCE), no se
+ * hace nada y se da por recibido.
+ * @return {{ok:boolean, motivo?:string}}
+ */
+function _kaptusAplicarTraslado(it, nCamas, firmas) {
+  const datos = it.datos || {};
+  const desde = _kaptusNumCama(datos.desde), hasta = _kaptusNumCama(datos.hasta);
+  if (!(desde >= 1 && desde <= nCamas) || !(hasta >= 1 && hasta <= nCamas) || desde === hasta) return { ok: false, motivo: 'TRASLADO_CAMAS_INVALIDAS' };
+  const O = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(desde)) || {};
+  const D = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(hasta)) || {};
+  const ocupada = function (c) { return esVerdadero(c.OCUPADA) && !!c.PATIENT_ID; };
+  if (!ocupada(O) && ocupada(D)) return { ok: true, yaEstaba: true };
+  if (!ocupada(O)) return { ok: false, motivo: 'TRASLADO_ORIGEN_VACIA' };
+  if (ocupada(D)) return { ok: false, motivo: 'TRASLADO_DESTINO_OCUPADA' };
+  const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
+  const r = moverACamaVacia(String(desde), String(hasta), { firma: firma, email: '' });
+  return r && r.ok ? { ok: true } : { ok: false, motivo: 'TRASLADO_FALLO' };
 }

@@ -1348,6 +1348,52 @@ function obtenerEvosDelDia(fecha) {
 }
 
 /**
+ * ⚡ Historial de TODA LA UNIDAD en un solo viaje (v7.14, 23-nov-2026, Diego: «lo que más me
+ * importa es la velocidad»). El historial por paciente lee seis hojas por cada cambio de cama;
+ * esto lee cada hoja UNA vez para todos los pacientes en cama, y el navegador lo guarda: pasar
+ * de una sábana a otra ya no sale a Google (como Kaptus Estación).
+ * Las evoluciones viajan en columnas (nombres una vez + filas) para pesar menos.
+ * @return {{ok, data:{porPid:{pid:{hitos,evoluciones,gsa,kaptus,kaptusEventos}}, evoCols:[...], leidoEn}}}
+ */
+function obtenerHistorialUnidad() {
+  try {
+    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA) && c.PATIENT_ID; });
+    const pids = {};
+    camas.forEach(function (c) { pids[String(c.PATIENT_ID)] = true; });
+    const enPids = function (v) { return pids[String(v).trim()] === true; };
+    const porPid = {};
+    Object.keys(pids).forEach(function (p) { porPid[p] = { hitos: [], evoluciones: [], gsa: [], kaptus: [], kaptusEventos: [] }; });
+    if (!Object.keys(pids).length) return ok({ porPid: porPid, evoCols: [], leidoEn: _tsAhora() });
+    const meter = function (lista, campo) {
+      lista.forEach(function (f) { const b = porPid[String(f.PATIENT_ID).trim()]; if (b) b[campo].push(f); });
+    };
+    meter(repoLeerFiltrado('TIMELINE', 'PATIENT_ID', enPids), 'hitos');
+    meter(repoLeerFiltrado('EVOLUCIONES', 'PATIENT_ID', enPids), 'evoluciones');
+    // El archivo casi nunca tiene filas de un paciente en cama, pero mirarlo cuesta una sola columna.
+    meter(repoLeerFiltrado('EVOLUCIONES_ARCHIVO', 'PATIENT_ID', enPids), 'evoluciones');
+    try { meter(repoLeerFiltrado('GSA_IMPORTADAS', 'PATIENT_ID', enPids).filter(function (g) { return String(g.ESTADO) === 'ok'; }), 'gsa'); } catch (e) { /* sin hoja de gases */ }
+    let kc = [], ke = [];
+    try { kc = repoLeerFiltrado('KAPTUS_CONTROLES', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    try { ke = repoLeerFiltrado('KAPTUS_EVENTOS', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    // Los nombres de columna salen de las propias filas (todas traen las mismas en producción).
+    const evoCols = [], visto = {};
+    Object.keys(porPid).forEach(function (pid) {
+      porPid[pid].evoluciones.forEach(function (e) { Object.keys(e).forEach(function (k) { if (!visto[k]) { visto[k] = true; evoCols.push(k); } }); });
+    });
+    Object.keys(porPid).forEach(function (pid) {
+      const b = porPid[pid];
+      b.hitos.sort(function (a, c) { return String(c.TIMESTAMP).localeCompare(String(a.TIMESTAMP)); });
+      b.evoluciones.sort(function (a, c) { return String(a.TURNO_KEY).localeCompare(String(c.TURNO_KEY)); });
+      b.evoluciones = b.evoluciones.map(function (e) { return evoCols.map(function (k) { return e[k] === undefined ? '' : e[k]; }); });
+      b.gsa.sort(function (a, c) { return (String(a.FECHA) + a.HORA).localeCompare(String(c.FECHA) + c.HORA); });
+      b.kaptus = (typeof _kaptusControlesDeFilas === 'function') ? _kaptusControlesDeFilas(kc.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+      b.kaptusEventos = (typeof _kaptusEventosDeFilas === 'function') ? _kaptusEventosDeFilas(ke.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+    });
+    return ok({ porPid: porPid, evoCols: evoCols, leidoEn: _tsAhora() });
+  } catch (e) { return err('obtenerHistorialUnidad: ' + e.message, ERR.INTERNO, e); }
+}
+
+/**
  * Historial de un episodio: hitos + evoluciones (activas y archivadas), por PATIENT_ID.
  */
 function obtenerHistorialPaciente(idCama, patientId) {

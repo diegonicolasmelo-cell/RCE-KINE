@@ -2021,3 +2021,33 @@ function inventarioReconciliarCONFIRMAR() {
   console.log(informe);
   return informe;
 }
+
+
+/**
+ * ⚡ medirHistorial() — SOLO LECTURA (v7.14, 23-nov-2026). Cuánto tarda abrir la sábana:
+ *   · por paciente (lo de antes: un viaje y seis hojas por cada cama), cama por cama;
+ *   · la unidad completa en un solo viaje (lo nuevo: después de esto, cambiar de cama no sale a Google).
+ * Correr desde el editor y copiar el registro.
+ */
+function medirHistorial() {
+  const out = [];
+  const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA) && c.PATIENT_ID; });
+  out.push('MEDICIÓN DEL HISTORIAL / SÁBANA · ' + camas.length + ' camas ocupadas');
+  let suma = 0;
+  camas.forEach(function (c) {
+    const t0 = Date.now();
+    const r = obtenerHistorialPaciente(String(c.ID_CAMA), String(c.PATIENT_ID));
+    const ms = Date.now() - t0; suma += ms;
+    out.push('   cama ' + c.ID_CAMA + ': ' + ms + ' ms' + (r && r.ok ? ' · ' + ((r.data && r.data.evoluciones) || []).length + ' evoluciones' : ' ⚠ ' + (r && r.error)));
+  });
+  out.push('   → por paciente, promedio ' + (camas.length ? Math.round(suma / camas.length) : 0) + ' ms por cambio de cama (más el viaje del navegador)');
+  const t1 = Date.now();
+  const u = obtenerHistorialUnidad();
+  const msU = Date.now() - t1;
+  let peso = 0;
+  try { peso = JSON.stringify(u.data || {}).length; } catch (e) { peso = -1; }
+  out.push('   → la unidad completa, un solo viaje: ' + msU + ' ms · ' + Math.round(peso / 1024) + ' KB' + (u && u.ok ? '' : ' ⚠ ' + (u && u.error)));
+  out.push('   Después de ese viaje, cambiar de cama en la sábana no consulta al servidor.');
+  console.log(out.join('\n'));
+  return out.join('\n');
+}

@@ -43,7 +43,7 @@ function calcularRespiratorio(evo) {
   if (['CPAP/PS', 'CFLEX', 'S/T'].indexOf(modo) !== -1 && fr > 0 && vt > 0) {
     calc.CALC_TOBIN = Math.round((fr / (vt / 1000)) * 10) / 10;
   }
-  if (['CNAF', 'OAF/CTAF'].indexOf(modo) !== -1 && spo2 > 0 && fio2 > 0 && fr > 0) {
+  if (['CNAF', 'OAF/CTAF', 'CTAF'].indexOf(modo) !== -1 && spo2 > 0 && fio2 > 0 && fr > 0) {
     // ROX estándar: SpO2 / FiO2 (fracción) / FR — corte clásico 4.88
     calc.CALC_IROX = Math.round(((spo2 / (fio2 / 100)) / fr) * 100) / 100;
   }

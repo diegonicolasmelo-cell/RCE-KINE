@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.13-entrega-historia">
+<meta name="rce-version" content="7.14-sabana-rapida">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5338,7 +5338,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.13-entrega-historia]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.14-sabana-rapida]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -8312,6 +8312,7 @@ function guardar() {
   const btn=$('btnGuardar'); btn.disabled=true; btn.textContent='⏳ Guardando...';
   toast('💾 Guardando en servidor...');
   const _exito=r=>{
+    histUnidadVencer();   // ⚡ la sábana en memoria ya no refleja lo recién guardado
     btn.disabled=false; btn.textContent='✅ Guardado';
     toast('✅ Evolución guardada correctamente');
     /* Texto DEFINITIVO. Si hubo edición manual, lo de pantalla ES lo guardado y
@@ -8630,6 +8631,38 @@ const REH_VARS = [
   { key: 'CPAX_TOTAL',     label: 'CPAx (0-50)',        color: '#7c3aed', max:50 },
 ];
 
+/* ⚡ HISTORIAL DE LA UNIDAD EN MEMORIA (v7.14, 23-nov-2026, Diego: «lo que más me importa es la
+   velocidad»). Un solo viaje trae la sábana de todos los pacientes en cama y queda en la memoria de
+   esta pestaña: cambiar de paciente ya no sale a Google, como en Kaptus Estación. Se refresca por
+   detrás si tiene más de un minuto o después de guardar. No se guarda en el disco del PC. */
+const _HU={ t:0, porPid:{}, cargando:false, cbs:[] };
+const HU_VIGENCIA_MS=60000;
+function histUnidadCargar(cb){
+  if(cb) _HU.cbs.push(cb);
+  if(_HU.cargando) return;
+  _HU.cargando=true;
+  const t0=Date.now();
+  gs('GET_HISTORIAL_UNIDAD',{}, d=>{
+    const cols=(d&&d.evoCols)||[], por={};
+    Object.keys((d&&d.porPid)||{}).forEach(pid=>{
+      const b=d.porPid[pid];
+      por[pid]={ hitos:b.hitos||[], gsa:b.gsa||[], kaptus:b.kaptus||[], kaptusEventos:b.kaptusEventos||[],
+        evoluciones:(b.evoluciones||[]).map(fila=>{ const o={}; for(let i=0;i<cols.length;i++) o[cols[i]]=fila[i]; return o; }) };
+    });
+    _HU.porPid=por; _HU.t=Date.now(); _HU.cargando=false; _HU.ms=_HU.t-t0;
+    const l=_HU.cbs.splice(0); l.forEach(f=>{ try{ f(true); }catch(e){} });
+  }, ()=>{ _HU.cargando=false; const l=_HU.cbs.splice(0); l.forEach(f=>{ try{ f(false); }catch(e){} }); });
+}
+function histUnidadVencer(){ _HU.t=0; }
+/** Pinta el historial de un paciente desde la memoria. false = no está en memoria. */
+function _tlDesdeMemoria(pid){
+  const b=pid&&_HU.porPid[String(pid)];
+  if(!b) return false;
+  TL_HITOS=b.hitos; TL_EVOS=b.evoluciones; TL_GSA=b.gsa; TL_KAPTUS=b.kaptus; TL_KAPTUS_EV=b.kaptusEventos;
+  renderTL();
+  return true;
+}
+
 function abrirTL(id, tab) {
   TLC = id;
   const c = DB.find(x => String(x.ID_CAMA) === String(id));
@@ -8639,11 +8672,20 @@ function abrirTL(id, tab) {
   // Abre en Resumen (vista sin clics) + filtros; el botón 🗒️ de la tarjeta abre la Sábana
   TL_TAB = tab || 'res'; TL_TURNO = 'all';
   _updateTLTabsUI(); _updateTLFiltersUI();
-  $('tlBody').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
 
   // Abrir modal
   $('tlp').classList.add('on');
   $('ovl').classList.add('on');
+
+  // ⚡ Desde la memoria de la unidad: al instante. Si está vieja, se refresca por detrás y se
+  // vuelve a pintar solo si sigue abierto el mismo paciente.
+  const pid = c && c.PATIENT_ID ? String(c.PATIENT_ID) : '';
+  if (pid && _tlDesdeMemoria(pid)) {
+    if (Date.now() - _HU.t > HU_VIGENCIA_MS) histUnidadCargar(ok => { if (ok && String(TLC) === String(id) && $('tlp').classList.contains('on')) _tlDesdeMemoria(pid); });
+    return;
+  }
+  $('tlBody').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
+  if (!_HU.cargando && Date.now() - _HU.t > HU_VIGENCIA_MS) histUnidadCargar();
 
   // Carga combinada hitos + evoluciones en una sola llamada
   gs('GET_HISTORIAL_PACIENTE', { idCama: id }, data => {
@@ -10980,7 +11022,7 @@ function genTexto() {
     const _pb=_pjoin([fl?`Flujo ${fl} L/min`:null, fio2?`FiO2 ${fio2}%`:null, spo2?`SpO2 ${spo2}%`:null, _numTxt('l_irox')?`índice ROX ${_numTxt('l_irox')}`:null]);
     _B('param'); if(_pb) L.push(`Parámetros: ${_pb}.`);
   } else if(sop==='Oxigenoterapia/OAF'){
-    if(['CNAF','OAF/CTAF'].includes(modo)){
+    if(['CNAF','OAF/CTAF','CTAF'].includes(modo)){
       const _fl=_np('r_flujo'), _tmp=gv('r_temp');
       _B('sop'); L.push(`Ventila espontáneo con apoyo de ${modo}${_humid?' con humidificación activa':''}.`);
       const _pb=_pjoin([_fl?`Flujo ${_fl} L/min`:null, _tmp?`T° ${_tmp}°C`:null, fio2?`FiO2 ${fio2}%`:null, fr?`FR ${fr} rpm`:null, gv('r_uma')?`UMA ${gv('r_uma')}`:null, spo2?`SpO2 ${spo2}%`:null, _numTxt('l_irox')?`índice ROX ${_numTxt('l_irox')}`:null]);
@@ -11440,7 +11482,7 @@ function calcResp(el) {
   if(ppl>0) set(L+'dp',`DP: ${(ppl-peepTot).toFixed(0)}`); else set(L+'dp','--');
   if(vt>0&&(ppl-peepTot)>0) set(L+'cesr',`${(vt/(ppl-peepTot)).toFixed(0)}`); else set(L+'cesr','--');
   if(['CPAP/PS','CFLEX'].includes(modo)&&fr>0&&vt>0) set(L+'tobin',`${(fr/(vt/1000)).toFixed(0)}`);
-  if(['CNAF','OAF/CTAF'].includes(modo)&&spo2>0&&fio2>0&&fr>0) set(L+'irox',`${((spo2/(fio2/100))/fr).toFixed(2)}`);
+  if(['CNAF','OAF/CTAF','CTAF'].includes(modo)&&spo2>0&&fio2>0&&fr>0) set(L+'irox',`${((spo2/(fio2/100))/fr).toFixed(2)}`);
   const ip=parseFloat(v(P+'ipap'))||0, ep=parseFloat(v(P+'epap'))||0;
   if(ip>0&&ep>0) set(L+'pscalc',`${ip-ep}`);
   const lit=parseFloat(v(P+'litros'))||0;
@@ -11922,7 +11964,7 @@ function renderParams(o) {
     h+=`<div class="row">${fld(P+'peep','CPAP',80)}${fld(P+'vt','VT ml',80)}${fld(P+'fr','FR rpm',75)}${fld(P+'fio2','FiO₂ %',80)}${fld(P+'spo2','SpO₂ %',80)}${fld(P+'pafi','PaFiO₂',80)}${esPost?'':_umaFld()}</div>`;
   } else if(modo==='CFLEX'){
     h+=`<div class="row">${fld(P+'ps','PS',70)}${fld(P+'peep','PEEP',70)}${fld(P+'vt','VT ml',80)}${fld(P+'fr','FR rpm',75)}${mon(L+'tobin','I.Tobin',true)}${fld(P+'fio2','FiO₂ %',80)}${fld(P+'spo2','SpO₂ %',80)}${fld(P+'pafi','PaFiO₂',80)}${esPost?'':_umaFld()}</div>`;
-  } else if(['CNAF','OAF/CTAF'].includes(modo)){
+  } else if(['CNAF','OAF/CTAF','CTAF'].includes(modo)){
     h+=`<div class="row">${fld(P+'flujo','Flujo L/m',80)}${fld(P+'temp','T° °C',70)}${fld(P+'fr','FR rpm',75)}${fld(P+'fio2','FiO₂ %',80)}${fld(P+'spo2','SpO₂ %',80)}${fld(P+'pafi','PaFiO₂',80)}${mon(L+'irox','IROX',true)}${esPost?'':_umaFld()}</div>`;
   } else if(modo==='NRC'){
     h+=`<div class="row">${fld(P+'litros','Litros L/m',88)}${fld(P+'fr','FR rpm',75)}${fld(P+'spo2','SpO₂ %',80)}${mon(L+'fio2nrc','FiO₂~')}${esPost?'':_umaFld()}</div>`;
@@ -13381,7 +13423,7 @@ function _sopPrevioAuto(){
   const sop=v('fSop'), modo=v('fModo');
   if(sop==='VNI') return 'VNI';
   if(sop==='Ambiente'||modo==='Sin soporte'||!sop) return 'Ambiente';
-  if(modo==='CNAF'||modo==='OAF/CTAF') return 'CNAF';
+  if(modo==='CNAF'||modo==='OAF/CTAF'||modo==='CTAF') return 'CNAF';
   if(sop==='Oxigenoterapia/OAF') return 'Naricera-NRC';
   return sop||'Ambiente';
 }
@@ -18145,7 +18187,7 @@ const _CAT_VARS={
       if(modo==='CPAP/PS'&&!$('cBNM')?.checked){ p=2; t='VM modo espontáneo'; }
       else { p=3; t='VM controlada/asistida'+($('cBNM')?.checked?' + BNM':''); }
     } else if(sop==='VNI'){ p=2; t='VNI'; }
-    else if(['CNAF','OAF/CTAF'].includes(modo)){ p=2; t=modo; }
+    else if(['CNAF','OAF/CTAF','CTAF'].includes(modo)){ p=2; t=modo; }
     return {pts:p,txt:t,dato:p>1}; // el default del formulario (espontánea) no cuenta como dato
   }},
   SAFI:{nombre:'Oxigenación (SAFI)',def2:300,def3:150,ev:(u2,u3)=>{
@@ -19867,6 +19909,8 @@ window.onload = function() {
     EVO_SET=new Set(EVOS_DIA.filter(e=>String(e.TURNO_KEY)===`${_f0}-${SHIFT}`).map(e=>String(e.ID_CAMA)));
     if(window.Turnos) Turnos.init(b.asignacion);
     renderGrid(); loading(false); tutHolaMostrar(); serviInit();
+    // ⚡ La sábana de la unidad se trae por detrás, cuando la grilla ya está pintada.
+    setTimeout(()=>histUnidadCargar(), 1500);
   }).catch(()=>{ _bootLegacy(); });
 };
 

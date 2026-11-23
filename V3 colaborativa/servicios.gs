@@ -2683,7 +2683,7 @@ function _entParams(e) {
   // Venturi (MMV) va SOLO con su FiO₂. En VM ninguno de los dos dice nada y
   // arrastrarlos ensuciaba la línea con restos del soporte anterior.
   const sop = String(e.VENT_SOPORTE || ''), modo = String(e.VENT_MODO || '');
-  const esCNAF = sop === 'CNAF' || /^(CNAF|OAF\/CTAF)$/i.test(modo);
+  const esCNAF = sop === 'CNAF' || /^(CNAF|OAF\/CTAF|CTAF)$/i.test(modo);
   // MR = mascarilla de reservorio (antes de ago-2026 se registraba «Mascarilla»)
   if (/^(NRC|Naricera(-NRC)?|MR|Mascarilla)$/i.test(modo)) push('L', 'VENT_LITROS');
   if (esCNAF) push('Flujo', 'VENT_FLUJO');
@@ -5970,6 +5970,52 @@ function obtenerEvosDelDia(fecha) {
 }
 
 /**
+ * ⚡ Historial de TODA LA UNIDAD en un solo viaje (v7.14, 23-nov-2026, Diego: «lo que más me
+ * importa es la velocidad»). El historial por paciente lee seis hojas por cada cambio de cama;
+ * esto lee cada hoja UNA vez para todos los pacientes en cama, y el navegador lo guarda: pasar
+ * de una sábana a otra ya no sale a Google (como Kaptus Estación).
+ * Las evoluciones viajan en columnas (nombres una vez + filas) para pesar menos.
+ * @return {{ok, data:{porPid:{pid:{hitos,evoluciones,gsa,kaptus,kaptusEventos}}, evoCols:[...], leidoEn}}}
+ */
+function obtenerHistorialUnidad() {
+  try {
+    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA) && c.PATIENT_ID; });
+    const pids = {};
+    camas.forEach(function (c) { pids[String(c.PATIENT_ID)] = true; });
+    const enPids = function (v) { return pids[String(v).trim()] === true; };
+    const porPid = {};
+    Object.keys(pids).forEach(function (p) { porPid[p] = { hitos: [], evoluciones: [], gsa: [], kaptus: [], kaptusEventos: [] }; });
+    if (!Object.keys(pids).length) return ok({ porPid: porPid, evoCols: [], leidoEn: _tsAhora() });
+    const meter = function (lista, campo) {
+      lista.forEach(function (f) { const b = porPid[String(f.PATIENT_ID).trim()]; if (b) b[campo].push(f); });
+    };
+    meter(repoLeerFiltrado('TIMELINE', 'PATIENT_ID', enPids), 'hitos');
+    meter(repoLeerFiltrado('EVOLUCIONES', 'PATIENT_ID', enPids), 'evoluciones');
+    // El archivo casi nunca tiene filas de un paciente en cama, pero mirarlo cuesta una sola columna.
+    meter(repoLeerFiltrado('EVOLUCIONES_ARCHIVO', 'PATIENT_ID', enPids), 'evoluciones');
+    try { meter(repoLeerFiltrado('GSA_IMPORTADAS', 'PATIENT_ID', enPids).filter(function (g) { return String(g.ESTADO) === 'ok'; }), 'gsa'); } catch (e) { /* sin hoja de gases */ }
+    let kc = [], ke = [];
+    try { kc = repoLeerFiltrado('KAPTUS_CONTROLES', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    try { ke = repoLeerFiltrado('KAPTUS_EVENTOS', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    // Los nombres de columna salen de las propias filas (todas traen las mismas en producción).
+    const evoCols = [], visto = {};
+    Object.keys(porPid).forEach(function (pid) {
+      porPid[pid].evoluciones.forEach(function (e) { Object.keys(e).forEach(function (k) { if (!visto[k]) { visto[k] = true; evoCols.push(k); } }); });
+    });
+    Object.keys(porPid).forEach(function (pid) {
+      const b = porPid[pid];
+      b.hitos.sort(function (a, c) { return String(c.TIMESTAMP).localeCompare(String(a.TIMESTAMP)); });
+      b.evoluciones.sort(function (a, c) { return String(a.TURNO_KEY).localeCompare(String(c.TURNO_KEY)); });
+      b.evoluciones = b.evoluciones.map(function (e) { return evoCols.map(function (k) { return e[k] === undefined ? '' : e[k]; }); });
+      b.gsa.sort(function (a, c) { return (String(a.FECHA) + a.HORA).localeCompare(String(c.FECHA) + c.HORA); });
+      b.kaptus = (typeof _kaptusControlesDeFilas === 'function') ? _kaptusControlesDeFilas(kc.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+      b.kaptusEventos = (typeof _kaptusEventosDeFilas === 'function') ? _kaptusEventosDeFilas(ke.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+    });
+    return ok({ porPid: porPid, evoCols: evoCols, leidoEn: _tsAhora() });
+  } catch (e) { return err('obtenerHistorialUnidad: ' + e.message, ERR.INTERNO, e); }
+}
+
+/**
  * Historial de un episodio: hitos + evoluciones (activas y archivadas), por PATIENT_ID.
  */
 function obtenerHistorialPaciente(idCama, patientId) {
@@ -7142,6 +7188,7 @@ var KAPTUS_EVENTOS = {
   DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
   CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
   IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
+  TRASLADO: 'Cambio de cama',
   // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
   NOTA: 'Nota',
 };
@@ -7258,6 +7305,11 @@ function kaptusControlesDeEpisodio(patientId) {
   if (!patientId) return [];
   let filas = [];
   try { filas = repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
+  return _kaptusControlesDeFilas(filas);
+}
+
+/** Filas de KAPTUS_CONTROLES → lo que lee la sábana (también para la unidad completa). */
+function _kaptusControlesDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || null; } catch (e) { return null; } };
   return filas.map(function (f) {
     return {
@@ -7324,9 +7376,21 @@ function kaptusDesdeServidor(cuerpo) {
   const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
   const firmas = _kaptusFirmasPorCorreo();
   const recibidos = [], rechazados = [];
+  // 🔀 Cambios de cama primero (23-nov-2026, Diego: «necesito la certeza de que si muevo un
+  // paciente en el celular también se mueve en el RCE»). Van antes que el resto porque los
+  // controles que vienen detrás ya traen la cama nueva. Fuera del candado del lote: mover la
+  // cama toma su propio candado.
+  const yaMovidos = {};
+  lista.forEach(function (it) {
+    if (!it || it.tipo !== 'EVENTO' || String(it.evento || '').toUpperCase() !== 'TRASLADO') return;
+    const id = String(it.id || '');
+    const r = _kaptusAplicarTraslado(it, nCamas, firmas);
+    if (r.ok) { yaMovidos[id] = r; } else { rechazados.push({ id: id, motivo: r.motivo }); yaMovidos[id] = r; }
+  });
   const r = _pulseConLock(function () {
     lista.forEach(function (it) {
       const id = String((it && it.id) || '');
+      if (yaMovidos[id] && !yaMovidos[id].ok) return;
       const no = function (m) { rechazados.push({ id: id, motivo: m }); };
       if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
       const cama = parseInt(it.cama, 10);
@@ -7389,6 +7453,11 @@ function kaptusEventosDeEpisodio(patientId) {
   if (!patientId) return [];
   let filas = [];
   try { filas = repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
+  return _kaptusEventosDeFilas(filas);
+}
+
+/** Filas de KAPTUS_EVENTOS → lo que lee la sábana (también para la unidad completa). */
+function _kaptusEventosDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
   return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
     const datos = parse(f.DATOS_JSON);
@@ -7494,6 +7563,33 @@ function kaptusHistoriasEntrega(cuerpo) {
   });
   _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)');
   return { ok: true, historias: historias };
+}
+
+/** «UCI-03» o «3» → 3. */
+function _kaptusNumCama(x) {
+  const m = /(\d+)\s*$/.exec(String(x || ''));
+  return m ? parseInt(m[1], 10) : NaN;
+}
+
+/**
+ * Un cambio de cama de Kaptus en el RCE: lo mismo que «mover a cama vacía». Se aplica una sola
+ * vez: si el paciente ya está en la cama nueva (reintento, o lo movieron a mano en el RCE), no se
+ * hace nada y se da por recibido.
+ * @return {{ok:boolean, motivo?:string}}
+ */
+function _kaptusAplicarTraslado(it, nCamas, firmas) {
+  const datos = it.datos || {};
+  const desde = _kaptusNumCama(datos.desde), hasta = _kaptusNumCama(datos.hasta);
+  if (!(desde >= 1 && desde <= nCamas) || !(hasta >= 1 && hasta <= nCamas) || desde === hasta) return { ok: false, motivo: 'TRASLADO_CAMAS_INVALIDAS' };
+  const O = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(desde)) || {};
+  const D = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(hasta)) || {};
+  const ocupada = function (c) { return esVerdadero(c.OCUPADA) && !!c.PATIENT_ID; };
+  if (!ocupada(O) && ocupada(D)) return { ok: true, yaEstaba: true };
+  if (!ocupada(O)) return { ok: false, motivo: 'TRASLADO_ORIGEN_VACIA' };
+  if (ocupada(D)) return { ok: false, motivo: 'TRASLADO_DESTINO_OCUPADA' };
+  const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
+  const r = moverACamaVacia(String(desde), String(hasta), { firma: firma, email: '' });
+  return r && r.ok ? { ok: true } : { ok: false, motivo: 'TRASLADO_FALLO' };
 }
 
 

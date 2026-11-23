@@ -54,7 +54,7 @@ function calcularRespiratorio(evo) {
   if (['CPAP/PS', 'CFLEX', 'S/T'].indexOf(modo) !== -1 && fr > 0 && vt > 0) {
     calc.CALC_TOBIN = Math.round((fr / (vt / 1000)) * 10) / 10;
   }
-  if (['CNAF', 'OAF/CTAF'].indexOf(modo) !== -1 && spo2 > 0 && fio2 > 0 && fr > 0) {
+  if (['CNAF', 'OAF/CTAF', 'CTAF'].indexOf(modo) !== -1 && spo2 > 0 && fio2 > 0 && fr > 0) {
     // ROX estándar: SpO2 / FiO2 (fracción) / FR — corte clásico 4.88
     calc.CALC_IROX = Math.round(((spo2 / (fio2 / 100)) / fr) * 100) / 100;
   }
@@ -614,7 +614,7 @@ function generarTextoEvolucion(d) {
     if (spo2 > 0) ventStr += `, SpO₂ ${spo2}%`;
     if (pafi > 0) ventStr += `, PaFiO₂ ${pafi}`;
     txt.push(ventStr + '.');
-  } else if (modo === 'CNAF' || modo === 'OAF/CTAF' || sop === 'CNAF') {
+  } else if (modo === 'CNAF' || modo === 'OAF/CTAF' || modo === 'CTAF' || sop === 'CNAF') {
     // v2: CNAF/OAF es un MODO bajo soporte 'Oxigenoterapia/OAF' (sop==='CNAF' cubre filas v1)
     const temp = vn('VENT_TEMP'), umaC = v('KTM_UMA');
     txt.push(`Ventila espontáneo con apoyo de ${modo || 'CNAF'}${hact ? ' con humidificación activa' : ''}.`);

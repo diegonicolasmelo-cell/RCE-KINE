@@ -111,6 +111,25 @@ const path = require('path');
   eq('la tarjeta de la cama trae el botón de la Sábana', BTN, true);
 
   eq('sin errores de página', errs.filter(e => !/favicon|net::|Failed to load resource/.test(e)).join(' | '), '');
+  // ⚡ v7.14: con la sábana de la unidad en memoria, cambiar de paciente NO llama al servidor.
+  {
+    const antes = PEDIDOS.length;
+    const M = await p.evaluate(h => {
+      cerrarTL();
+      DB = [{ ID_CAMA: '3', OCUPADA: true, PATIENT_ID: 'p3' }, { ID_CAMA: '5', OCUPADA: true, PATIENT_ID: 'p5' }];
+      _HU.porPid = { p3: Object.assign({}, h, { kaptusEventos: [] }), p5: { hitos: [], evoluciones: [], gsa: [], kaptus: [], kaptusEventos: [] } };
+      _HU.t = Date.now();
+      abrirTL('3', 'sab');
+      const conTabla = !!document.querySelector('#tlBody table.sab-t');
+      sabIr(1);
+      return { conTabla, cama: String(TLC) };
+    }, HIST);
+    await p.waitForTimeout(100);
+    eq('desde la memoria, la sábana se pinta al instante', M.conTabla, true);
+    eq('la flecha pasa a la cama siguiente', M.cama, '5');
+    eq('…sin pedirle nada al servidor', PEDIDOS.slice(antes).filter(x => /HISTORIAL/.test(x[0])).length, 0);
+  }
+
   await b.close();
   if (fails.length) { console.log('\n❌ ' + fails.length + ' FALLOS'); process.exit(1); }
   console.log('\n✅ sabana: todo en orden');

@@ -87,5 +87,22 @@ manda([{ id: 'ev-a0003', tipo: 'EVENTO', evento: 'NOTA', cama: 3, horaToma: SIM.
 const h2 = (api('GET_HISTORIAL_PACIENTE', { patientId: 'pid-3' }, null).data || {}).kaptusEventos || [];
 eq('un evento libre se ve en la sábana con su texto', (h2.find(x => x.CODIGO === 'NOTA') || {}).NOMBRE, 'Electroencefalograma');
 
+console.log('\n7 · Cambio de cama desde el celular');
+Object.assign(cama(8), { OCUPADA: true, PATIENT_ID: 'pid-8', VIA_AEREA: 'TOT', TS_INGRESO: hace(1) + ' 08:00' });
+Object.assign(cama(9), { OCUPADA: false, PATIENT_ID: '' });
+const tras = id => ({ id, tipo: 'EVENTO', evento: 'TRASLADO', cama: 9, horaToma: SIM.fecha + ' 09:50', autor: 'kine.prueba@demo.cl', datos: { desde: 'UCI-08', hasta: 'UCI-09' } });
+r = manda([tras('ev-tr001'), item('ctl-tr001', { cama: 9, horaToma: SIM.fecha + ' 09:55' })]);
+eq('el traslado y el control que viene detrás entran', r.recibidos, ['ev-tr001', 'ctl-tr001']);
+eq('el paciente quedó en la cama 9', cama(9).PATIENT_ID, 'pid-8');
+eq('la cama 8 quedó libre', String(cama(8).OCUPADA), 'false');
+eq('el control quedó con su paciente', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-tr001') || {}).PATIENT_ID, 'pid-8');
+r = manda([tras('ev-tr001')]);
+eq('reenviar el mismo traslado no hace nada raro', r.recibidos, ['ev-tr001']);
+eq('…y el paciente sigue en la 9', cama(9).PATIENT_ID, 'pid-8');
+Object.assign(cama(10), { OCUPADA: true, PATIENT_ID: 'pid-10' });
+r = manda([{ ...tras('ev-tr002'), datos: { desde: 'UCI-09', hasta: 'UCI-10' } }]);
+eq('a una cama ocupada no se mueve', r.rechazados[0] && r.rechazados[0].motivo, 'TRASLADO_DESTINO_OCUPADA');
+eq('…y nadie se movió', [cama(9).PATIENT_ID, cama(10).PATIENT_ID], ['pid-8', 'pid-10']);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
