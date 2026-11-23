@@ -99,7 +99,16 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   misma vía aérea y soporte. Turno ya guardado: no se pisa, aparece «📱 Actualizar con el celular».
   🪤 Los parámetros son `type=number`: el decimal va con PUNTO aunque la planilla guarde coma.
   Se carga ANTES de `_snapIniEstado`, para que las cascadas no lo tomen como cambio. Guardia
-  `evolucion_desde_kaptus.js`. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  `evolucion_desde_kaptus.js`.
+  · Mismo día, Diego: «debe sincronizar a la vía aérea actual… generalmente irá adelante siempre
+  [Kaptus]… hay que dar la opción de modificarlo en el RCE». Se dio vuelta el 🔒 de arriba: la vía
+  aérea y el soporte del celular MANDAN, pero se aplican DESPUÉS de la foto de llegada y por la
+  puerta de la 7.00 — el evento de vía aérea que el celular registró en el turno (`kaptus.eventosVA`,
+  con su código) se ANUNCIA en «¿Qué pasó hoy con la vía aérea?» (`setEventoVA`), que desbloquea
+  la vía aérea y abre su bloque. El RCE sigue exigiendo el detalle (PVE o tipo de extubación) antes
+  de guardar: así `EXT_OCURRIO` y los relojes no se pierden. Sin evento en el celular la vía aérea
+  NO se mueve (línea fina 7.00) y el encabezado lo avisa. 🪤 El CNAF del RCE es soporte
+  «Oxigenoterapia/OAF» + modo «CNAF», no soporte «CNAF». Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 

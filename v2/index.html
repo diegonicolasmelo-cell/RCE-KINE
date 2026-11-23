@@ -6128,6 +6128,8 @@ function abrirPanel(id, esIng, verFicha) {
         if(r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(r.previa);
+        // …y la vía aérea del celular, DESPUÉS de la foto de llegada (pide declarar el evento).
+        if(r.kaptus) _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus));
         fichaAplicar(_fichaAbierta);
         _avisoGapTurnos(String(r.previa.TURNO_KEY||''), fecha, c);
         _mostrarEditorTexto(null);
@@ -6137,6 +6139,7 @@ function abrirPanel(id, esIng, verFicha) {
         if(r && r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(null);   // sin turno anterior no hay «antes» que mostrar
+        if(r && r.kaptus) _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus));
         fichaAplicar(_fichaAbierta);
         _avisoGapTurnos('', fecha, c);
         _mostrarEditorTexto(null);
@@ -6830,20 +6833,71 @@ function _kaptusAlFormulario(k){
   _kaptusAviso(k, n, false);
   return n;
 }
+/* 📱 Vía aérea y soporte del celular (23-nov, Diego: «debe sincronizar a la vía aérea actual…
+   generalmente irá adelante siempre [Kaptus]… hay que dar la opción de modificarlo en el RCE»).
+   Se aplica DESPUÉS de `_snapIniEstado`, como si el colega la cambiara a mano: la llegada sigue
+   siendo la del RCE, así que al guardar el RCE pide declarar el evento (extubación, TQT…) y la
+   estadística no lo pierde. Los campos quedan editables. Devuelve el texto del cambio o ''. */
+/* El evento de vía aérea del celular se ANUNCIA en la fila «¿Qué pasó hoy con la vía aérea?»
+   (setEventoVA): eso desbloquea la vía aérea, la fija y abre el bloque donde el RCE completa el
+   detalle (PVE, tipo de extubación, calibre…). Sin evento en el celular, la vía aérea no se mueve
+   (la línea fina de la 7.00: solo la cambia un evento) y solo se avisa. */
+const _KAPTUS_EV_VA={EXTUBACION:'ext',EXTUBACION_ACCIDENTAL:'ext',AUTOEXTUBACION:'ext',INTUBACION:'intub',REINTUBACION:'reintub',TQT:'tqt',DECANULACION:'decan'};
+let _kaptusSinEventoVA='';
+function _kaptusViaAerea(k){
+  _kaptusSinEventoVA='';
+  if(!k||!k.datos) return '';
+  const d=k.datos, va=String(d.VENT_VIA_AEREA||''), sop=String(d.VENT_SOPORTE||'');
+  if(!va || typeof _VA_VALIDAS==='undefined' || !_VA_VALIDAS.includes(va)) return '';
+  if(va===v('fVA') && (!sop || sop===v('fSop'))) return '';
+  const antes=(v('fVA')||'—')+(v('fSop')?' '+v('fSop'):'');
+  if(va!==v('fVA')){
+    const ult=(k.eventosVA||[]).filter(e=>_KAPTUS_EV_VA[e.codigo]).pop();
+    const yaDeclarado = typeof _eventoVADeclarado==='function' && _eventoVADeclarado()!=='nada';
+    if(ult && !yaDeclarado && typeof setEventoVA==='function') setEventoVA(_KAPTUS_EV_VA[ult.codigo]);
+    if(va!==v('fVA') && $('fVA').disabled){ _kaptusSinEventoVA=va+(sop?' '+sop:''); return ''; }
+    if(va!==v('fVA')){ $('fVA').value=va; cascadeVA(sop||undefined); }
+  }
+  if(sop && sop!==v('fSop') && [...$('fSop').options].some(o=>o.value===sop)){ $('fSop').value=sop; cascadeSop(d.VENT_MODO||undefined); }
+  // El cascadeo repuebla modo y parámetros: se vuelven a poner los del celular.
+  _kaptusAlFormulario(k);
+  const tip='Del celular · control de las '+(k.hora||'');
+  ['fVA','fSop'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('desde-kaptus'); e.title=tip; } });
+  if(typeof _antesPintar==='function') try{ _antesPintar(); }catch(_){}
+  _formDirty=true;
+  return antes+' → '+va+(sop?' '+sop:'');
+}
 /** La línea del encabezado del panel: qué control del celular se cargó (o el botón para cargarlo). */
 function _kaptusAviso(k, n, conBoton){
   const ri=$('spRepInfo'); if(!ri||!k) return;
   const txt = conBoton
     ? `<button type="button" class="hbtn" style="font-size:.7rem;padding:2px 8px;" onclick="_kaptusActualizar()">📱 Actualizar con el celular (${k.hora})</button>`
     : `📱 ${n} valor${n===1?'':'es'} del celular · control de las ${k.hora}`;
-  ri.innerHTML = (ri.textContent && !conBoton && ri.dataset.kaptus!=='1' ? ri.textContent+' · ' : '') + txt;
+  // La línea original («Datos replicados del turno…») se guarda una vez y se conserva delante.
+  if(ri.dataset.kaptus!=='1') ri.dataset.base = ri.style.display==='none' ? '' : (ri.textContent||'');
+  const base = conBoton ? '' : (ri.dataset.base||'');
+  ri.innerHTML = (base ? base+' · ' : '') + txt;
   ri.dataset.kaptus='1'; ri.style.display='';
 }
 function _kaptusActualizar(){
   if(!_kaptusTurno) return;
   const n=_kaptusAlFormulario(_kaptusTurno);
+  const cambioVA=_kaptusViaAerea(_kaptusTurno);
   _formDirty=true;
-  toast(n ? `📱 ${n} valores del celular cargados (control de las ${_kaptusTurno.hora}). Revisa y guarda.` : 'El celular no trae valores nuevos para este formulario.');
+  _kaptusAvisoVA(_kaptusTurno, cambioVA);
+  toast(n||cambioVA ? `📱 Valores del celular cargados (control de las ${_kaptusTurno.hora}).${cambioVA?' Vía aérea: '+cambioVA+'.':''} Revisa y guarda.` : 'El celular no trae valores nuevos para este formulario.');
+}
+/** Tras cargar la vía aérea del celular: lo dice en el encabezado, con el evento que la explica. */
+function _kaptusAvisoVA(k, cambio){
+  const ri=$('spRepInfo'); if(!ri||!k) return;
+  const evs=(k.eventosVA||[]).map(e=>e.nombre+' '+e.hora).join(', ');
+  if(!cambio){
+    if(_kaptusSinEventoVA){ ri.innerHTML+=` · <b style="color:#b45309;">📱 El celular dice ${_kaptusSinEventoVA} sin evento de vía aérea: si cambió, decláralo arriba</b>`; ri.style.display=''; }
+    else if(evs){ ri.innerHTML+=' · 📱 En el celular: '+evs; ri.style.display=''; }
+    return;
+  }
+  ri.innerHTML+=` · <b style="color:#047857;">📱 Vía aérea del celular: ${cambio}${evs?' ('+evs+')':''}</b> — completa el detalle del evento en su bloque`;
+  ri.style.display='';
 }
 
 function fillForm(s) {

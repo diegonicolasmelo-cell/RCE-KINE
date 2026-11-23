@@ -5,8 +5,8 @@
 //      ni uno anulado).
 //   2. Turno NUEVO: encima de lo replicado se cargan los valores del celular (parámetros, FiO2,
 //      GCS, SAS, «sin DVA») y quedan marcados en verde con la hora.
-//   3. 🔒 La vía aérea y el soporte NO cambian aunque el celular diga otra cosa; el modo cambia
-//      solo con la misma vía aérea y soporte.
+//   3. La vía aérea y el soporte del celular MANDAN (Diego: «generalmente irá adelante siempre»),
+//      pero se aplican después de la foto de llegada: el RCE sigue pidiendo declarar el evento.
 //   4. Turno YA GUARDADO: no se pisa nada; aparece «Actualizar con el celular» y al tocarlo carga.
 // Uso: node build/checks/evolucion_desde_kaptus.js
 const fs = require('fs');
@@ -72,10 +72,23 @@ const { chromium } = require('playwright-core');
   eq('los campos cargados quedan en verde con la hora', [R2.verde, /10:40/.test(R2.titulo)], [true, true]);
   eq('el encabezado dice que vino del celular', /del celular · control de las 10:40/.test(R2.aviso), true);
 
-  console.log('\n3 · La vía aérea y el soporte no los cambia el celular');
-  await abrir({ actual: null, previa, kaptus: { hora: '11:00', datos: { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'CNAF', VENT_MODO: 'CNAF', VENT_FIO2: 40 } } });
-  const R3 = await p.evaluate(() => ({ va: v('fVA'), sop: v('fSop'), modo: v('fModo') }));
-  eq('vía aérea, soporte y modo siguen los del RCE', [R3.va, R3.sop, R3.modo], ['TOT', 'VM', 'ACVC']);
+  console.log('\n3 · La vía aérea del celular manda (Kaptus va adelante): su evento se anuncia en el RCE');
+  await abrir({ actual: null, previa, kaptus: { hora: '11:00', datos: { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'Oxigenoterapia/OAF', VENT_MODO: 'CNAF', VENT_FIO2: 40 },
+    eventosVA: [{ codigo: 'EXTUBACION', nombre: 'Extubación', hora: '10:30' }] } });
+  const R3 = await p.evaluate(() => ({ va: v('fVA'), sop: v('fSop'), modo: v('fModo'), verde: $('fVA').classList.contains('desde-kaptus'), llegada: _iniVA,
+    anunciado: _evVAAnunciado, aviso: $('spRepInfo').textContent, avisos: _avisosTransicion().map(a => a.ev), editable: !$('fVA').disabled }));
+  eq('vía aérea, soporte y modo quedan los del celular', [R3.va, R3.sop, R3.modo], ['Natural', 'Oxigenoterapia/OAF', 'CNAF']);
+  eq('la extubación queda anunciada en «¿Qué pasó hoy con la vía aérea?»', R3.anunciado, 'ext');
+  eq('…la vía aérea queda en verde y se puede corregir en el RCE', [R3.verde, R3.editable], [true, true]);
+  eq('la llegada sigue siendo la del RCE', R3.llegada, 'TOT');
+  eq('el encabezado nombra el cambio y el evento del celular', /TOT VM → Natural Oxigenoterapia\/OAF \(Extubación 10:30\)/.test(R3.aviso), true);
+  eq('al guardar, el RCE pide completar la extubación (PVE o tipo)', R3.avisos, ['ext']);
+
+  console.log('\n3b · Sin evento en el celular, la vía aérea no se mueve: se avisa');
+  await abrir({ actual: null, previa, kaptus: { hora: '11:00', datos: { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'CNAF', VENT_FIO2: 40 } } });
+  const R3b = await p.evaluate(() => ({ va: v('fVA'), anunciado: _evVAAnunciado, aviso: $('spRepInfo').textContent }));
+  eq('la vía aérea sigue la del RCE', [R3b.va, R3b.anunciado], ['TOT', 'nada']);
+  eq('…y el encabezado lo dice', /El celular dice Natural CNAF sin evento/.test(R3b.aviso), true);
 
   console.log('\n4 · Turno ya guardado: no se pisa; se ofrece el botón');
   await abrir({ actual: Object.assign({}, previa, { TURNO_KEY: '2026-08-09-Dia' }), previa, kaptus });

@@ -5887,6 +5887,14 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
       const delTurno = kaptusControlesDeEpisodio(_pidK).filter(function (k) { return k.TURNO_KEY === tk && k.ESTADO !== 'anulado'; });
       const u = delTurno[delTurno.length - 1];   // ya vienen ordenados por hora
       if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: u.datos || {} };
+      // Los eventos de vía aérea que el celular registró en este turno: el formulario los nombra
+      // cuando la vía aérea del celular no es la que trae el RCE.
+      if (typeof kaptusEventosDeEpisodio === 'function') {
+        const VA = ['INTUBACION', 'EXTUBACION', 'EXTUBACION_ACCIDENTAL', 'AUTOEXTUBACION', 'REINTUBACION', 'TQT', 'DECANULACION', 'FALLA_POST_EXTUB'];
+        const evs = kaptusEventosDeEpisodio(_pidK).filter(function (x) { return x.TURNO_KEY === tk && VA.indexOf(x.CODIGO) !== -1; })
+          .map(function (x) { return { codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16) }; });
+        if (evs.length) kaptus = Object.assign(kaptus || { hora: '', firma: '', datos: {} }, { eventosVA: evs });
+      }
     }
     return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos), kaptus: kaptus });
   } catch (e) { return err('obtenerEvoTurno: ' + e.message, ERR.INTERNO, e); }
