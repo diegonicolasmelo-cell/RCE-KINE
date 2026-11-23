@@ -18122,7 +18122,7 @@ function _pedirFirma(){
   if(enForm) return Promise.resolve(enForm);
   let ult=''; try{ ult=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
   return new Promise(res=>{
-    const opts=[]; try{ const tmp=document.createElement('select'); fillFirmaSelect(tmp); tmp.querySelectorAll('option').forEach(o=>{ if(o.value) opts.push(o.value); }); }catch(e){}
+    const opts=[]; try{ const tmp=document.createElement('select'); _llenarFirmas(tmp); tmp.querySelectorAll('option').forEach(o=>{ if(o.value) opts.push(o.value); }); }catch(e){}
     const sel='<select id="epFirmaSel" style="width:100%;height:36px;margin-top:6px;"><option value="">— firma —</option>'+
       opts.map(o=>`<option value="${o}"${o===ult?' selected':''}>${o}</option>`).join('')+'</select>';
     uiConfirm({ icono:'✍️', titulo:'¿Quién midió?', mensaje:'La firma viaja con la medición: dice de dónde salió el dato.', detalle:sel, confirmar:'Guardar' })
@@ -19098,6 +19098,17 @@ function gsaBandejaContar(){
     if(b) b.style.fontWeight=n?'700':'';
   }, ()=>{});
 }
+/** Llena un selector con las firmas de la unidad. `fillFirmaSelect` vive DENTRO del módulo de
+ *  turnos (no es global): llamarlo directo fallaba en silencio y la lista quedaba vacía (reporte
+ *  de Diego, 23-nov-2026, en la ventana 📝). Si el módulo no está, copia las opciones del formulario. */
+function _llenarFirmas(sel, actual){
+  if(!sel) return;
+  if(window.Turnos && typeof Turnos.fillFirmaSelect==='function'){ Turnos.fillFirmaSelect(sel, actual||''); }
+  else { const f=$('fFirma'); if(f) sel.innerHTML=f.innerHTML; }
+  if(sel.options.length<=1){ const f=$('fFirma'); if(f && f.options.length>1) sel.innerHTML=f.innerHTML; }
+  if(actual) sel.value=actual;
+}
+
 /* ══ ✏️ IDENTIFICACIÓN SIN ABRIR EL FORMULARIO (v7.15) ══════════════════════ */
 let _ID_CAMA='';
 function identAbrir(idCama){
@@ -19129,10 +19140,9 @@ function historiaAbrir(idCama){
   $('histTit').textContent='📝 Historia para la entrega · Cama '+idCama;
   $('histTxt').value=c.HISTORIA_ENTREGA||'';
   $('histSello').textContent=c.HISTORIA_ENTREGA?('Guardada por '+(c.HISTORIA_FIRMA||'—')+' · '+(c.HISTORIA_FECHA||'')):'Sin historia guardada';
-  const sel=$('histFirma'); try{ fillFirmaSelect(sel); }catch(e){}
   let ult=''; try{ ult=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
   if(v('fFirma')) ult=v('fFirma');
-  if(ult) sel.value=ult;
+  _llenarFirmas($('histFirma'), ult);
   historiaContar();
   $('histMod').classList.add('on'); $('ovl').classList.add('on');
   setTimeout(()=>$('histTxt').focus(),50);
