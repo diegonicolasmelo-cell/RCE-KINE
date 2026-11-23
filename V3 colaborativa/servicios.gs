@@ -7388,6 +7388,15 @@ function kaptusDesdeServidor(cuerpo) {
   const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
   const firmas = _kaptusFirmasPorCorreo();
   const recibidos = [], rechazados = [];
+  // 🔁 Lo que ya llegó una vez, o lo que manda el relleno de lo anterior (23-nov-2026), NO vuelve a
+  // mover camas, equipos ni filtros: repetir un traslado viejo movería al paciente de nuevo, y una
+  // fecha de filtro vieja pisaría la última edición. Solo se guarda (el guardado es por id).
+  const ids = {};
+  lista.forEach(function (it) { if (it && it.id) ids[String(it.id)] = true; });
+  const vistos = {};
+  try { repoLeerFiltrado('KAPTUS_EVENTOS', 'ID_EVENTO', function (v) { return ids[String(v)] === true; }).forEach(function (f) { vistos[String(f.ID_EVENTO)] = true; }); } catch (e) { /* sin hoja */ }
+  try { repoLeerFiltrado('KAPTUS_CONTROLES', 'ID_CONTROL', function (v) { return ids[String(v)] === true; }).forEach(function (f) { vistos[String(f.ID_CONTROL)] = true; }); } catch (e) { /* sin hoja */ }
+  const conEfecto = function (it) { return it && it.relleno !== true && !vistos[String(it.id || '')]; };
   // 🔀 Cambios de cama primero (23-nov-2026, Diego: «necesito la certeza de que si muevo un
   // paciente en el celular también se mueve en el RCE»). Van antes que el resto porque los
   // controles que vienen detrás ya traen la cama nueva. Fuera del candado del lote: mover la
@@ -7396,6 +7405,7 @@ function kaptusDesdeServidor(cuerpo) {
   lista.forEach(function (it) {
     if (!it || it.tipo !== 'EVENTO' || String(it.evento || '').toUpperCase() !== 'TRASLADO') return;
     const id = String(it.id || '');
+    if (!conEfecto(it)) { yaMovidos[id] = { ok: true }; return; }
     const r = _kaptusAplicarTraslado(it, nCamas, firmas);
     if (r.ok) { yaMovidos[id] = r; } else { rechazados.push({ id: id, motivo: r.motivo }); yaMovidos[id] = r; }
   });
@@ -7404,7 +7414,7 @@ function kaptusDesdeServidor(cuerpo) {
   // RECIENTE del lote (control o cambio de equipo). También fuera del candado del lote.
   const ultEquipos = {};
   lista.forEach(function (it) {
-    if (!it || !Array.isArray(it.equipos) || !it.equipos.length) return;
+    if (!it || !Array.isArray(it.equipos) || !it.equipos.length || !conEfecto(it)) return;
     const c = parseInt(it.cama, 10), ts = String(it.horaToma || '');
     if (!(c >= 1 && c <= nCamas + KAPTUS_CAMAS_PRUEBA)) return;
     if (!ultEquipos[c] || ts >= ultEquipos[c].ts) ultEquipos[c] = { ts: ts, equipos: it.equipos, autor: it.autor };
@@ -7419,7 +7429,7 @@ function kaptusDesdeServidor(cuerpo) {
   });
   // 🔧 Ronda y filtros (23-nov-2026): la fecha que se VE en la etiqueta pasa a la cama del RCE (manda la
   // última edición, igual que la lista de ventiladores) y la ronda deja la cama «revisada» en el turno.
-  lista.filter(function (it) { return it && it.tipo === 'EVENTO' && ['FILTRO', 'RONDA'].indexOf(String(it.evento || '').toUpperCase()) !== -1; })
+  lista.filter(function (it) { return conEfecto(it) && it.tipo === 'EVENTO' && ['FILTRO', 'RONDA'].indexOf(String(it.evento || '').toUpperCase()) !== -1; })
     .sort(function (a, b) { return String(a.horaToma || '').localeCompare(String(b.horaToma || '')); })
     .forEach(function (it) {
       const c = String(parseInt(it.cama, 10));

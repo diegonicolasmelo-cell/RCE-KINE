@@ -68,6 +68,7 @@ body{background:var(--bg);color:var(--txt);font-size:15px;overflow-x:hidden;}
 .hdr .hbar{flex:1;min-width:0;overflow-x:auto;flex-wrap:nowrap;}
 @media (max-width:900px){ .hdr{flex-wrap:wrap;min-height:0;} .hdr .hbar{overflow-x:visible;flex-wrap:wrap;} }
 .hnav{display:flex;gap:9px;align-items:center;}
+.hturno{font-weight:700;font-size:.92rem;color:#fff;white-space:nowrap;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.12);}
 /* ── ENCABEZADO MÓVIL (opción C elegida por Diego, ago-2026): barra mínima en
    3 filas parejas — 1) logo chico EN LÍNEA + marca + reloj + contadores;
    2) ◀ fecha ▶ a todo el ancho + turno solo con íconos; 3) buscador + acciones.
@@ -2258,10 +2259,14 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <span>Camas: <b id="stOc">-</b>/<span id="stTot">18</span></span>
     <span>VM: <b id="stVM">-</b></span>
     <div class="hnav">
-      <button class="hbtn" onclick="cambiarDia(-1)" title="Día anterior" style="padding:6px 10px;">◀</button>
-      <input type="date" id="gDate" class="datein datein-hoy" onchange="onFechaChange()">
-      <button class="hbtn" onclick="cambiarDia(1)" title="Día siguiente" style="padding:6px 10px;">▶</button>
-      <div class="stgl" id="sTgl" data-s="Dia" onclick="toggleShift()">
+      <!-- 7.15 (Diego, 23-nov): ya no se navega entre fechas y turnos — la sábana cuenta el tiempo y
+           «quién estaba tal fecha» vive en Registro. La app queda SIEMPRE en el turno vigente; los
+           controles siguen en la página, escondidos, porque todo el resto lee gDate y SHIFT. -->
+      <span id="turnoTxt" class="hturno" title="Turno vigente: cambia solo a la hora del cambio de turno">—</span>
+      <button class="hbtn hidden" onclick="cambiarDia(-1)" title="Día anterior" style="padding:6px 10px;">◀</button>
+      <input type="date" id="gDate" class="datein datein-hoy hidden" onchange="onFechaChange()">
+      <button class="hbtn hidden" onclick="cambiarDia(1)" title="Día siguiente" style="padding:6px 10px;">▶</button>
+      <div class="stgl hidden" id="sTgl" data-s="Dia" onclick="toggleShift()">
         <div class="stgl-sl"></div>
         <div class="stgl-btn d">☀️<span class="stxt"> DÍA</span></div>
         <div class="stgl-btn n">🌙<span class="stxt"> NOCHE</span></div>
@@ -5523,6 +5528,7 @@ function _aplicarTurno(fecha, turno){
   $('gDate').value = fecha;
   $('sTgl').dataset.s = SHIFT;
   $('gDate').classList.add('turno-hoy');
+  const tt=$('turnoTxt'); if(tt) tt.textContent=(turno==='Dia'?'☀️ Día':'🌙 Noche')+' · '+fecha.slice(8,10)+'-'+fecha.slice(5,7);
 }
 function initControls() {
   const t = _turnoLogico();

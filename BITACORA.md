@@ -56,6 +56,19 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   (manda la última edición, el sello `DISP_EDIT_JSON` dice de dónde vino) y `equipoCheck` (la cama queda revisada en
   `CHECK_EQUIPOS` con la firma de quien pasó la ronda). Cada uno va en su `try`: una cama de prueba fuera de
   `NUM_CAMAS` o un dato raro no tumba el lote. Guardia `kaptus_enlace.js` §10. Solo cambia `servicios`.
+- **7.15 · Sin navegar fechas ni turnos (23-nov, Diego: «al ver la sábana entendemos cuánto tiempo ha
+  pasado… si queremos ver qué paciente estaba tal fecha está Registro»).** La barra muestra el turno
+  vigente (`#turnoTxt`) y cambia sola con el reloj. ◀ ▶, la fecha y el interruptor Día/Noche quedan
+  ESCONDIDOS en la página, no borrados: medio index lee `gDate` y `SHIFT`. 🪤 Costo dicho a Diego: ya
+  no se puede escribir a mano la evolución de un turno ya cerrado (el «registro atrasado» del
+  interruptor). Se devuelve quitando la clase `hidden`. Guardia `movil.js` adaptada.
+- **7.15 · Lo que Kaptus registró ANTES del enlace no llegaba a la sábana (23-nov).** El servidor de
+  Kaptus reenvía solo lo que se sube después de encender el enlace. Ahora cada celular manda, una
+  sola vez, los controles y eventos de los pacientes en cama marcados `relleno:true`. El RCE los
+  GUARDA y no los APLICA: lo marcado como relleno, o un id que ya está en `KAPTUS_CONTROLES` o
+  `KAPTUS_EVENTOS`, no mueve camas, equipos ni filtros (repetir un traslado viejo movería al paciente
+  de nuevo). Traslados, equipos, filtros y rondas viejos ni siquiera viajan en el relleno. Guardia
+  `kaptus_enlace.js` §11.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 

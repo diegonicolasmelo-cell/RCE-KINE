@@ -142,5 +142,16 @@ eq('…con procedencia Kaptus', JSON.parse(cama(3).DISP_EDIT_JSON || '{}').hme.o
 const chk = DB.CHECK_EQUIPOS.filter(x => String(x.ID_CAMA) === '3').pop() || {};
 eq('la cama queda revisada en el turno, con la firma de quien hizo la ronda', [chk.ESTADO, chk.FIRMA], ['ok', 'DMV']);
 
+console.log('\n11 · Lo que ya llegó, o el relleno de lo anterior, no vuelve a mover nada');
+const hmeAntes = cama(3).DISP_HME_FECHA;
+r = manda([{ id: 'ev-fi002', tipo: 'EVENTO', evento: 'FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: 'kine.prueba@demo.cl', relleno: true, datos: { k: 'hme', fecha: hace(9) } }]);
+eq('el relleno se guarda', r.recibidos, ['ev-fi002']);
+eq('…pero no pisa la fecha de etiqueta', cama(3).DISP_HME_FECHA, hmeAntes);
+cama(3).DISP_HME_FECHA = hace(1);
+r = manda([{ id: 'ev-fi001', tipo: 'EVENTO', evento: 'FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:30', autor: 'kine.prueba@demo.cl', datos: { k: 'hme', fecha: hace(2) } }]);
+eq('un filtro que ya había llegado no se vuelve a aplicar', cama(3).DISP_HME_FECHA, hace(1));
+r = manda([{ ...tras('ev-tr003'), relleno: true, datos: { desde: 'UCI-09', hasta: 'UCI-11' } }]);
+eq('un traslado de relleno no mueve al paciente', cama(9).PATIENT_ID, 'pid-8');
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
