@@ -888,6 +888,7 @@ function _sembrar(ss) {
     ['PULSE_ACTIVO', 'FALSE'],
     ['KAPTUS_ENLACE_ACTIVO', 'FALSE'],     // RCE by Kaptus: el servidor de Kaptus manda cada control y evento al tiro
     ['KAPTUS_EVENTOS_OFICIALES', 'FALSE'], // los eventos del teléfono cuentan para cifras (todavía no)
+    ['KAPTUS_NOMBRES_CELULAR', 'TRUE'],    // nombre y edad viajan al celular (solo memoria; nunca el RUT). FALSE = solo cama
     // Ventanas de turno (hora en que PARTE cada turno; la madrugada previa al
     // inicio del día sigue contando como la noche del día anterior)
     ['TURNO_DIA_INICIO', '9'],

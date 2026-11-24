@@ -52,7 +52,16 @@ CONFIG.KAPTUS_ENLACE_ACTIVO = 'TRUE';
 eq('llave equivocada', P({ accion: 'historiasEntrega', token: 'otra', camas: [5] }).error, 'TOKEN_INVALIDO');
 r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5, 6, 7] });
 eq('solo la cama ocupada con historia', (r.historias || []).map(h => h.cama), [5]);
-si('sin nombre ni RUT en lo que sale', !/Juan|11\.111/.test(JSON.stringify(r)));
+si('la historia sale sin nombre ni RUT', !/Juan|11\.111/.test(JSON.stringify(r.historias)));
+// 24-nov-2026 (Diego: «dejemos que todos vean el nombre por mientras»): nombre y edad van APARTE,
+// nunca el RUT, y se apagan con CONFIG.KAPTUS_NOMBRES_CELULAR = FALSE.
+Object.assign(cama(5), { NOMBRE: 'Juan Ficticio Soto', EDAD: 64, RUT: '11.111.111-1' });
+r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5, 6] });
+eq('nombre y edad de la cama ocupada', r.pacientes, [{ cama: 5, nombre: 'Juan Ficticio Soto', edad: 64 }]);
+si('el RUT no sale nunca', !/11\.111/.test(JSON.stringify(r)));
+CONFIG.KAPTUS_NOMBRES_CELULAR = 'FALSE';
+eq('con el interruptor apagado, sin nombres', P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5] }).pacientes, []);
+CONFIG.KAPTUS_NOMBRES_CELULAR = 'TRUE';
 
 console.log('\n3b · El pendiente y el plan de la última evolución viajan con la historia');
 DB.EVOLUCIONES = DB.EVOLUCIONES || [];

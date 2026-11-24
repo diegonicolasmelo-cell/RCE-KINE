@@ -108,7 +108,16 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   la vía aérea y abre su bloque. El RCE sigue exigiendo el detalle (PVE o tipo de extubación) antes
   de guardar: así `EXT_OCURRIO` y los relojes no se pierden. Sin evento en el celular la vía aérea
   NO se mueve (línea fina 7.00) y el encabezado lo avisa. 🪤 El CNAF del RCE es soporte
-  «Oxigenoterapia/OAF» + modo «CNAF», no soporte «CNAF». Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  «Oxigenoterapia/OAF» + modo «CNAF», no soporte «CNAF».
+- **7.15 · Nombre y edad al celular, y perfil «Médico UCI» (24-nov).** Diego: «dejemos que todos vean
+  el nombre por mientras… luego lo adaptamos a privacidad porque no está funcionando como debería»;
+  el médico ve nombre y edad. `kaptusHistoriasEntrega` devuelve además `pacientes:[{cama, nombre,
+  edad}]` de las camas ocupadas pedidas. NUNCA el RUT; la historia sigue anonimizada aparte. El
+  servidor de Kaptus los pasa sin guardarlos y el teléfono los tiene solo en memoria. Interruptor
+  `CONFIG.KAPTUS_NOMBRES_CELULAR` (TRUE por defecto en el código; FALSE = solo cama, sin pegar
+  nada). El perfil médico vive en Kaptus (rol MEDICO en la hoja `usuarios`); el RCE no cambia por
+  él. 🔴 A los médicos NO se les pasa el enlace del RCE: no pide clave. Guardia
+  `historia_entrega.js` §3 adaptada. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 

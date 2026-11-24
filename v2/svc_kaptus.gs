@@ -506,8 +506,20 @@ function kaptusHistoriasEntrega(cuerpo) {
     historias.push({ cama: Number(id), texto: texto, firma: String(c.HISTORIA_FIRMA || ''), fecha: String(c.HISTORIA_FECHA || ''),
       pendientes: pend, plan: plan, turnoPlan: String(e.TURNO_KEY || '') });
   });
-  _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)');
-  return { ok: true, historias: historias };
+  // 👤 Nombre y edad (24-nov-2026, Diego: «dejemos que todos vean el nombre por mientras… luego lo
+  // adaptamos a privacidad»). Viajan al teléfono, que los tiene solo en memoria; el servidor de
+  // Kaptus no los guarda. NUNCA el RUT. Se apaga con CONFIG.KAPTUS_NOMBRES_CELULAR = FALSE.
+  var pacientes = [];
+  if (String(leerConfig('KAPTUS_NOMBRES_CELULAR', 'TRUE') || 'TRUE').trim().toUpperCase() !== 'FALSE') {
+    Object.keys(porCama).forEach(function (id) {
+      var c = porCama[id], nombre = String(c.NOMBRE || '').trim().slice(0, 80);
+      if (!nombre) return;
+      var edad = parseInt(c.EDAD, 10);
+      pacientes.push({ cama: Number(id), nombre: nombre, edad: edad >= 0 && edad <= 120 ? edad : null });
+    });
+  }
+  _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)' + (pacientes.length ? ' · ' + pacientes.length + ' nombres' : ''));
+  return { ok: true, historias: historias, pacientes: pacientes };
 }
 
 /** «UCI-03» o «3» → 3. */
