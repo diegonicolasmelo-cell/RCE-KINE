@@ -161,5 +161,11 @@ r = manda([
 eq('las tres entran (no son eventos desconocidos)', r.recibidos, ['ct-auto01-sed', 'ct-auto01-bnm', 'ct-auto01-dva']);
 eq('quedan en KAPTUS_EVENTOS con su código', DB.KAPTUS_EVENTOS.filter(x => /^ct-auto01/.test(x.ID_EVENTO)).map(x => x.CODIGO), ['SUSPENSION_SEDACION', 'FIN_BNM', 'SUSPENSION_DVA']);
 
+console.log('\n13 · Un valor imposible no entra a la sábana (Vt 26: era la FR)');
+r = manda([item('ctl-rg001', { datos: { VENT_VT: 26, VENT_FR: 22, VENT_FIO2: 35 } })]);
+eq('el control entra', r.recibidos, ['ctl-rg001']);
+const dRg = JSON.parse((DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-rg001') || {}).DATOS_JSON || '{}');
+eq('sin el Vt imposible, con el resto', [dRg.VENT_VT, dRg.VENT_FR, dRg.VENT_FIO2], [undefined, 22, 35]);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

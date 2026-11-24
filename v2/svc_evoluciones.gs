@@ -1268,9 +1268,12 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
       // cuando la vía aérea del celular no es la que trae el RCE.
       if (typeof kaptusEventosDeEpisodio === 'function') {
         const VA = ['INTUBACION', 'EXTUBACION', 'EXTUBACION_ACCIDENTAL', 'AUTOEXTUBACION', 'REINTUBACION', 'TQT', 'DECANULACION', 'FALLA_POST_EXTUB'];
-        const evs = kaptusEventosDeEpisodio(_pidK).filter(function (x) { return x.TURNO_KEY === tk && VA.indexOf(x.CODIGO) !== -1; })
-          .map(function (x) { return { codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16) }; });
-        if (evs.length) kaptus = Object.assign(kaptus || { hora: '', firma: '', datos: {} }, { eventosVA: evs });
+        // Todos los eventos del turno con su detalle: el formulario prellena cada bloque (PVE,
+        // extubación, reintubación…). Si hay dos del mismo tipo, el formulario toma el ÚLTIMO.
+        const todos = kaptusEventosDeEpisodio(_pidK).filter(function (x) { return x.TURNO_KEY === tk; })
+          .map(function (x) { return { codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16), datos: x.datos || {} }; });
+        const evs = todos.filter(function (x) { return VA.indexOf(x.codigo) !== -1; });
+        if (todos.length) kaptus = Object.assign(kaptus || { hora: '', firma: '', datos: {} }, { eventosVA: evs, eventos: todos });
       }
     }
     return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos), kaptus: kaptus });

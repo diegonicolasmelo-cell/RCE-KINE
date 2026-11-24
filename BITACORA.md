@@ -128,7 +128,27 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   o CTAF = Airvo 2 por TQT) no hay HME. TrachCare 72 h siempre con vía aérea artificial. Día 0 al
   ingresar o al instalar la vía aérea; botón «Cambiar» con fecha ESCRITA A MANO. 🔑 La fecha de la
   etiqueta corta a las 20:00 (de 20:00 a 19:59 va la fecha del día siguiente); el turno del RCE
-  sigue a las 21:00 a propósito (margen para terminar de evolucionar) — son dos relojes distintos. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  sigue a las 21:00 a propósito (margen para terminar de evolucionar) — son dos relojes distintos.
+- **7.15 · Prellenado de los eventos del celular en la evolución (24-nov, Diego: «completo el registro
+  y los eventos en mi celular, voy al RCE, abro la evolución y ya va a estar completado»).**
+  `GET_EVO_TURNO` manda `kaptus.eventos` = TODOS los eventos de Kaptus del turno con su detalle.
+  `_kaptusEventosAlFormulario` llena el bloque PVE · extubación · reintubación como si el colega
+  hiciera los clics: PVE sí/no, superada/fracasada, superada sin extubar con su razón, extubación con
+  su hora, sin PVE con su tipo (sin protocolo / autoextubación / accidental) y su motivo, PVE no
+  realizada con su razón, y reintubación con hora y motivo (sin el cuadro de confirmación: ya la
+  confirmó quien la registró). Reglas: si hay dos del mismo tipo manda el ÚLTIMO (Diego: «difícil
+  que pase, pero se tomaría lo último»); NADA se pisa (con la PVE ya declarada, el celular no toca el
+  bloque); se aplica DESPUÉS de `_snapIniEstado`, así que el guardado sigue exigiendo lo que el
+  celular no sabe (modo de la PE, detalle de «Otra»…). 🪤 Los motivos de extubación sin PVE no
+  calzan: Kaptus tiene AET y ventilación domiciliaria, que el RCE no tiene (van como «Otro» con el
+  texto) y el RCE tiene «Post pabellón» y «Dependiente de presión positiva», que Kaptus no tiene.
+  🔑 Sin duplicados: la extubación cuenta UNA vez, por la evolución del RCE (`EXT_OCURRIO`); la de
+  `KAPTUS_EVENTOS` no suma a cifras mientras `KAPTUS_EVENTOS_OFICIALES` sea FALSE. Si algún día se
+  enciende, hay que deduplicar antes. Guardia `evolucion_desde_kaptus.js` §5.
+- **7.15 · Valores imposibles fuera de la sábana (24-nov, Diego: «una colega puso el volumen
+  corriente en la frecuencia… Vt 26»).** Kaptus ya no deja guardar un valor fuera de rango; el RCE
+  (`_KAPTUS_RANGOS` en `_kaptusLimpiarDatos`) es la segunda red para un celular con versión vieja:
+  el dato imposible no entra, el resto del control sí. Guardia `kaptus_enlace.js` §13. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 

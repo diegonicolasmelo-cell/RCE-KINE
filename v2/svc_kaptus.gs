@@ -87,13 +87,28 @@ function _kaptusSesion(token) {
 }
 
 /** Solo los campos de la lista, solo valores simples, nunca un RUT. */
+/**
+ * Rangos posibles (24-nov-2026, Diego: «una colega anotó el volumen corriente en la frecuencia…
+ * Vt 26»). Kaptus ya no deja guardar un valor así; esto es la segunda red, para un celular con una
+ * versión vieja: un valor imposible no entra a la sábana (el resto del control sí).
+ */
+var _KAPTUS_RANGOS = {
+  VENT_VT: [80, 2000], VENT_FR: [0, 70], VENT_PEEP: [0, 30], VENT_PS: [0, 60], VENT_IPAP: [0, 60], VENT_EPAP: [0, 30],
+  VENT_PMAX: [0, 80], VENT_PMEDIA: [0, 50], VENT_PPL: [0, 60], VENT_AUTOPEEP: [0, 30], VENT_FIO2: [21, 100],
+  VENT_SPO2: [50, 100], VENT_FLUJO: [0, 80], VENT_LITROS: [0, 80], VENT_TEMP: [30, 40], VENT_TI: [0.2, 5],
+  KAP_FC: [20, 250], KAP_PAS: [40, 300], KAP_PAD: [15, 200], KAP_PAM: [20, 250], SED_SAS: [1, 7]
+};
 function _kaptusLimpiarDatos(datos) {
   const out = {};
   if (!datos || typeof datos !== 'object') return out;
   KAPTUS_CAMPOS.forEach(function (k) {
     const v = datos[k];
     if (v === null || v === undefined || v === '') return;
-    if (typeof v === 'number' && isFinite(v)) { out[k] = v; return; }
+    if (typeof v === 'number' && isFinite(v)) {
+      const r = _KAPTUS_RANGOS[k];
+      if (r && (v < r[0] || v > r[1])) return;   // imposible: casi siempre la casilla equivocada
+      out[k] = v; return;
+    }
     if (typeof v === 'boolean') { out[k] = v; return; }
     if (typeof v === 'string') {
       const s = v.trim().slice(0, 80);

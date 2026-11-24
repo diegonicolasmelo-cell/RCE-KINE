@@ -6128,8 +6128,9 @@ function abrirPanel(id, esIng, verFicha) {
         if(r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(r.previa);
-        // …y la vía aérea del celular, DESPUÉS de la foto de llegada (pide declarar el evento).
-        if(r.kaptus) _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus));
+        // …los eventos del celular (PVE, extubación, reintubación) y la vía aérea, DESPUÉS de la
+        // foto de llegada: el RCE los ve como lo hecho hoy y exige completar lo que falte.
+        if(r.kaptus){ const _ev=_kaptusEventosAlFormulario(r.kaptus); _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus)); _kaptusAvisoEventos(_ev); }
         fichaAplicar(_fichaAbierta);
         _avisoGapTurnos(String(r.previa.TURNO_KEY||''), fecha, c);
         _mostrarEditorTexto(null);
@@ -6139,7 +6140,7 @@ function abrirPanel(id, esIng, verFicha) {
         if(r && r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(null);   // sin turno anterior no hay «antes» que mostrar
-        if(r && r.kaptus) _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus));
+        if(r && r.kaptus){ const _ev=_kaptusEventosAlFormulario(r.kaptus); _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus)); _kaptusAvisoEventos(_ev); }
         fichaAplicar(_fichaAbierta);
         _avisoGapTurnos('', fecha, c);
         _mostrarEditorTexto(null);
@@ -6867,6 +6868,74 @@ function _kaptusViaAerea(k){
   _formDirty=true;
   return antes+' → '+va+(sop?' '+sop:'');
 }
+/* 📱 LOS EVENTOS DEL CELULAR AL FORMULARIO (24-nov-2026, Diego: «completo el registro y los eventos
+   en mi celular, voy al RCE, abro la evolución y ya va a estar completado… y me genera el texto»).
+   Bloque PVE · extubación · reintubación. Reglas: (1) si hay dos del mismo tipo en el turno manda el
+   ÚLTIMO; (2) nada se pisa: si el formulario ya tiene la PVE declarada, el celular no la toca;
+   (3) se aplica DESPUÉS de la foto de llegada, como si el colega hiciera los clics, así que todo
+   queda editable y el guardado sigue exigiendo lo que el celular no sabe (modo de la PE, etc.);
+   (4) la reintubación se marca sin el cuadro de confirmación: la confirmó quien la registró. */
+const _KAP_SIN_PVE_A_RCE={MENOS_24H_VM:'≤ 24 h de VM',AGITACION_PSICOMOTORA:'Agitación psicomotora',CRITERIO_CLINICO:'Indicación médica'};
+const _KAP_SIN_PVE_TXT={AET:'Adecuación del esfuerzo terapéutico',VENTILACION_DOMICILIARIA:'Ventilación mecánica domiciliaria',OTRO:'Otro motivo'};
+function _kaptusEventosAlFormulario(k){
+  const evs=(k&&k.eventos)||[]; if(!evs.length) return [];
+  const ult=cods=>evs.filter(e=>cods.indexOf(e.codigo)!==-1).pop()||null;
+  const pveIni=ult(['PVE']), pveFin=ult(['PVE_FIN']), pveSin=ult(['PVE_SIN_EXTUBAR']), pveNo=ult(['PVE_NO_REALIZADA']);
+  const ext=ult(['EXTUBACION','AUTOEXTUBACION','EXTUBACION_ACCIDENTAL']), reint=ult(['REINTUBACION']);
+  const hecho=[], tip='Del celular';
+  const marca=id=>{ const e=$(id); if(e){ e.classList.add('desde-kaptus'); e.title=tip; } };
+  const radio=(name,val)=>{ const r=document.querySelector(`input[name="${name}"][value="${val}"]`); if(r){ r.checked=true; const l=r.closest('label'); if(l){ l.classList.add('desde-kaptus'); l.title=tip; } } return !!r; };
+  const opcion=(id,val)=>{ const e=$(id); if(!e||!val) return false; const o=[...e.options].find(x=>String(x.value||x.textContent).toLowerCase()===String(val).toLowerCase()); if(!o) return false; e.value=o.value||o.textContent; marca(id); return true; };
+  const hora=(id,h)=>{ const e=$(id); if(e&&/^\d{2}:\d{2}$/.test(String(h||''))){ e.value=h; marca(id); } };
+  // (2) Lo ya declarado manda.
+  if(!v('fPVEval')){
+    const conPve = !!(pveFin || pveIni || pveSin) && !(ext && (ext.codigo!=='EXTUBACION' || (ext.datos&&ext.datos.sinPve)));
+    if(conPve){
+      hPVEtoggle('si'); marca('btnPVESi');
+      const exitosa = pveSin || (pveFin ? (pveFin.datos||{}).exitosa!==false : !!ext);
+      if(pveFin || pveSin || ext){ radio('pveRes', exitosa?'superada':'frustra'); hPVEres(); }
+      if(exitosa && pveSin && !(ext && ext.hora>=pveSin.hora)){
+        radio('pveSupExt','no');
+        const mot=String((pveSin.datos||{}).motivo||'');
+        if(!opcion('fPveSupRaz',mot) && mot){ opcion('fPveSupRaz','Otra'); const d=$('fPveSupDet'); if(d){ d.value=mot.slice(0,120); marca('fPveSupDet'); } }
+        hPveSupExt(); hecho.push('PVE superada sin extubar');
+      } else if(exitosa && ext){
+        radio('pveSupExt','si'); hPveSupExt(); hora('fExtHora', ext.hora);
+        hecho.push('PVE superada y extubación '+ext.hora);
+      } else hecho.push(exitosa?'PVE superada':'PVE fracasada');
+    } else if(ext){
+      hPVEtoggle('no'); marca('btnPVENo');
+      const cb=$('cExtSinPve'); if(cb){ cb.checked=true; hExtSinPve(); }
+      radio('extTipo', ext.codigo==='AUTOEXTUBACION'?'autoextubacion':ext.codigo==='EXTUBACION_ACCIDENTAL'?'accidental':'sin_protocolo'); hExtTipo();
+      hora('fExtHoraNo', ext.hora);
+      const sp=String((ext.datos||{}).sinPve||'');
+      if(_KAP_SIN_PVE_A_RCE[sp]) opcion('fExtMotivoCat', _KAP_SIN_PVE_A_RCE[sp]);
+      else if(_KAP_SIN_PVE_TXT[sp]){ opcion('fExtMotivoCat','Otro'); const m=$('fExtMotivo'); if(m){ m.value=_KAP_SIN_PVE_TXT[sp]; marca('fExtMotivo'); } }
+      hecho.push((ext.codigo==='AUTOEXTUBACION'?'Autoextubación ':ext.codigo==='EXTUBACION_ACCIDENTAL'?'Extubación accidental ':'Extubación sin PVE ')+ext.hora);
+    } else if(pveNo){
+      hPVEtoggle('no'); marca('btnPVENo');
+      const raz=String((pveNo.datos||{}).razon||''); opcion('fPveSCraz', raz); hPveSCraz();
+      hecho.push('PVE no realizada');
+    }
+  }
+  // Reintubación posterior a la extubación (o sola, si la vía aérea venía no invasiva).
+  if(reint && (!ext || reint.hora>=ext.hora)){
+    const rama = v('fPVEval')==='si' ? ['cReintub','fReintubHoraN1','fReintubRaz','dReintubDet']
+               : v('fPVEval')==='no' ? ['cReintubNo','fReintubHoraN2','fReintubRazNo','dReintubDetNo']
+               : ['cReintubT','fReintubHoraT','fReintubRazT','dReintubDetT'];
+    const cb=$(rama[0]);
+    if(cb && !cb.checked && !cb.closest('.hidden')){
+      cb.checked=true;
+      const el=$('fReintub'); if(el) el.value=(_nReintub||0)+1;
+      show(rama[3]); _showCol('colReintub'); autoFechasDispositivos(true,true); _panelReintub(rama[3]);
+      if(rama[0]==='cReintubT') updateVAUI();
+      hora(rama[1], reint.hora); opcion(rama[2], String((reint.datos||{}).motivo||''));
+      marca(rama[0]); hecho.push('Reintubación '+reint.hora);
+    }
+  }
+  if(hecho.length){ try{ _lineaFinaVA(); _pintarFilaEventoVA(); }catch(e){} _formDirty=true; if(typeof _rtxtLive==='function') _rtxtLive(); }
+  return hecho;
+}
 /** La línea del encabezado del panel: qué control del celular se cargó (o el botón para cargarlo). */
 function _kaptusAviso(k, n, conBoton){
   const ri=$('spRepInfo'); if(!ri||!k) return;
@@ -6879,9 +6948,15 @@ function _kaptusAviso(k, n, conBoton){
   ri.innerHTML = (base ? base+' · ' : '') + txt;
   ri.dataset.kaptus='1'; ri.style.display='';
 }
+/** En el encabezado: qué eventos del celular quedaron puestos en el formulario. */
+function _kaptusAvisoEventos(hecho){
+  const ri=$('spRepInfo'); if(!ri||!hecho||!hecho.length) return;
+  ri.innerHTML+=' · <b style="color:#047857;">📱 Del celular: '+hecho.join(', ')+'</b>'; ri.style.display='';
+}
 function _kaptusActualizar(){
   if(!_kaptusTurno) return;
   const n=_kaptusAlFormulario(_kaptusTurno);
+  const ev=_kaptusEventosAlFormulario(_kaptusTurno); _kaptusAvisoEventos(ev);
   const cambioVA=_kaptusViaAerea(_kaptusTurno);
   _formDirty=true;
   _kaptusAvisoVA(_kaptusTurno, cambioVA);

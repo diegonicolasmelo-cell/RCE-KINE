@@ -90,6 +90,32 @@ const { chromium } = require('playwright-core');
   eq('la vía aérea sigue la del RCE', [R3b.va, R3b.anunciado], ['TOT', 'nada']);
   eq('…y el encabezado lo dice', /El celular dice Natural CNAF sin evento/.test(R3b.aviso), true);
 
+  console.log('\n5 · Los EVENTOS del celular llenan el bloque PVE · extubación · reintubación');
+  const kNat = (evs) => ({ hora: '11:00', datos: { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'Oxigenoterapia/OAF', VENT_MODO: 'CNAF', VENT_FIO2: 40 }, eventos: evs,
+    eventosVA: evs.filter(e => /EXTUB|REINTUB/.test(e.codigo)) });
+  await abrir({ actual: null, previa, kaptus: kNat([
+    { codigo: 'PVE', hora: '09:55', datos: { duracionMin: 30 } }, { codigo: 'PVE_FIN', hora: '10:25', datos: { exitosa: true } },
+    { codigo: 'EXTUBACION', nombre: 'Extubación', hora: '10:30', datos: { dispositivo: 'CNAF' } }]) });
+  const R5 = await p.evaluate(() => ({ pve: v('fPVEval'), res: document.querySelector('input[name="pveRes"]:checked')?.value, sup: document.querySelector('input[name="pveSupExt"]:checked')?.value,
+    hora: v('fExtHora'), ext: _extOcurrio(), avisos: _avisosTransicion().map(a => a.ev), va: v('fVA'), aviso: $('spRepInfo').textContent }));
+  eq('PVE superada y extubada a las 10:30', [R5.pve, R5.res, R5.sup, R5.hora, R5.ext], ['si', 'superada', 'si', '10:30', true]);
+  eq('la vía aérea queda Natural y el RCE no pide más evento', [R5.va, R5.avisos], ['Natural', []]);
+  eq('el encabezado dice qué vino del celular', /Del celular: PVE superada y extubación 10:30/.test(R5.aviso), true);
+
+  await abrir({ actual: null, previa, kaptus: kNat([{ codigo: 'AUTOEXTUBACION', nombre: 'Autoextubación', hora: '03:10', datos: { dispositivo: 'CNAF' } }]) });
+  const R5b = await p.evaluate(() => ({ pve: v('fPVEval'), sin: $('cExtSinPve').checked, tipo: document.querySelector('input[name="extTipo"]:checked')?.value, hora: v('fExtHoraNo'), ext: _extOcurrio() }));
+  eq('autoextubación: sin PVE, con su tipo y su hora', R5b, { pve: 'no', sin: true, tipo: 'autoextubacion', hora: '03:10', ext: true });
+
+  await abrir({ actual: null, previa, kaptus: { hora: '11:00', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM' }, eventos: [{ codigo: 'PVE_NO_REALIZADA', hora: '09:00', datos: { razon: 'Inestabilidad hemodinámica' } }] } });
+  eq('PVE no realizada con su razón', await p.evaluate(() => [v('fPVEval'), v('fPveSCraz')]), ['no', 'Inestabilidad hemodinámica']);
+
+  await abrir({ actual: null, previa, kaptus: { hora: '15:00', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'ACVC' }, eventos: [
+    { codigo: 'PVE_FIN', hora: '10:25', datos: { exitosa: true } }, { codigo: 'EXTUBACION', hora: '10:30', datos: {} },
+    { codigo: 'REINTUBACION', hora: '14:00', datos: { via: 'TET', calibre: '7.5', fijacionCm: '22', motivo: 'Edema laríngeo post extubación' } }] } });
+  const R5d = await p.evaluate(() => ({ cb: $('cReintub').checked, hora: v('fReintubHoraN1'), raz: v('fReintubRaz'), va: v('fVA'), dialogo: !!document.querySelector('.uiconfirm.on, #uiConfirm.on') }));
+  eq('reintubación 14:00 con su motivo, sin cuadro de confirmación', [R5d.cb, R5d.hora, R5d.raz, R5d.dialogo], [true, '14:00', 'Edema laríngeo post extubación', false]);
+  eq('…y la vía aérea vuelve a TOT', R5d.va, 'TOT');
+
   console.log('\n4 · Turno ya guardado: no se pisa; se ofrece el botón');
   await abrir({ actual: Object.assign({}, previa, { TURNO_KEY: '2026-08-09-Dia' }), previa, kaptus });
   const R4 = await p.evaluate(() => ({ peep: v('r_peep'), boton: !!$('spRepInfo').querySelector('button'), marcados: document.querySelectorAll('.desde-kaptus').length }));
