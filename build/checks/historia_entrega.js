@@ -1,7 +1,7 @@
 // historia_entrega.js — Guardia de la «Historia para la entrega» (RCE by Kaptus,
 // 22-nov-2026). Fija las reglas que decidió Diego:
 //   1. Se guarda SIN nombre ni RUT: el RCE los reemplaza por «Paciente».
-//   2. Hasta 600 letras y con firma; texto vacío la borra.
+//   2. Texto libre (tope de seguridad 6000, 24-nov-2026) y con firma; texto vacío la borra.
 //   3. Es del episodio: viaja en el traslado a cama vacía y se borra al egreso.
 //   4. La puerta para Kaptus exige la llave del enlace y el interruptor, y solo
 //      entrega camas ocupadas con historia.
@@ -39,7 +39,10 @@ eq('firma en mayúsculas', cama(5).HISTORIA_FIRMA, 'MCC');
 eq('fecha de hoy', cama(5).HISTORIA_FECHA, SIM.fecha);
 
 console.log('\n2 · Tope, firma y borrar');
-eq('más de 600 letras se rechaza', G({ idCama: '5', firma: 'MCC', texto: 'x'.repeat(601) }).ok, false);
+{ const antes = cama(5).HISTORIA_ENTREGA;
+  eq('1500 letras se aceptan (ya no hay tope de 600)', G({ idCama: '5', firma: 'MCC', texto: 'Historia larga. '.repeat(94) }).ok, true);
+  cama(5).HISTORIA_ENTREGA = antes; }
+eq('más de 6000 (un documento pegado entero) se rechaza', G({ idCama: '5', firma: 'MCC', texto: 'x'.repeat(6001) }).ok, false);
 eq('sin firma se rechaza', G({ idCama: '5', firma: '', texto: 'algo' }).ok, false);
 eq('cama vacía se rechaza', G({ idCama: '6', firma: 'MCC', texto: 'algo' }).ok, false);
 

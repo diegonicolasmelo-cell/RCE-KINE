@@ -7578,7 +7578,9 @@ function kaptusGenerarLlaveEnlace() {
 //   · Al teléfono llega por el servidor de Kaptus, con la llave del enlace, y
 //     ninguno de los dos la guarda.
 
-var HISTORIA_MAX = 600;
+// 24-nov-2026 (Diego: «600 caracteres se hace muy corto… que sea libre»): sin tope a la vista. Los
+// 6000 solo protegen la celda y el celular de un pegado accidental de un documento entero.
+var HISTORIA_MAX = 6000;
 var _RE_RUT_TEXTO = /\b\d{1,2}\.?\d{3}\.?\d{3}\s*-?\s*[\dkK]\b/g;
 
 /** Quita el nombre (completo y cada parte de 3+ letras) y cualquier RUT. */

@@ -2954,9 +2954,9 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   </div>
   <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;">
     <div style="font-size:.78rem;color:#475569;">Pega el resumen de ALMA o escribe un punteo: quién es y por qué está en la UCI. Se ve en la Entrega del celular. Al guardar, el nombre y el RUT del paciente se cambian por «Paciente».</div>
-    <textarea id="histTxt" rows="8" maxlength="1200" style="width:100%;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
+    <textarea id="histTxt" rows="10" maxlength="6000" style="width:100%;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-      <span id="histCnt" style="font-size:.75rem;color:#64748b;">0 / 600</span>
+      <span id="histCnt" style="font-size:.75rem;color:#64748b;">0 letras</span>
       <span id="histSello" style="font-size:.75rem;color:#64748b;"></span>
     </div>
     <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
@@ -19329,7 +19329,8 @@ function historiaAbrir(idCama){
 function historiaCerrar(){ $('histMod').classList.remove('on'); $('ovl').classList.remove('on'); }
 function historiaContar(){
   const n=($('histTxt').value||'').trim().length, e=$('histCnt');
-  e.textContent=n+' / 600'; e.style.color=n>600?'#b91c1c':'#64748b';
+  // Sin tope a la vista (24-nov-2026): solo avisa si alguien pega un documento entero.
+  e.textContent=n+' letras'+(n>6000?' · demasiado largo (máx. 6000)':''); e.style.color=n>6000?'#b91c1c':'#64748b';
 }
 /** Datos personales que no son clínicos (Diego, 22-nov-2026): la historia de la entrega debe ser
  *  clínica. No bloquea: avisa qué encontró y pregunta. El nombre y el RUT los quita el servidor. */

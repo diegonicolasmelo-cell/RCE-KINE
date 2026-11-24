@@ -117,7 +117,18 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
   `CONFIG.KAPTUS_NOMBRES_CELULAR` (TRUE por defecto en el código; FALSE = solo cama, sin pegar
   nada). El perfil médico vive en Kaptus (rol MEDICO en la hoja `usuarios`); el RCE no cambia por
   él. 🔴 A los médicos NO se les pasa el enlace del RCE: no pide clave. Guardia
-  `historia_entrega.js` §3 adaptada. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  `historia_entrega.js` §3 adaptada.
+- **7.15 · Historia de la entrega sin tope de 600 (24-nov, Diego: «se hace muy corto»).**
+  `HISTORIA_MAX` = 6000, solo como resguardo ante un documento pegado entero; el contador ya no
+  muestra un límite. En el celular, una historia larga se desplaza dentro de su recuadro.
+- **Reglas de filtros dictadas por Diego (24-nov), ANOTADAS y SIN programar (está leyendo la
+  propuesta):** HEPA es del VENTILADOR (rama espiratoria): sin ventilador en uso, o desvinculado,
+  no hay HEPA. PB 840, PB 980 y AVEA usan uno por estadía (`HEPA_FIJO_EQUIPOS`); el resto, 72 h.
+  HME = humidificación pasiva, 48 h, con TOT o TQT ventilado o no; con humidificación activa (MR850,
+  o CTAF = Airvo 2 por TQT) no hay HME. TrachCare 72 h siempre con vía aérea artificial. Día 0 al
+  ingresar o al instalar la vía aérea; botón «Cambiar» con fecha ESCRITA A MANO. 🔑 La fecha de la
+  etiqueta corta a las 20:00 (de 20:00 a 19:59 va la fecha del día siguiente); el turno del RCE
+  sigue a las 21:00 a propósito (margen para terminar de evolucionar) — son dos relojes distintos. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 
