@@ -19,6 +19,17 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · tercer ajuste del 25-nov-2026 — el modal de evolución en grilla
+
+Diego: «todavía no se ve en grilla». El modal ya tenía dos columnas largas (`.sp-2col`); con
+`CONFIG.EVOLUCION_GRILLA` (TRUE por defecto, FALSE vuelve al de antes sin pegar nada) las columnas se
+deshacen (`display:contents`) y las tarjetas van de a dos en grilla: Sedación | Hemodinamia, UPOT |
+Neurología, y a lo ancho General, Respiratorio, Eventos, Rehabilitación e IMT/EMS. La **auscultación
+se esconde** («elimina auscultación») y en un turno nuevo NO se arrastra del anterior: escondida, nadie
+la miró hoy y el texto la habría narrado igual. Es solo presentación: ningún campo sale del
+formulario. Guardia `evolucion_grilla.js` (fija SHIFT='Dia': de noche la rehabilitación se esconde).
+Pendiente del mockup: los renglones compactos por bloque y el cierre en 3 cajas.
+
 ## 7.15 · segundo ajuste del 25-nov-2026 — firma de Kaptus e historia
 
 - **«¿Por qué la sábana dice KAPTUS y no mi nombre?»**: el RCE busca el correo de Kaptus en

@@ -931,6 +931,8 @@ function _sembrar(ss) {
     // el texto vuelve al motor de siempre y el editor lo ve solo coordinación
     // mientras arma las plantillas. Se enciende poniendo TRUE aquí.
     ['PLANTILLAS_ACTIVAS', 'FALSE'],
+    // 🧩 Modal de evolución en grilla de bloques (25-nov-2026). FALSE vuelve al de dos columnas largas.
+    ['EVOLUCION_GRILLA', 'TRUE'],
     ['PIMO_PS_MAX', '14'],
     ['PIMO_VM_DIAS', '21'],
     // ⏱️ Días de VM por bloques de 24 h desde la hora de inicio del soporte

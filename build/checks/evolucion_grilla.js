@@ -1,0 +1,48 @@
+// evolucion_grilla.js — 🧩 El modal de evolución en grilla (25-nov-2026, CONFIG.EVOLUCION_GRILLA).
+// Mockup aprobado por Diego («me gustó 2 columnas»):
+//   1. Sedación y Hemodinamia lado a lado; Respiratorio, Eventos y Rehabilitación a lo ancho.
+//   2. La auscultación no se ve («elimina auscultación») y en un turno NUEVO no se arrastra.
+//   3. Con EVOLUCION_GRILLA=FALSE vuelve el modal de antes.
+// Uso: node build/checks/evolucion_grilla.js [captura.png]
+const path = require('path');
+const { chromium } = require('playwright-core');
+const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JSON.stringify(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g)); if (!okk) fails.push(l); };
+(async () => {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
+  const p = await b.newPage({ viewport: { width: 1400, height: 950 } });
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => {
+    window.google = { script: { run: { withSuccessHandler(okF) { return { withFailureHandler() { return {
+      api(a) { setTimeout(() => okF({ ok: true, data: (a === 'GET_CONFIG_UI' ? { NUM_CAMAS: 12, BANNERS: {} } : a === 'GET_EVO_TURNO' ? window._EVO : null) }), 5); }
+    }; } }; } } } };
+  });
+  await p.goto('file://' + path.resolve(__dirname, '..', '..', 'v2', 'index.html'));
+  await p.waitForTimeout(500);
+  // Turno de día fijo: de noche la rehabilitación se esconde (y la hora real cambia el resultado).
+  await p.evaluate(() => { SHIFT = 'Dia'; document.getElementById('gDate').value = hoy(); });
+  const previa = { ID_CAMA: '4', PATIENT_ID: 'p4', TURNO_KEY: '2026-08-08-Noche', VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'ACVC', VENT_PEEP: 10, EX_MP: 'Disminuido', EX_RUIDOS: 'Crépitos' };
+  const abrir = async (cfg) => {
+    await p.evaluate(([e, c]) => { window.CFG = Object.assign(window.CFG || {}, c); window._EVO = e;
+      DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM' }]; abrirPanel('4', false); },
+    [{ actual: null, previa, kaptus: { hora: '10:40', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_PEEP: 6 } } }, cfg]);
+    await p.waitForTimeout(400);
+  };
+  await abrir({});
+  const R = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(), g = $('kf').querySelector('.sp-2col').getBoundingClientRect();
+    return { clase: $('kf').classList.contains('evo-grilla'), mismaFila: Math.abs(r('fcSed').top - r('fcHemo').top) < 2 && r('fcSed').left < r('fcHemo').left,
+      respAncho: r('fcResp').width > g.width * 0.95, ktmAncho: r('fcKtmCard').width > g.width * 0.95, ausc: getComputedStyle($('fcAusc')).display,
+      mp: v('fMPVal'), ruidos: v('fRuidosVal'), peep: v('r_peep') }; });
+  eq('la grilla está encendida por defecto', R.clase, true);
+  eq('Sedación y Hemodinamia lado a lado', R.mismaFila, true);
+  eq('Respiratorio y Rehabilitación a lo ancho', [R.respAncho, R.ktmAncho], [true, true]);
+  eq('la auscultación no se ve…', R.ausc, 'none');
+  eq('…y en turno nuevo no se arrastra del anterior', [R.mp, R.ruidos], ['', '']);
+  eq('lo del celular sigue llegando', R.peep, '6');
+  if (process.argv[2]) await p.screenshot({ path: process.argv[2], fullPage: false });
+  await abrir({ EVOLUCION_GRILLA: false });
+  eq('con EVOLUCION_GRILLA=FALSE vuelve el modal de antes', await p.evaluate(() => [$('kf').classList.contains('evo-grilla'), getComputedStyle($('fcAusc')).display !== 'none']), [false, true]);
+  eq('sin errores de página', errs, []);
+  await b.close();
+  if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
+  console.log('\n✅ El modal en grilla: todo en orden');
+})().catch(e => { console.error(e); process.exit(1); });
