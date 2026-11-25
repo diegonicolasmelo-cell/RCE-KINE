@@ -43,6 +43,8 @@ var KAPTUS_CAMPOS = [
   // conciencia y hemodinamia
   'SED_GCS_TOT', 'SED_GCS_O', 'SED_GCS_V', 'SED_GCS_M', 'SED_SAS', 'SED_TIPO', 'SED_FARMACOS', 'HEMO_DVA', 'HEMO_NUM_DVA',
   'KAP_FC', 'KAP_PAS', 'KAP_PAD', 'KAP_PAM', 'KAP_PIC', 'KAP_ETCO2',
+  // 25-nov-2026: las bombas con su dosis y el nivel de DVA (semáforo del celular).
+  'KAP_DVA_DETALLE', 'KAP_DVA_NIVEL', 'KAP_SED_DETALLE',
   // kinesiología
   'RESP_SECR_REOL', 'RESP_SECR_CAR', 'RESP_SECR_QTY', 'KTM_NIVEL_KTR',
 ];
@@ -54,6 +56,8 @@ var KAPTUS_EVENTOS = {
   AUTOEXTUBACION: 'Autoextubación', PVE: 'PVE', TQT: 'Traqueostomía', DECANULACION: 'Decanulación',
   // Automáticos al guardar el control en Kaptus (23-nov-2026): sedantes o BNM que se apagan.
   SUSPENSION_SEDACION: 'Suspensión de sedación', FIN_BNM: 'Suspensión de BNM', SUSPENSION_DVA: 'Suspensión de DVA',
+  // Coordinación anula un evento del celular (25-nov-2026): marca, no se muestra.
+  ANULACION: 'Evento anulado',
   PRONO: 'Prono', SUPINO: 'Supino', KTM: 'KTM', IMT: 'IMT', EDUCACION: 'Educación a la familia',
   // RCE by Kaptus (22-nov-2026): el resto de la primera tanda del PRD de eventos oficiales.
   EXTUBACION_ACCIDENTAL: 'Extubación accidental', FALLA_POST_EXTUB: 'Falla post extubación',
@@ -111,7 +115,7 @@ function _kaptusLimpiarDatos(datos) {
     }
     if (typeof v === 'boolean') { out[k] = v; return; }
     if (typeof v === 'string') {
-      const s = v.trim().slice(0, 80);
+      const s = v.trim().slice(0, /_DETALLE$/.test(k) ? 200 : 80);
       if (s && !_PULSE_RE_RUT.test(s)) out[k] = s;
     }
   });
@@ -369,10 +373,16 @@ function kaptusDesdeServidor(cuerpo) {
       } else if (it.tipo === 'EVENTO') {
         const cod = String(it.evento || '').toUpperCase();
         if (!KAPTUS_EVENTOS[cod]) return no('EVENTO_DESCONOCIDO');
+        // 25-nov-2026 · Coordinación anuló un evento en el celular: la copia del RCE queda «anulado» y
+        // deja de leerse (sábana, prellenado). La marca también se guarda, como constancia.
+        if (cod === 'ANULACION') {
+          const objetivo = String((it.datos && it.datos.anula) || '');
+          if (objetivo && repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo)) repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo, { ESTADO: 'anulado' });
+        }
         repoUpsert('KAPTUS_EVENTOS', 'ID_EVENTO', id, {
           ID_EVENTO: id, ID_CAMA: String(cama), PATIENT_ID: pid,
           FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA: ts,
-          CODIGO: cod, FIRMA: firma, ESTADO: 'vigente',
+          CODIGO: cod, FIRMA: firma, ESTADO: cod === 'ANULACION' ? 'anulado' : 'vigente',   // la marca tampoco se muestra
           DATOS_JSON: JSON.stringify(_kaptusDatosEvento(it.datos)),
           RECIBIDO_EN: ahora,
         });
@@ -703,4 +713,42 @@ function kaptusInventarioEquipos(cuerpo) {
   equipos.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es', { numeric: true }); });
   _pulseAuditar('KAPTUS', 'KAPTUS_INVENTARIO', equipos.length + ' equipos leídos');
   return { ok: true, equipos: equipos };
+}
+
+/**
+ * accion 'ubicarEquipos' (servidor de Kaptus → RCE), 25-nov-2026. Diego: «los ventiladores habitan las
+ * camas, haya o no paciente». Mueve equipos SIN pasar por un paciente: a una cama libre, a bodega, a
+ * equipos médicos o a préstamo. cuerpo: { token, autor, firma?, movimientos:[{ equipo, tipo, detalle?, enUso? }] }
+ * tipo: CAMA | BODEGA | EQUIPOS | PRESTAMO | PASILLO. Responde { ok, movidos, avisos }.
+ */
+function kaptusUbicarEquipos(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var lista = Array.isArray(cuerpo && cuerpo.movimientos) ? cuerpo.movimientos.slice(0, 12) : [];
+  if (!lista.length) return { ok: true, movidos: 0, avisos: [] };
+  var firma = _kaptusFirmaDe({ autor: cuerpo.autor, firma: cuerpo.firma }, _kaptusFirmasPorCorreo());
+  var vms = [];
+  try { vms = repoLeerTodos('VENTILADORES').filter(function (x) { return esVerdadero(x.ACTIVO); }); } catch (e) { return { ok: false, error: 'SIN_INVENTARIO' }; }
+  var porClave = {};
+  vms.forEach(function (v) { porClave[_eqClave(v.NOMBRE)] = v; });
+  var avisos = [], movs = [], usos = [];
+  lista.forEach(function (m) {
+    var v = porClave[_eqClave(m && m.equipo)];
+    var tipo = String((m && m.tipo) || '').toUpperCase();
+    if (!v) { avisos.push('«' + String((m && m.equipo) || '') + '» no está en el inventario del RCE'); return; }
+    if (['CAMA', 'BODEGA', 'EQUIPOS', 'PRESTAMO', 'PASILLO'].indexOf(tipo) === -1) { avisos.push('destino inválido para ' + v.NOMBRE); return; }
+    var detalle = tipo === 'CAMA' ? String(parseInt(m.detalle, 10) || '') : tipo === 'PRESTAMO' ? String(m.detalle || 'Otra unidad').slice(0, 40) : '';
+    if (tipo === 'CAMA' && !detalle) { avisos.push('falta la cama para ' + v.NOMBRE); return; }
+    var yaEsta = v.UBIC_TIPO === tipo && String(v.UBIC_DETALLE || '') === detalle;
+    if (!yaEsta) movs.push({ idVm: v.ID_VM, tipo: tipo, detalle: detalle, enUso: tipo === 'CAMA' && m.enUso === true, motivo: 'Kaptus · ronda' });
+    else if (tipo === 'CAMA' && esVerdadero(v.EN_USO) !== (m.enUso === true)) usos.push({ id: v.ID_VM, enUso: m.enUso === true });
+  });
+  if (movs.length) {
+    var r = moverVentiladoresLote({ movimientos: movs }, { firma: firma, email: '' });
+    if (!r || r.ok === false) return { ok: false, error: 'NO_SE_PUDO_MOVER', avisos: avisos.concat([String((r && r.error) || '')]) };
+  }
+  usos.forEach(function (u) { repoActualizar('VENTILADORES', 'ID_VM', u.id, { EN_USO: u.enUso }); });
+  _pulseAuditar('KAPTUS', 'KAPTUS_UBICAR', (movs.length + usos.length) + ' equipos ubicados' + (avisos.length ? ' · ' + avisos.join(' | ') : ''));
+  return { ok: true, movidos: movs.length + usos.length, avisos: avisos };
 }

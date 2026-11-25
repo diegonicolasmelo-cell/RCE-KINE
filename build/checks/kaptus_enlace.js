@@ -172,6 +172,21 @@ eq('el control entra', r.recibidos, ['ctl-rg001']);
 const dRg = JSON.parse((DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-rg001') || {}).DATOS_JSON || '{}');
 eq('sin el Vt imposible, con el resto', [dRg.VENT_VT, dRg.VENT_FR, dRg.VENT_FIO2], [undefined, 22, 35]);
 
+console.log('\n15 · Coordinación anula un evento del celular (25-nov-2026)');
+manda([{ id: 'ev-reint-mal', tipo: 'EVENTO', evento: 'REINTUBACION', cama: 3, horaToma: SIM.fecha + ' 09:50', autor: 'kine.prueba@demo.cl', datos: { hora: '09:50' } }]);
+eq('la reintubación entra y se lee', global.kaptusEventosDeEpisodio('pid-3').some(e => e.CODIGO === 'REINTUBACION' || e.codigo === 'REINTUBACION'), true);
+r = manda([{ id: 'ev-anula-1', tipo: 'EVENTO', evento: 'ANULACION', cama: 3, horaToma: SIM.fecha + ' 09:55', autor: 'kine.prueba@demo.cl', datos: { anula: 'ev-reint-mal', motivo: 'anotada por error' } }]);
+eq('la anulación entra', r.recibidos, ['ev-anula-1']);
+eq('el evento queda anulado y ya no se lee (ni la marca)', [DB.KAPTUS_EVENTOS.find(x => x.ID_EVENTO === 'ev-reint-mal').ESTADO,
+  global.kaptusEventosDeEpisodio('pid-3').some(e => /ev-reint-mal|ev-anula-1/.test(JSON.stringify(e)))], ['anulado', false]);
+
+console.log('\n16 · Ubicar equipos sin paciente: cama libre, bodega, equipos médicos (25-nov-2026)');
+eq('sin llave no', P({ accion: 'ubicarEquipos', token: 'x', movimientos: [] }).error, 'TOKEN_INVALIDO');
+r = P({ accion: 'ubicarEquipos', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', movimientos: [{ equipo: 'Mek 12', tipo: 'CAMA', detalle: 4 }] });
+eq('el Mek 12 queda en la cama 4 (libre), sin uso', [r.ok, vm('vm-mek12').UBIC_TIPO, String(vm('vm-mek12').UBIC_DETALLE), String(vm('vm-mek12').EN_USO)], [true, 'CAMA', '4', 'false']);
+r = P({ accion: 'ubicarEquipos', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', movimientos: [{ equipo: 'Mek 12', tipo: 'EQUIPOS' }, { equipo: 'Vela 99', tipo: 'BODEGA' }] });
+eq('a equipos médicos; un nombre que no existe se avisa', [vm('vm-mek12').UBIC_TIPO, r.avisos.length], ['EQUIPOS', 1]);
+
 console.log('\n14 · El inventario del RCE para la sala del celular (25-nov-2026)');
 eq('sin llave no se entrega', P({ accion: 'inventarioEquipos', token: 'otra' }).error, 'TOKEN_INVALIDO');
 const inv = P({ accion: 'inventarioEquipos', token: 'llave-enlace' });
