@@ -14556,6 +14556,7 @@ window.Turnos = (function () {
   }
 
   function persist() {
+    _ultimoPersist = Date.now();
     try { localStorage.setItem(lsKey(KEY), JSON.stringify(STATE)); } catch (e) {}
     if (typeof gs === 'function') {
       gs('SET_ASIGNACION_TURNO', { key: KEY, data: JSON.stringify(STATE) }, noop, noop);
@@ -14811,7 +14812,42 @@ window.Turnos = (function () {
     return firmaDeCama(idCama) || firmaPrevia || '';
   }
 
+  /** 👥 Suma a la lista lo que diga la hoja KINESIOLOGOS (25-nov-2026: agregar a alguien en la hoja
+      no lo hacía aparecer porque la lista vivía solo aquí). Nombre y tratamiento de la hoja mandan;
+      ACTIVO=FALSE lo saca de las listas. Sin hoja (servidor antiguo), queda la lista de arriba. */
+  function rosterAplicar(lista) {
+    if (!Array.isArray(lista) || !lista.length) return;
+    lista.forEach(k => {
+      const f = String((k && k.f) || '').trim().toUpperCase(); if (!f || !k.n) return;
+      const i = ROSTER.findIndex(r => r.f === f);
+      if (k.activo === false) { if (i >= 0) ROSTER.splice(i, 1); return; }
+      const r = { n: String(k.n), f, t: k.t || (i >= 0 ? ROSTER[i].t : '') || 'Klgo.' };
+      if (k.aux) r.aux = true;
+      if (i >= 0) ROSTER[i] = r;
+      else { const j = ROSTER.findIndex(x => x.aux); if (j >= 0 && !r.aux) ROSTER.splice(j, 0, r); else ROSTER.push(r); }
+    });
+  }
+
+  /** 📱 Las camas que cada colega elige en Kaptus llegan pintadas al reparto (25-nov-2026). Se
+      relee cada minuto, sin pisar lo que alguien acaba de pintar aquí. */
+  let _ultimoPersist = 0, _relojAsig = null;
+  function refrescarAsignacion() {
+    if (typeof gs !== 'function' || !KEY || document.hidden) return;
+    if (Date.now() - _ultimoPersist < 15000) return;
+    const key = KEY;
+    gs('GET_ASIGNACION_TURNO', { key }, function (data) {
+      if (KEY !== key || !data || Date.now() - _ultimoPersist < 15000) return;
+      const nuevo = { team: data.team || [], assign: data.assign || {} };
+      if (JSON.stringify(nuevo) === JSON.stringify(STATE)) return;
+      STATE = nuevo;
+      try { localStorage.setItem(lsKey(key), JSON.stringify(STATE)); } catch (e) {}
+      if (BRUSH && STATE.team.indexOf(BRUSH) < 0) BRUSH = STATE.team[0] || null;
+      renderLegend(); repaint();
+    }, noop);
+  }
+
   function init(semilla) {
+    if (!_relojAsig) _relojAsig = setInterval(refrescarAsignacion, 60000);
     fillFirmaSelect(document.getElementById('fFirma'));
     fillFirmaSelect(document.getElementById('egFirma'));
     if (semilla && (semilla.team || semilla.assign)) {
@@ -14826,7 +14862,7 @@ window.Turnos = (function () {
   }
 
   return {
-    ROSTER, init, open, close, syncKey, firmaTexto,
+    ROSTER, init, open, close, syncKey, firmaTexto, rosterAplicar, refrescarAsignacion,
     toggleTeam, setBrush, paintBed, paintSeccion, clearAll,
     decorateCard, repaint, renderLegend,
     firmaDeCama, firmaSugerida, fillFirmaSelect, currentKey,
@@ -20601,6 +20637,7 @@ window.onload = function() {
     if(YO.dev && LOGIN_UI_ACTIVO){ const d=$('devbar'); if(d) d.style.display='block'; }
     FASES=b.fases||[]; renderFases();
     cumpleAplicar(b.cumples);   // 🎂 gorro y globos si alguien cumple hoy
+    if(window.Turnos && Turnos.rosterAplicar) Turnos.rosterAplicar(b.equipo);   // 👥 dotación de la hoja KINESIOLOGOS
     PLANT_CAT=Array.isArray(b.plantillas)?b.plantillas.filter(Boolean):[];   // 📋 plantillas de evolución (tanda 3)
     notifAplicar(b.alertas, b.notifs);   // 🔔📨 números de la campana y el buzón
     window.CFG=b.config||{}; aplicarBanners();

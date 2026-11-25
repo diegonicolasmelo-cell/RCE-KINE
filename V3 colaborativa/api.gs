@@ -230,6 +230,28 @@ function cumpleanosDeHoy(fechaISO) {
   } catch (e) { return []; }
 }
 
+/**
+ * La dotación para las listas de firma (25-nov-2026, Diego: «aún no logro agregar a Escarlett Tabilo»).
+ * Hasta la 7.15 la lista vivía escrita en el index y la hoja KINESIOLOGOS no la tocaba: agregar a alguien
+ * en la hoja no lo hacía aparecer. Ahora el index parte con su lista y le suma lo que diga la hoja.
+ * Solo firma, nombre, tratamiento y si es de apoyo: nada de correos ni cumpleaños.
+ */
+function equipoDeLaHoja() {
+  try {
+    return repoLeerTodos('KINESIOLOGOS')
+      .filter(function (k) { return String(k.FIRMA || '').trim() && String(k.NOMBRE || '').trim(); })
+      .map(function (k) {
+        return {
+          f: String(k.FIRMA).trim().toUpperCase().slice(0, 6),
+          n: String(k.NOMBRE).trim().slice(0, 60),
+          t: String(k.TRATAMIENTO || '').trim().slice(0, 8),
+          aux: esVerdadero(k.APOYO),
+          activo: !(k.ACTIVO === false || String(k.ACTIVO).toUpperCase() === 'FALSE'),
+        };
+      });
+  } catch (e) { return []; }
+}
+
 /** Config de interfaz (compartida por GET_CONFIG_UI y GET_BOOT). */
 function _configUI() {
   return {
@@ -294,6 +316,8 @@ function obtenerBoot(datos, ctx, auth) {
       plantillas: (typeof plantillasListar === 'function') ? plantillasListar() : [],
       // 🎂 Quién está de cumpleaños hoy (vacío casi todos los días).
       cumples: cumpleanosDeHoy((datos && datos.fecha) || hoyISO()),
+      // 👥 La dotación de la hoja KINESIOLOGOS (se suma a la lista del index).
+      equipo: equipoDeLaHoja(),
       camas: (rCamas && rCamas.ok) ? rCamas.data : [],
       evos: (rEvos && rEvos.ok) ? rEvos.data : [],
       asignacion: asignacion,
