@@ -1028,6 +1028,24 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .evo2 .desde-kaptus{background:#e8f5ec !important;border-color:#9fd3b2 !important;}
 .evo2 textarea{border:1px solid var(--e2-borde) !important;border-radius:8px !important;}
 @media (max-width:1100px){ .evo2{grid-template-columns:1fr;} }
+/* La ficha sale del formulario (Diego, 25-nov: «déjalo solo en la tarjeta de la cama»): identificación
+   con el lápiz de la tarjeta, escalas en la franja de arriba. Los días pasan a relojes. En un INGRESO sí se ve. */
+#kf.evo-grilla:not(.evo-ing) #fichaChip,
+#kf.evo-grilla:not(.evo-ing) .col:has(> #fDias),
+#kf.evo-grilla:not(.evo-ing) div:has(> #fDiasVM),
+#kf.evo-grilla:not(.evo-ing) #colReintub,#kf.evo-grilla:not(.evo-ing) #colDiasTOT,
+#kf.evo-grilla:not(.evo-ing) #colDiasTQT,#kf.evo-grilla:not(.evo-ing) #colDiasVNI{display:none !important;}
+.e2-relojes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.e2-relojes span{font:500 12.5px/1 ui-monospace,Consolas,monospace;border:1px dashed #b9c4cf;border-radius:7px;padding:6px 9px;background:#fff;color:#5d6b7a}
+.e2-relojes b{color:#1c2733;font-weight:700}
+/* Detalle de vía aérea (PVE, extubación, TQT…): se despliega ENCIMA, sin correr nada (Diego, 25-nov). */
+.e2-va-btn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin-top:8px;padding:9px 12px;border:1px dashed #9db4c8;border-radius:10px;background:#f6f9fc;color:#123a5c;font:600 .84rem/1.2 inherit;cursor:pointer}
+.e2-va-btn .e2-va-hay{margin-left:auto;font-size:.72rem;font-weight:700;color:#a86200}
+/* Cerrado NO es display:none: las validaciones del guardado preguntan si un campo «se ve» (offsetParent) y se
+   saltaban el motivo de la PVE. Cerrado queda armado fuera de la pantalla; el guardado lo abre al llevar al campo. */
+.evo2>#fcResp{position:fixed !important;left:-12000px;top:0;width:1000px;visibility:hidden;}
+.evo2>#fcResp.e2-abierto{visibility:visible;position:fixed;z-index:450;top:9vh;left:50%;transform:translateX(-50%);width:min(1000px,94vw);max-height:80vh;overflow:auto;box-shadow:0 18px 50px rgba(18,58,92,.28) !important;}
+.e2-va-cerrar{position:sticky;top:0;float:right;margin:8px 10px 0 0;z-index:2;border:1px solid #dde3ea;background:#fff;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer}
 @media(max-width:820px){
   .sp-2col{grid-template-columns:1fr;}
   .fcard-body{padding:10px 13px 12px;}
@@ -6079,25 +6097,59 @@ function _evo2Armar(){
     // Los eventos de vía aérea (TQT, decanulación, PVE…) ANTES de la ventilación: regla clínica de la v5.1.
     ['fcResp','Eventos y procedimientos de vía aérea',1],[vent,null,1],[secr,null,0],['fcImtBox','IMT y EMS',0],
     ['fcKtmCard','Rehabilitación',1],['fcEvTurno','Eventos del turno',1],[planes,'Cierre del turno',1]];
+  const rel=document.createElement('div'); rel.id='e2Relojes'; rel.className='e2-relojes'; evo.appendChild(rel);
   orden.forEach(([x,t,full])=>{
     const c=typeof x==='string'?$(x):x; if(!c) return;
     if(t){ const tt=c.querySelector(':scope > .fcard-hdr .fcard-title'); if(tt) tt.textContent=t; }
     c.classList.toggle('e2-full', !!full);
     evo.appendChild(c);
   });
+  // Detalle de vía aérea: un botón en «Paciente y vía aérea» lo despliega encima.
+  const resp=$('fcResp'), gen=$('fcGen');
+  if(resp && gen){
+    const cerrar=document.createElement('button'); cerrar.type='button'; cerrar.className='e2-va-cerrar'; cerrar.textContent='Cerrar ✕';
+    cerrar.onclick=()=>_e2VA(false); resp.insertBefore(cerrar, resp.firstChild);
+    const b=document.createElement('button'); b.type='button'; b.id='e2VAbtn'; b.className='e2-va-btn';
+    b.innerHTML='<span>Detalle de vía aérea · PVE, extubación, TQT, decanulación, desvinculación, posición</span><span class="e2-va-hay" id="e2VAhay"></span>';
+    b.onclick=()=>_e2VA(true);
+    const anc=$('evVAfila'); (anc&&anc.parentNode ? anc.parentNode.insertBefore(b, anc.nextSibling) : gen.querySelector('.fcard-body').appendChild(b));
+    // La posición (prono/supino con sus horas) se ve sin abrir nada: va en el bloque de vía aérea, como el mockup.
+    const pos=$('dPronoStrip'); if(pos) b.parentNode.insertBefore(pos, b);
+    // Si el guardado lleva a un campo de adentro, el panel se abre solo.
+    ['focus','scrollIntoView'].forEach(m=>{ const orig=HTMLElement.prototype[m];
+      HTMLElement.prototype[m]=function(){ try{ if(resp.contains(this) && this!==resp) _e2VA(true); }catch(e){} return orig.apply(this, arguments); }; });
+    // Anunciar un evento arriba abre su detalle.
+    if(typeof setEventoVA==='function' && !setEventoVA._e2){ const o=setEventoVA; window.setEventoVA=function(t){ const r=o.apply(this, arguments); if(t && t!=='nada') _e2VA(true); return r; }; window.setEventoVA._e2=true; }
+  }
   return true;
 }
-function _grillaAplicar(turnoNuevo){
+/** Abre o cierra el detalle de vía aérea (panel encima). */
+function _e2VA(abrir){ const r=$('fcResp'); if(!r) return; r.classList.toggle('e2-abierto', !!abrir); }
+/** Los relojes de arriba (estadía, VM, TOT/TQT/VNI, reintubaciones): los mismos números de siempre. */
+function _e2Relojes(){
+  const box=$('e2Relojes'); if(!box || !$('kf').classList.contains('evo-grilla')) return;
+  const vis=id=>{ const e=$(id); return e && !e.classList.contains('hidden') && e.style.display!=='none'; };
+  const r=[];
+  if(v('fDias')) r.push(['Estadía', v('fDias')+' d']);
+  if(v('fDiasVM') && v('fDiasVM')!=='0') r.push([($('lblDiasVM')?.textContent||'Días VM').replace(/^Días\s*/,'').trim()||'VM', v('fDiasVM')]);
+  [['colDiasTOT','fDiasTOT','TOT'],['colDiasTQT','fDiasTQT','TQT'],['colDiasVNI','fDiasVNI','VNI']].forEach(([c,i,t])=>{ if(vis(c) && v(i)) r.push([t, v(i)+' d']); });
+  if(vis('colReintub') && v('fReintub')) r.push(['Reint.', v('fReintub')]);
+  box.innerHTML=r.map(([t,x])=>'<span>'+_escSt(t)+' <b>'+_escSt(String(x))+'</b></span>').join('');
+  const hay=$('e2VAhay'); if(hay){ const n=$('fcResp')?.querySelectorAll('input[type=checkbox]:checked').length||0; hay.textContent=n?n+' marcado(s)':''; }
+}
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')) _e2Relojes(); }catch(e){} }, 1000);
+function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
   kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
+  if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); }
   if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
     if(typeof setRuidosExtra==='function') setRuidosExtra('');
   }
 }
 function abrirPanel(id, esIng, verFicha) {
-  _grillaAplicar(false);
+  _grillaAplicar(false, esIng);
   const fecha=v('gDate')||hoy();
   const tkey=`${fecha}-${SHIFT}`;
   $('cBed').value=id; $('cIng').value=String(esIng); window._camaEvo=id;
