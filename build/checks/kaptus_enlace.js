@@ -172,5 +172,11 @@ eq('el control entra', r.recibidos, ['ctl-rg001']);
 const dRg = JSON.parse((DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-rg001') || {}).DATOS_JSON || '{}');
 eq('sin el Vt imposible, con el resto', [dRg.VENT_VT, dRg.VENT_FR, dRg.VENT_FIO2], [undefined, 22, 35]);
 
+console.log('\n14 · El inventario del RCE para la sala del celular (25-nov-2026)');
+eq('sin llave no se entrega', P({ accion: 'inventarioEquipos', token: 'otra' }).error, 'TOKEN_INVALIDO');
+const inv = P({ accion: 'inventarioEquipos', token: 'llave-enlace' });
+eq('responde con los equipos activos y su ubicación', inv.ok && inv.equipos.length > 0 && inv.equipos.every(e => e.nombre && e.categoria && e.ubicacion), true);
+eq('sin datos de pacientes', /PATIENT|NOMBRE_PAC|RUT/i.test(JSON.stringify(inv)), false);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

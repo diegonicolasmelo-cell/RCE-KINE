@@ -19,6 +19,21 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · quinto ajuste del 25-nov-2026 — ficha fuera, detalle de vía aérea desplegable, inventario para Kaptus
+
+- **Ficha fuera del formulario** (Diego: «déjalo solo en la tarjeta de la cama»): fuera de un ingreso se
+  esconden la fila de la ficha y los días; los días pasan a **relojes** arriba (`_e2Relojes`, los mismos
+  campos de siempre). Identificación: el ✏️ de la tarjeta; escalas: la franja; fechas: Coordinación.
+- **Detalle de vía aérea desplegable** («se cliquea y se despliega sin correr nada»): `#fcResp` es un
+  panel que se abre ENCIMA (botón en «Paciente y vía aérea», al anunciar un evento, o cuando el guardado
+  lleva a un campo de adentro: `focus`/`scrollIntoView` envueltos). 🪤 Cerrado NO puede ser
+  `display:none`: las validaciones preguntan `offsetParent` y se saltaban el motivo de la PVE
+  (`pve_otra_pantalla` lo cazó). Cerrado queda armado fuera de la pantalla. La **posición** (prono con sus
+  horas) sale del panel al bloque de vía aérea: `prono_horas_a_la_vista` exige verla sin abrir nada.
+- **Inventario para Kaptus** (`kaptusInventarioEquipos`, acción `inventarioEquipos` con la llave del
+  enlace): la sala del celular elige los equipos reales. Causa del «no puedo guardar los VM»: el RCE
+  descartaba los nombres del catálogo de Kaptus que no existen en VENTILADORES. Guardia `kaptus_enlace` §14.
+
 ## 7.15 · cuarto ajuste del 25-nov-2026 — el modal REDISEÑADO (vista #evo2)
 
 Diego vio la grilla y dijo «no me gusta cómo se ve; rediséñalo más que adaptar lo que está; el tour del

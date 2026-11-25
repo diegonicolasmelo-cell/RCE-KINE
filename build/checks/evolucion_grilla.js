@@ -30,19 +30,28 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   await abrir({});
   const R = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(), g = $('evo2').getBoundingClientRect();
     return { clase: $('kf').classList.contains('evo-grilla'), mismaFila: Math.abs(r('fcSed').top - r('fcHemo').top) < 2 && r('fcSed').left < r('fcHemo').left,
-      respAncho: r('fcResp').width > g.width * 0.95, ktmAncho: r('fcKtmCard').width > g.width * 0.95, ausc: getComputedStyle($('fcAusc')).display,
+      respAncho: r('fcVent2').width > g.width * 0.95, ktmAncho: r('fcKtmCard').width > g.width * 0.95, ausc: getComputedStyle($('fcAusc')).display,
       mp: v('fMPVal'), ruidos: v('fRuidosVal'), peep: v('r_peep'), riel: getComputedStyle($('spRiel')).display,
       ventEnBloque: !!$('fcVent2').contains($('paramsBox')), secr: !!$('fcSecr2').contains($('fSecrQty')),
       titulos: [...document.querySelectorAll('#evo2 > .fcard:not(.hidden) > .fcard-hdr .fcard-title')].map(t => t.textContent) }; });
   eq('la grilla está encendida por defecto', R.clase, true);
   eq('Sedación y Hemodinamia lado a lado', R.mismaFila, true);
-  eq('Eventos de vía aérea y Rehabilitación a lo ancho', [R.respAncho, R.ktmAncho], [true, true]);
+  eq('Ventilación y Rehabilitación a lo ancho', [R.respAncho, R.ktmAncho], [true, true]);
   eq('vista nueva: ventilación y secreciones en bloques propios', [R.ventEnBloque, R.secr], [true, true]);
   eq('sin el índice «Secciones» del costado', R.riel, 'none');
   eq('los bloques, en orden y sin emojis', R.titulos, ['Paciente y vía aérea', 'Neuro y sedación', 'Hemodinamia', 'Eventos y procedimientos de vía aérea', 'Ventilación', 'Secreciones y kinesiterapia respiratoria', 'IMT y EMS', 'Rehabilitación', 'Eventos del turno', 'Cierre del turno']);
   eq('la auscultación no se ve…', R.ausc, 'none');
   eq('…y en turno nuevo no se arrastra del anterior', [R.mp, R.ruidos], ['', '']);
   eq('lo del celular sigue llegando', R.peep, '6');
+  const R3 = await p.evaluate(async () => { const vis = el => !!el && el.getClientRects().length > 0;
+    const r = { ficha: vis($('fichaChip')), dias: vis($('fDias')), relojes: /Estadía/.test($('e2Relojes').textContent) || $('e2Relojes').textContent === '' , panelCerrado: !$('fcResp').classList.contains('e2-abierto') };
+    $('e2VAbtn').click(); r.abre = $('fcResp').classList.contains('e2-abierto') && getComputedStyle($('fcResp')).position === 'fixed';
+    _e2VA(false); $('cTqtO').focus(); r.focoAbre = $('fcResp').classList.contains('e2-abierto'); _e2VA(false);
+    setEventoVA('ext'); r.eventoAbre = $('fcResp').classList.contains('e2-abierto'); setEventoVA('nada'); _e2VA(false);
+    return r; });
+  eq('la ficha y los días salen del formulario', [R3.ficha, R3.dias], [false, false]);
+  eq('el detalle de vía aérea parte cerrado y se despliega ENCIMA al tocarlo', [R3.panelCerrado, R3.abre], [true, true]);
+  eq('se abre solo si el guardado lleva a un campo de adentro, o al anunciar un evento', [R3.focoAbre, R3.eventoAbre], [true, true]);
   if (process.argv[2]) await p.screenshot({ path: process.argv[2], fullPage: false });
   // Con FALSE no se arma (se prueba en una página nueva: la vista se arma una vez por carga).
   const p2 = await b.newPage({ viewport: { width: 1400, height: 950 } });
