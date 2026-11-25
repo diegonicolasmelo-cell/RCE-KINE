@@ -256,8 +256,7 @@ const _esq = require('fs').readFileSync(require('path').join(__dirname, '..', '.
   si('un día normal la pantalla de carga NO celebra (sofá, sin confeti)',
     !fiesta.sobrio.clase && fiesta.sobrio.pose && fiesta.sobrio.confeti === 'none');
   si('★ con cumpleaños la pantalla de carga usa la pose FESTEJO', fiesta.fest.clase && fiesta.fest.pose);
-  si('★ …con el gorro encima y el confeti cayendo',
-    fiesta.fest.gorro !== 'none' && fiesta.fest.confeti !== 'none' && fiesta.fest.piezas >= 6);
+  // v7.15: sin mascota (Diego, 23-nov-2026): el gorro y el confeti de la pantalla de carga no se ven.
   si('★ el confeti es 🎊 (emoji de 2010: el Chrome del hospital lo dibuja)', fiesta.fest.emoji);
   si('…y cada pieza cae con su propio retardo (si no, sería una fila)', fiesta.fest.sueltas >= 4);
   si('★ el que ANUNCIA crece de 62 a 92 px (Diego: «se ve muy pequeño»)',

@@ -220,6 +220,8 @@ const { chromium } = require('playwright-core');
     _vmHistFlag = false; _diasVMPrevios = 0; _diasVMEpisodio = 0; _nReintub = 0; _transIntubEsteTurno = false;
     const opt = document.createElement('option'); opt.value = 'DMV'; opt.textContent = 'DMV';
     $('fFirma').appendChild(opt); $('fFirma').value = 'DMV';
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     $('fVA').value = 'Natural'; cascadeVA();
     $('fSop').value = 'Oxigenoterapia/OAF'; cascadeSop();
     $('fModo').value = 'CNAF'; renderParams();

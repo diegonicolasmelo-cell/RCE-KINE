@@ -666,6 +666,7 @@ function _limpiarCamaInterno(idCama) {
     ULT_COOP: '', ULT_MRC: '', ULT_MRC_FECHA: '', ULT_FSS: '', ULT_FSS_FECHA: '', ULT_DINAMO: '',
     DISP_HME_FECHA: '', DISP_HEPA_FECHA: '', DISP_TC_FECHA: '', DISP_HUMID_FECHA: '',
     DISP_EDIT_JSON: '',   // el sello de quién escribió los filtros es del episodio que se va
+    HISTORIA_ENTREGA: '', HISTORIA_FIRMA: '', HISTORIA_FECHA: '',   // la historia es del episodio que se va
     WEAN_PVE_JSON: '', WEAN_CAND_PVE: false,
   };
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), vacio);

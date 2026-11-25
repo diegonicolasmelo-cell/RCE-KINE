@@ -1,5 +1,5 @@
 /**
- * servicios.gs — TODOS los servicios en un solo archivo (fusión de los 20 svc_*.gs).
+ * servicios.gs — TODOS los servicios en un solo archivo (fusión de los 22 svc_*.gs).
  * En Apps Script los archivos comparten un único espacio global, así que esta
  * fusión es puramente organizativa: mismo código, menos pegado.
  */
@@ -981,6 +981,7 @@ function _limpiarCamaInterno(idCama) {
     ULT_COOP: '', ULT_MRC: '', ULT_MRC_FECHA: '', ULT_FSS: '', ULT_FSS_FECHA: '', ULT_DINAMO: '',
     DISP_HME_FECHA: '', DISP_HEPA_FECHA: '', DISP_TC_FECHA: '', DISP_HUMID_FECHA: '',
     DISP_EDIT_JSON: '',   // el sello de quién escribió los filtros es del episodio que se va
+    HISTORIA_ENTREGA: '', HISTORIA_FIRMA: '', HISTORIA_FECHA: '',   // la historia es del episodio que se va
     WEAN_PVE_JSON: '', WEAN_CAND_PVE: false,
   };
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), vacio);
@@ -2682,7 +2683,7 @@ function _entParams(e) {
   // Venturi (MMV) va SOLO con su FiO₂. En VM ninguno de los dos dice nada y
   // arrastrarlos ensuciaba la línea con restos del soporte anterior.
   const sop = String(e.VENT_SOPORTE || ''), modo = String(e.VENT_MODO || '');
-  const esCNAF = sop === 'CNAF' || /^(CNAF|OAF\/CTAF)$/i.test(modo);
+  const esCNAF = sop === 'CNAF' || /^(CNAF|OAF\/CTAF|CTAF)$/i.test(modo);
   // MR = mascarilla de reservorio (antes de ago-2026 se registraba «Mascarilla»)
   if (/^(NRC|Naricera(-NRC)?|MR|Mascarilla)$/i.test(modo)) push('L', 'VENT_LITROS');
   if (esCNAF) push('Flujo', 'VENT_FLUJO');
@@ -3611,7 +3612,8 @@ function equipoFiltroFecha(d, ctx) {
       const fecha = String(d.fecha || '').slice(0, 10);
       if (fecha && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return err('Fecha inválida.', ERR.VALIDACION);
       const edit = _eqDispEdit(cama);
-      edit[f.k] = { ts: ahoraTS(), f: String(ctx.firma || ''), o: 'grilla' };
+      // Procedencia: 'grilla' (lista del RCE) o 'kaptus' (la ronda o un cambio anotado en el celular).
+      edit[f.k] = { ts: ahoraTS(), f: String(ctx.firma || ''), o: String(d.origen || 'grilla') };
       const upd = { DISP_EDIT_JSON: JSON.stringify(edit) };
       upd[f.campo] = fecha;
       repoActualizar('CAMAS_ESTADO', 'ID_CAMA', idCama, upd);
@@ -4836,6 +4838,14 @@ function guardarEvolucion(datos, ctx) {
       let patientId = datos.PATIENT_ID || cama.PATIENT_ID || '';
       if (!patientId) patientId = Utilities.getUuid();
       datos.PATIENT_ID = patientId;
+      // 📱 KTR (Diego, 23-nov-2026): cada control de Kaptus del turno cuenta como una KTR. Si el
+      // colega además anotó la KTR en el formulario (quien no usa Kaptus), manda el MAYOR de los dos:
+      // así no se cuenta doble ni se pierde lo anotado a mano.
+      if (typeof kaptusControlesDelTurno === 'function' && datos.PATIENT_ID) {
+        const nK = kaptusControlesDelTurno(String(datos.PATIENT_ID), turnoKey);
+        const nF = parseInt(datos.RESP_KTR_CANT, 10) || 0;
+        if (nK > nF) datos.RESP_KTR_CANT = nK;
+      }
 
       // COD_PACIENTE — de la cama; si falta, se genera desde el nombre.
       let cod = datos.PAC_COD || cama.COD_PACIENTE || '';
@@ -5869,7 +5879,27 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
     const previa = (_rp.ok && _rp.data) ? _rp.data : null;
     // La pronación abierta viaja SIEMPRE (también al re-editar un turno ya
     // guardado, donde la supinación puede agregarse recién ahora).
-    return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos) });
+    // 📱 RCE by Kaptus (23-nov-2026, Diego: «la evolución se alimenta del celular»): el ÚLTIMO
+    // control de Kaptus de este turno viaja con la evolución; el formulario carga sus valores.
+    let kaptus = null;
+    const _pidK = _pidCama || String((actual && actual.PATIENT_ID) || '');
+    if (_pidK && typeof kaptusControlesDeEpisodio === 'function') {
+      const delTurno = kaptusControlesDeEpisodio(_pidK).filter(function (k) { return k.TURNO_KEY === tk && k.ESTADO !== 'anulado'; });
+      const u = delTurno[delTurno.length - 1];   // ya vienen ordenados por hora
+      if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: u.datos || {} };
+      // Los eventos de vía aérea que el celular registró en este turno: el formulario los nombra
+      // cuando la vía aérea del celular no es la que trae el RCE.
+      if (typeof kaptusEventosDeEpisodio === 'function') {
+        const VA = ['INTUBACION', 'EXTUBACION', 'EXTUBACION_ACCIDENTAL', 'AUTOEXTUBACION', 'REINTUBACION', 'TQT', 'DECANULACION', 'FALLA_POST_EXTUB'];
+        // Todos los eventos del turno con su detalle: el formulario prellena cada bloque (PVE,
+        // extubación, reintubación…). Si hay dos del mismo tipo, el formulario toma el ÚLTIMO.
+        const todos = kaptusEventosDeEpisodio(_pidK).filter(function (x) { return x.TURNO_KEY === tk; })
+          .map(function (x) { return { codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16), datos: x.datos || {} }; });
+        const evs = todos.filter(function (x) { return VA.indexOf(x.codigo) !== -1; });
+        if (todos.length) kaptus = Object.assign(kaptus || { hora: '', firma: '', datos: {} }, { eventosVA: evs, eventos: todos });
+      }
+    }
+    return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos), kaptus: kaptus });
   } catch (e) { return err('obtenerEvoTurno: ' + e.message, ERR.INTERNO, e); }
 }
 
@@ -5969,6 +5999,52 @@ function obtenerEvosDelDia(fecha) {
 }
 
 /**
+ * ⚡ Historial de TODA LA UNIDAD en un solo viaje (v7.14, 23-nov-2026, Diego: «lo que más me
+ * importa es la velocidad»). El historial por paciente lee seis hojas por cada cambio de cama;
+ * esto lee cada hoja UNA vez para todos los pacientes en cama, y el navegador lo guarda: pasar
+ * de una sábana a otra ya no sale a Google (como Kaptus Estación).
+ * Las evoluciones viajan en columnas (nombres una vez + filas) para pesar menos.
+ * @return {{ok, data:{porPid:{pid:{hitos,evoluciones,gsa,kaptus,kaptusEventos}}, evoCols:[...], leidoEn}}}
+ */
+function obtenerHistorialUnidad() {
+  try {
+    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA) && c.PATIENT_ID; });
+    const pids = {};
+    camas.forEach(function (c) { pids[String(c.PATIENT_ID)] = true; });
+    const enPids = function (v) { return pids[String(v).trim()] === true; };
+    const porPid = {};
+    Object.keys(pids).forEach(function (p) { porPid[p] = { hitos: [], evoluciones: [], gsa: [], kaptus: [], kaptusEventos: [] }; });
+    if (!Object.keys(pids).length) return ok({ porPid: porPid, evoCols: [], leidoEn: _tsAhora() });
+    const meter = function (lista, campo) {
+      lista.forEach(function (f) { const b = porPid[String(f.PATIENT_ID).trim()]; if (b) b[campo].push(f); });
+    };
+    meter(repoLeerFiltrado('TIMELINE', 'PATIENT_ID', enPids), 'hitos');
+    meter(repoLeerFiltrado('EVOLUCIONES', 'PATIENT_ID', enPids), 'evoluciones');
+    // El archivo casi nunca tiene filas de un paciente en cama, pero mirarlo cuesta una sola columna.
+    meter(repoLeerFiltrado('EVOLUCIONES_ARCHIVO', 'PATIENT_ID', enPids), 'evoluciones');
+    try { meter(repoLeerFiltrado('GSA_IMPORTADAS', 'PATIENT_ID', enPids).filter(function (g) { return String(g.ESTADO) === 'ok'; }), 'gsa'); } catch (e) { /* sin hoja de gases */ }
+    let kc = [], ke = [];
+    try { kc = repoLeerFiltrado('KAPTUS_CONTROLES', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    try { ke = repoLeerFiltrado('KAPTUS_EVENTOS', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    // Los nombres de columna salen de las propias filas (todas traen las mismas en producción).
+    const evoCols = [], visto = {};
+    Object.keys(porPid).forEach(function (pid) {
+      porPid[pid].evoluciones.forEach(function (e) { Object.keys(e).forEach(function (k) { if (!visto[k]) { visto[k] = true; evoCols.push(k); } }); });
+    });
+    Object.keys(porPid).forEach(function (pid) {
+      const b = porPid[pid];
+      b.hitos.sort(function (a, c) { return String(c.TIMESTAMP).localeCompare(String(a.TIMESTAMP)); });
+      b.evoluciones.sort(function (a, c) { return String(a.TURNO_KEY).localeCompare(String(c.TURNO_KEY)); });
+      b.evoluciones = b.evoluciones.map(function (e) { return evoCols.map(function (k) { return e[k] === undefined ? '' : e[k]; }); });
+      b.gsa.sort(function (a, c) { return (String(a.FECHA) + a.HORA).localeCompare(String(c.FECHA) + c.HORA); });
+      b.kaptus = (typeof _kaptusControlesDeFilas === 'function') ? _kaptusControlesDeFilas(kc.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+      b.kaptusEventos = (typeof _kaptusEventosDeFilas === 'function') ? _kaptusEventosDeFilas(ke.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+    });
+    return ok({ porPid: porPid, evoCols: evoCols, leidoEn: _tsAhora() });
+  } catch (e) { return err('obtenerHistorialUnidad: ' + e.message, ERR.INTERNO, e); }
+}
+
+/**
  * Historial de un episodio: hitos + evoluciones (activas y archivadas), por PATIENT_ID.
  */
 function obtenerHistorialPaciente(idCama, patientId) {
@@ -5994,7 +6070,11 @@ function obtenerHistorialPaciente(idCama, patientId) {
     // 🧪 Los gases importados del laboratorio (tanda 2b) viajan con el
     // historial: la hoja diaria los mezcla en su fila GSA.
     const gsa = (typeof gsaDeEpisodio === 'function') ? gsaDeEpisodio(patientId) : [];
-    return ok({ hitos, evoluciones: evos, gsa: gsa });
+    // 📱 Los controles que subió Kaptus (enlace RCE Kaptus): llenan la sábana.
+    const kaptus = (typeof kaptusControlesDeEpisodio === 'function') ? kaptusControlesDeEpisodio(patientId) : [];
+    // 📱 RCE by Kaptus: los eventos que anotó el teléfono (se ven en la sábana).
+    const kaptusEventos = (typeof kaptusEventosDeEpisodio === 'function') ? kaptusEventosDeEpisodio(patientId) : [];
+    return ok({ hitos, evoluciones: evos, gsa: gsa, kaptus: kaptus, kaptusEventos: kaptusEventos });
   } catch (e) { return err('obtenerHistorialPaciente: ' + e.message, ERR.INTERNO, e); }
 }
 
@@ -7073,6 +7153,681 @@ function calcularIndicadores(desde, hasta) {
 
 
 // ════════════════════════════════════════════════════════════════════
+// ── svc_kaptus.gs ──
+// ════════════════════════════════════════════════════════════════════
+
+/**
+ * svc_kaptus.gs — Enlace «RCE Kaptus», etapa 2: el teléfono sube sus controles.
+ *
+ * Kaptus captura al pie de cama (un control por hora, más o menos) y el RCE es
+ * la estación: visualiza (la sábana) y escribe la evolución oficial. Esta
+ * etapa solo RECIBE y GUARDA los controles en KAPTUS_CONTROLES:
+ *   · no cuentan para ninguna cifra (REM, estadística, indicadores siguen
+ *     saliendo de EVOLUCIONES);
+ *   · no tocan la cama ni la evolución: el colega decide en el PC qué trae
+ *     al formulario, y nada vale hasta que aprieta Guardar.
+ *
+ * Entra por la misma puerta de Manuel (svc_pulse.gs, doPost): mismo token de
+ * app, misma sesión por PIN. Contrato: docs del repo de Kaptus.
+ *
+ * Reglas (las decidió Diego o salieron de la revisión del PRD de fusión):
+ *   1. El ID lo pone el teléfono y subir dos veces el mismo control lo
+ *      REEMPLAZA (la cola sin señal reintenta). Solo su autor puede reemplazarlo.
+ *   2. El turno lo calcula el RCE desde la HORA DE TOMA, con los cortes de
+ *      CONFIG, nunca desde la hora de llegada.
+ *   3. Una sesión vencida en el corte de turno sigue sirviendo una hora más
+ *      (gracia de Diego, 17-nov), solo para controles tomados ANTES del corte.
+ *   4. Los datos viajan con los nombres de columna de EVOLUCIONES y solo los
+ *      de la lista KAPTUS_CAMPOS: así la sábana y el formulario los leen con
+ *      las mismas reglas que una evolución. Lo que no está en la lista se
+ *      descarta. Un texto con forma de RUT se vacía.
+ *   5. Si el episodio del control no es el que ocupa la cama ahora, el control
+ *      se guarda igual pero con ESTADO 'revisar' (traslado no registrado,
+ *      lectura vieja): no se pierde y no se le pega a otro paciente.
+ */
+
+var KAPTUS_GRACIA_MIN = 60;
+var KAPTUS_MAX_POR_ENVIO = 60;
+
+/** Lista cerrada de datos que puede traer un control (nombres de EVOLUCIONES,
+    más KAP_* para lo que el RCE no guarda como valor: FC y presión arterial). */
+var KAPTUS_CAMPOS = [
+  // vía aérea y soporte
+  'VENT_VIA_AEREA', 'VENT_SOPORTE', 'VENT_MODO',
+  // parámetros
+  'VENT_VT', 'VENT_FLUJO', 'VENT_TI', 'VENT_FR', 'VENT_PEEP', 'VENT_EPAP', 'VENT_PS', 'VENT_IPAP',
+  'VENT_PMAX', 'VENT_PMEDIA', 'VENT_PPL', 'VENT_AUTOPEEP', 'VENT_FIO2', 'VENT_SPO2', 'VENT_LITROS', 'VENT_TEMP',
+  'CALC_ML_KG', 'CALC_DP', 'CALC_CESR', 'CALC_IE', 'CALC_TOBIN', 'CALC_VOL_MIN',
+  // conciencia y hemodinamia
+  'SED_GCS_TOT', 'SED_GCS_O', 'SED_GCS_V', 'SED_GCS_M', 'SED_SAS', 'HEMO_DVA', 'HEMO_NUM_DVA',
+  'KAP_FC', 'KAP_PAS', 'KAP_PAD', 'KAP_PAM', 'KAP_PIC', 'KAP_ETCO2',
+  // kinesiología
+  'RESP_SECR_REOL', 'RESP_SECR_CAR', 'RESP_SECR_QTY', 'KTM_NIVEL_KTR',
+];
+
+/** Eventos que puede anotar el teléfono (solo se muestran en la sábana: el
+    registro oficial del evento sigue siendo el de la evolución). */
+var KAPTUS_EVENTOS = {
+  INTUBACION: 'Intubación', EXTUBACION: 'Extubación', REINTUBACION: 'Reintubación',
+  AUTOEXTUBACION: 'Autoextubación', PVE: 'PVE', TQT: 'Traqueostomía', DECANULACION: 'Decanulación',
+  // Automáticos al guardar el control en Kaptus (23-nov-2026): sedantes o BNM que se apagan.
+  SUSPENSION_SEDACION: 'Suspensión de sedación', FIN_BNM: 'Suspensión de BNM', SUSPENSION_DVA: 'Suspensión de DVA',
+  PRONO: 'Prono', SUPINO: 'Supino', KTM: 'KTM', IMT: 'IMT', EDUCACION: 'Educación a la familia',
+  // RCE by Kaptus (22-nov-2026): el resto de la primera tanda del PRD de eventos oficiales.
+  EXTUBACION_ACCIDENTAL: 'Extubación accidental', FALLA_POST_EXTUB: 'Falla post extubación',
+  PVE_FIN: 'Fin de PVE', PVE_NO_REALIZADA: 'PVE no realizada', PVE_SIN_EXTUBAR: 'PVE superada sin extubar',
+  DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
+  CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
+  IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
+  TRASLADO: 'Cambio de cama', EQUIPOS: 'Cambio de equipo', FILTRO: 'Cambio de filtro', RONDA: 'Ronda de equipos',
+  // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
+  NOTA: 'Nota',
+};
+
+var _KAPTUS_RE_TS = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/;
+var _KAPTUS_RE_ID = /^[A-Za-z0-9_-]{6,64}$/;
+
+/**
+ * Sesión del teléfono con la gracia del corte: como pulseSesion, pero una
+ * sesión vencida hace menos de KAPTUS_GRACIA_MIN sigue sirviendo para subir
+ * controles tomados antes de que venciera.
+ * @return {{firma:string, vence:string}|null}
+ */
+function _kaptusSesion(token) {
+  const t = String(token || '');
+  const firma = t.split('.')[0];
+  if (!firma || t.indexOf('.') === -1) return null;
+  const h = _pulseHuellaToken(t), ahora = _tsAhora();
+  const s = _pulseLeerSesiones(firma).filter(function (x) { return x && x.h === h; })[0];
+  if (!s || !_pulseAntesDe(ahora, _pulseTsMas(s.v, KAPTUS_GRACIA_MIN))) return null;
+  if (!_pulseKineActivo(_pulseKine(firma))) return null;
+  return { firma: _pulseFirmaNorm(firma), vence: s.v };
+}
+
+/** Solo los campos de la lista, solo valores simples, nunca un RUT. */
+/**
+ * Rangos posibles (24-nov-2026, Diego: «una colega anotó el volumen corriente en la frecuencia…
+ * Vt 26»). Kaptus ya no deja guardar un valor así; esto es la segunda red, para un celular con una
+ * versión vieja: un valor imposible no entra a la sábana (el resto del control sí).
+ */
+var _KAPTUS_RANGOS = {
+  VENT_VT: [80, 2000], VENT_FR: [0, 70], VENT_PEEP: [0, 30], VENT_PS: [0, 60], VENT_IPAP: [0, 60], VENT_EPAP: [0, 30],
+  VENT_PMAX: [0, 80], VENT_PMEDIA: [0, 50], VENT_PPL: [0, 60], VENT_AUTOPEEP: [0, 30], VENT_FIO2: [21, 100],
+  VENT_SPO2: [50, 100], VENT_FLUJO: [0, 80], VENT_LITROS: [0, 80], VENT_TEMP: [30, 40], VENT_TI: [0.2, 5],
+  KAP_FC: [20, 250], KAP_PAS: [40, 300], KAP_PAD: [15, 200], KAP_PAM: [20, 250], SED_SAS: [1, 7]
+};
+function _kaptusLimpiarDatos(datos) {
+  const out = {};
+  if (!datos || typeof datos !== 'object') return out;
+  KAPTUS_CAMPOS.forEach(function (k) {
+    const v = datos[k];
+    if (v === null || v === undefined || v === '') return;
+    if (typeof v === 'number' && isFinite(v)) {
+      const r = _KAPTUS_RANGOS[k];
+      if (r && (v < r[0] || v > r[1])) return;   // imposible: casi siempre la casilla equivocada
+      out[k] = v; return;
+    }
+    if (typeof v === 'boolean') { out[k] = v; return; }
+    if (typeof v === 'string') {
+      const s = v.trim().slice(0, 80);
+      if (s && !_PULSE_RE_RUT.test(s)) out[k] = s;
+    }
+  });
+  return out;
+}
+
+function _kaptusLimpiarEventos(evs) {
+  if (!Array.isArray(evs)) return [];
+  return evs.slice(0, 10).map(function (e) {
+    const tipo = String((e && e.tipo) || '').toUpperCase();
+    if (!KAPTUS_EVENTOS[tipo]) return null;
+    const hora = String((e && e.hora) || '');
+    return { tipo: tipo, hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(hora) ? hora : '' };
+  }).filter(Boolean);
+}
+
+/**
+ * accion 'subirControles' de la puerta (svc_pulse.gs → pulseAtender).
+ * cuerpo: { sesion, controles: [{ id, cama, patientId, horaToma:'yyyy-MM-dd HH:mm',
+ *           datos:{…KAPTUS_CAMPOS}, eventos:[{tipo, hora}] }] }
+ * Responde { ok, recibidos:[id], rechazados:[{id, motivo}] }: el teléfono
+ * borra de su cola los recibidos y deja los rechazados a la vista.
+ */
+function kaptusSubirControles(cuerpo) {
+  const lista = (cuerpo && cuerpo.controles) || [];
+  const primera = Array.isArray(lista) && lista[0] ? String(lista[0].horaToma || '') : '';
+  const ses = _kaptusSesion(cuerpo && cuerpo.sesion);
+  if (!ses) return { ok: false, error: 'SESION_VENCIDA' };
+  if (!Array.isArray(lista) || !lista.length) return { ok: false, error: 'PETICION_INVALIDA' };
+  if (lista.length > KAPTUS_MAX_POR_ENVIO) return { ok: false, error: 'DEMASIADOS' };
+
+  const ahora = _tsAhora();
+  const vencida = !_pulseAntesDe(ahora, ses.vence);
+  const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
+  const recibidos = [], rechazados = [];
+  const r = _pulseConLock(function () {
+    lista.forEach(function (c) {
+      const id = String((c && c.id) || '');
+      const no = function (m) { rechazados.push({ id: id, motivo: m }); };
+      if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
+      const cama = parseInt(c.cama, 10);
+      if (!(cama >= 1 && cama <= nCamas + KAPTUS_CAMAS_PRUEBA)) return no('CAMA_INVALIDA');
+      const ts = String(c.horaToma || '');
+      if (!_KAPTUS_RE_TS.test(ts)) return no('HORA_INVALIDA');
+      if (_pulseAntesDe(_pulseTsMas(ahora, 10), ts)) return no('HORA_FUTURA');
+      if (vencida && !_pulseAntesDe(ts, ses.vence)) return no('SESION_VENCIDA');
+      const pid = String(c.patientId || '');
+      if (!pid) return no('SIN_EPISODIO');
+
+      const previo = repoBuscarPorId('KAPTUS_CONTROLES', 'ID_CONTROL', id);
+      if (previo && _pulseFirmaNorm(previo.FIRMA) !== ses.firma) return no('DE_OTRA_FIRMA');
+
+      const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(cama)) || {};
+      const estado = String(camaEst.PATIENT_ID || '') === pid ? 'vigente' : 'revisar';
+      const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
+      repoUpsert('KAPTUS_CONTROLES', 'ID_CONTROL', id, {
+        ID_CONTROL: id, ID_CAMA: String(cama), PATIENT_ID: pid,
+        FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA_TOMA: ts,
+        FIRMA: ses.firma, ESTADO: estado,
+        DATOS_JSON: JSON.stringify(_kaptusLimpiarDatos(c.datos)),
+        EVENTOS_JSON: JSON.stringify(_kaptusLimpiarEventos(c.eventos)),
+        RECIBIDO_EN: ahora,
+      });
+      recibidos.push(id);
+    });
+    return { ok: true };
+  });
+  if (r && r.ok === false) return r;
+  _pulseAuditar(ses.firma, 'KAPTUS_SUBIR', recibidos.length + ' controles, ' + rechazados.length + ' rechazados' +
+    (primera ? ' · desde ' + primera : ''));
+  return { ok: true, recibidos: recibidos, rechazados: rechazados };
+}
+
+/**
+ * Controles de un episodio para la sábana y el formulario del PC.
+ * Devuelve los vigentes y los «revisar» (marcados), ordenados por hora de toma.
+ */
+function kaptusControlesDeEpisodio(patientId) {
+  if (!patientId) return [];
+  let filas = [];
+  try { filas = repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
+  return _kaptusControlesDeFilas(filas);
+}
+
+/** Filas de KAPTUS_CONTROLES → lo que lee la sábana (también para la unidad completa). */
+function _kaptusControlesDeFilas(filas) {
+  const parse = function (s) { try { return JSON.parse(s || '') || null; } catch (e) { return null; } };
+  return filas.map(function (f) {
+    return {
+      ID_CONTROL: String(f.ID_CONTROL), ID_CAMA: String(f.ID_CAMA), TURNO_KEY: String(f.TURNO_KEY),
+      HORA_TOMA: String(f.HORA_TOMA), FIRMA: String(f.FIRMA || ''), ESTADO: String(f.ESTADO || ''),
+      datos: parse(f.DATOS_JSON) || {}, eventos: parse(f.EVENTOS_JSON) || [],
+    };
+  }).sort(function (a, b) { return a.HORA_TOMA.localeCompare(b.HORA_TOMA); });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RCE by Kaptus — enlace INMEDIATO servidor a servidor (22-nov-2026)
+// ─────────────────────────────────────────────────────────────────────────────
+// Decisión de Diego: Kaptus y el RCE son un solo proyecto. Cada control y
+// evento que el teléfono guarda llega aquí al tiro, reenviado por el servidor
+// de Kaptus (que ya lo tradujo al idioma del RCE). No pasa por el teléfono: la
+// llave de este enlace vive en las Propiedades de los DOS scripts y nunca en
+// un navegador.
+//   · Llave: Propiedad del script KAPTUS_SERVIDOR_TOKEN (la genera
+//     kaptusGenerarLlaveEnlace() desde el editor). Sin ella, la puerta no abre.
+//   · Interruptor: CONFIG.KAPTUS_ENLACE_ACTIVO (FALSE por defecto).
+//   · CONFIG.KAPTUS_EVENTOS_OFICIALES (FALSE): los eventos se GUARDAN en
+//     KAPTUS_EVENTOS y se ven en la sábana; todavía no cuentan para cifras.
+//   · La cama decide el episodio: Kaptus no conoce el PATIENT_ID del RCE. Cama
+//     vacía, o un control anterior al ingreso de quien está ahora ⇒ rechazo
+//     (no se le pega a otro paciente).
+//   · La firma sale del correo de quien anotó (KINESIOLOGOS.EMAIL); un correo
+//     que no está en la dotación del RCE firma «KAPTUS».
+
+var KAPTUS_SERVIDOR_MAX = 200;
+/** Las camas de prueba van a continuación de las reales (agregarCamasPrueba crea 2): Kaptus las
+    llama «Cama de prueba 1/2» y las manda como 19 y 20. Si la cama no existe, igual se rechaza. */
+var KAPTUS_CAMAS_PRUEBA = 2;
+
+function kaptusEnlaceActivo() {
+  return String(leerConfig('KAPTUS_ENLACE_ACTIVO', 'FALSE') || 'FALSE').trim().toUpperCase() === 'TRUE';
+}
+
+/** Correo → firma de KINESIOLOGOS (memo por llamada). */
+function _kaptusFirmasPorCorreo() {
+  const m = {};
+  try {
+    repoLeerTodos('KINESIOLOGOS').forEach(function (k) {
+      const c = String(k.EMAIL || '').trim().toLowerCase();
+      if (c && k.FIRMA) m[c] = _pulseFirmaNorm(k.FIRMA);
+    });
+  } catch (e) { /* sin dotación: firma genérica */ }
+  return m;
+}
+
+/**
+ * accion 'desdeKaptus' (servidor de Kaptus → RCE).
+ * cuerpo: { token, items: [{ id, tipo:'CONTROL'|'EVENTO', cama, horaToma, autor, evento?, datos, eventos? }] }
+ * Responde { ok, recibidos:[id], rechazados:[{id, motivo}] }. Una lista vacía
+ * sirve para probar el enlace (probarEnlaceRce del lado de Kaptus).
+ */
+function kaptusDesdeServidor(cuerpo) {
+  const llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  const lista = (cuerpo && cuerpo.items) || [];
+  if (!Array.isArray(lista)) return { ok: false, error: 'PETICION_INVALIDA' };
+  if (lista.length > KAPTUS_SERVIDOR_MAX) return { ok: false, error: 'DEMASIADOS' };
+  if (!lista.length) return { ok: true, recibidos: [], rechazados: [], enlace: 'listo' };
+
+  const ahora = _tsAhora();
+  const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
+  const firmas = _kaptusFirmasPorCorreo();
+  const recibidos = [], rechazados = [];
+  // 🔁 Lo que ya llegó una vez, o lo que manda el relleno de lo anterior (23-nov-2026), NO vuelve a
+  // mover camas, equipos ni filtros: repetir un traslado viejo movería al paciente de nuevo, y una
+  // fecha de filtro vieja pisaría la última edición. Solo se guarda (el guardado es por id).
+  const ids = {};
+  lista.forEach(function (it) { if (it && it.id) ids[String(it.id)] = true; });
+  const vistos = {};
+  try { repoLeerFiltrado('KAPTUS_EVENTOS', 'ID_EVENTO', function (v) { return ids[String(v)] === true; }).forEach(function (f) { vistos[String(f.ID_EVENTO)] = true; }); } catch (e) { /* sin hoja */ }
+  try { repoLeerFiltrado('KAPTUS_CONTROLES', 'ID_CONTROL', function (v) { return ids[String(v)] === true; }).forEach(function (f) { vistos[String(f.ID_CONTROL)] = true; }); } catch (e) { /* sin hoja */ }
+  const conEfecto = function (it) { return it && it.relleno !== true && !vistos[String(it.id || '')]; };
+  // 🔀 Cambios de cama primero (23-nov-2026, Diego: «necesito la certeza de que si muevo un
+  // paciente en el celular también se mueve en el RCE»). Van antes que el resto porque los
+  // controles que vienen detrás ya traen la cama nueva. Fuera del candado del lote: mover la
+  // cama toma su propio candado.
+  const yaMovidos = {};
+  lista.forEach(function (it) {
+    if (!it || it.tipo !== 'EVENTO' || String(it.evento || '').toUpperCase() !== 'TRASLADO') return;
+    const id = String(it.id || '');
+    if (!conEfecto(it)) { yaMovidos[id] = { ok: true }; return; }
+    const r = _kaptusAplicarTraslado(it, nCamas, firmas);
+    if (r.ok) { yaMovidos[id] = r; } else { rechazados.push({ id: id, motivo: r.motivo }); yaMovidos[id] = r; }
+  });
+  // 🔧 Equipos de la sala (23-nov-2026, Diego: «se debe sincronizar el VM que anuncia arriba el RCE
+  // con el que tiene Kaptus»). Kaptus alimenta y el RCE muestra: por cama se aplica la lista MÁS
+  // RECIENTE del lote (control o cambio de equipo). También fuera del candado del lote.
+  const ultEquipos = {};
+  lista.forEach(function (it) {
+    if (!it || !Array.isArray(it.equipos) || !it.equipos.length || !conEfecto(it)) return;
+    const c = parseInt(it.cama, 10), ts = String(it.horaToma || '');
+    if (!(c >= 1 && c <= nCamas + KAPTUS_CAMAS_PRUEBA)) return;
+    if (!ultEquipos[c] || ts >= ultEquipos[c].ts) ultEquipos[c] = { ts: ts, equipos: it.equipos, autor: it.autor };
+  });
+  const avisosEquipos = [];
+  Object.keys(ultEquipos).forEach(function (c) {
+    const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(c)) || {};
+    if (!esVerdadero(camaEst.OCUPADA)) return;
+    const u = ultEquipos[c];
+    const rr = _kaptusAplicarEquipos(String(c), u.equipos, firmas[String(u.autor || '').trim().toLowerCase()] || 'KAPTUS');
+    (rr.avisos || []).forEach(function (a) { avisosEquipos.push('Cama ' + c + ': ' + a); });
+  });
+  // 🔧 Ronda y filtros (23-nov-2026): la fecha que se VE en la etiqueta pasa a la cama del RCE (manda la
+  // última edición, igual que la lista de ventiladores) y la ronda deja la cama «revisada» en el turno.
+  lista.filter(function (it) { return conEfecto(it) && it.tipo === 'EVENTO' && ['FILTRO', 'RONDA'].indexOf(String(it.evento || '').toUpperCase()) !== -1; })
+    .sort(function (a, b) { return String(a.horaToma || '').localeCompare(String(b.horaToma || '')); })
+    .forEach(function (it) {
+      const c = String(parseInt(it.cama, 10));
+      const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', c) || {};
+      if (!esVerdadero(camaEst.OCUPADA)) return;
+      const ctxK = { firma: firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS', email: '' };
+      const datos = it.datos || {};
+      // Una cama de prueba fuera de NUM_CAMAS o un dato raro no puede tumbar el lote entero.
+      try {
+      if (String(it.evento).toUpperCase() === 'FILTRO') {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(datos.fecha || '')) && ['hme', 'hepa', 'tc'].indexOf(String(datos.k)) !== -1) {
+          equipoFiltroFecha({ k: String(datos.k), idCama: c, fecha: String(datos.fecha), origen: 'kaptus' }, ctxK);
+        }
+      } else {
+        equipoCheck({ idCama: c, detalle: { origen: 'kaptus', hallazgos: String(datos.hallazgos || '') } }, ctxK);
+      }
+      } catch (e) { Logger.log('Ronda/filtro de Kaptus no aplicado en cama ' + c + ': ' + e); }
+    });
+  const r = _pulseConLock(function () {
+    lista.forEach(function (it) {
+      const id = String((it && it.id) || '');
+      if (yaMovidos[id] && !yaMovidos[id].ok) return;
+      const no = function (m) { rechazados.push({ id: id, motivo: m }); };
+      if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
+      const cama = parseInt(it.cama, 10);
+      if (!(cama >= 1 && cama <= nCamas + KAPTUS_CAMAS_PRUEBA)) return no('CAMA_INVALIDA');
+      const ts = String(it.horaToma || '');
+      if (!_KAPTUS_RE_TS.test(ts)) return no('HORA_INVALIDA');
+      if (_pulseAntesDe(_pulseTsMas(ahora, 10), ts)) return no('HORA_FUTURA');
+      const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(cama)) || {};
+      const pid = String(camaEst.PATIENT_ID || '');
+      if (!pid || camaEst.OCUPADA === false || String(camaEst.OCUPADA).toUpperCase() === 'FALSE') return no('CAMA_VACIA');
+      const ingreso = String(camaEst.TS_INGRESO || '').slice(0, 16);
+      if (ingreso && _KAPTUS_RE_TS.test(ingreso) && ts < ingreso) return no('ANTES_DEL_INGRESO');
+      const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
+      const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
+      if (it.tipo === 'CONTROL') {
+        repoUpsert('KAPTUS_CONTROLES', 'ID_CONTROL', id, {
+          ID_CONTROL: id, ID_CAMA: String(cama), PATIENT_ID: pid,
+          FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA_TOMA: ts,
+          FIRMA: firma, ESTADO: 'vigente',
+          DATOS_JSON: JSON.stringify(_kaptusLimpiarDatos(it.datos)),
+          EVENTOS_JSON: JSON.stringify(_kaptusLimpiarEventos(it.eventos)),
+          RECIBIDO_EN: ahora,
+        });
+      } else if (it.tipo === 'EVENTO') {
+        const cod = String(it.evento || '').toUpperCase();
+        if (!KAPTUS_EVENTOS[cod]) return no('EVENTO_DESCONOCIDO');
+        repoUpsert('KAPTUS_EVENTOS', 'ID_EVENTO', id, {
+          ID_EVENTO: id, ID_CAMA: String(cama), PATIENT_ID: pid,
+          FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA: ts,
+          CODIGO: cod, FIRMA: firma, ESTADO: 'vigente',
+          DATOS_JSON: JSON.stringify(_kaptusDatosEvento(it.datos)),
+          RECIBIDO_EN: ahora,
+        });
+      } else return no('TIPO_INVALIDO');
+      recibidos.push(id);
+    });
+    return { ok: true };
+  });
+  if (r && r.ok === false) return r;
+  _pulseAuditar('KAPTUS', 'KAPTUS_ENLACE', recibidos.length + ' recibidos, ' + rechazados.length + ' rechazados' +
+    (avisosEquipos.length ? ' · equipos: ' + avisosEquipos.join(' | ') : ''));
+  return { ok: true, recibidos: recibidos, rechazados: rechazados, avisosEquipos: avisosEquipos };
+}
+
+/** Datos de un evento: solo valores simples, cortos, nunca un RUT. */
+function _kaptusDatosEvento(datos) {
+  const out = {};
+  if (!datos || typeof datos !== 'object') return out;
+  Object.keys(datos).slice(0, 20).forEach(function (k) {
+    if (!/^[A-Za-z0-9_]{1,30}$/.test(k) || /^(nombre|rut|run|apellidos?)$/i.test(k)) return;
+    const v = datos[k];
+    if (typeof v === 'number' && isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+    else if (typeof v === 'string') { const s = v.trim().slice(0, k === 'descripcion' ? 140 : 80); if (s && !_PULSE_RE_RUT.test(s)) out[k] = s; }
+  });
+  return out;
+}
+
+/** Eventos de un episodio para la sábana (ordenados por hora). */
+function kaptusEventosDeEpisodio(patientId) {
+  if (!patientId) return [];
+  let filas = [];
+  try { filas = repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', String(patientId)); } catch (e) { return []; }
+  return _kaptusEventosDeFilas(filas);
+}
+
+/** Filas de KAPTUS_EVENTOS → lo que lee la sábana (también para la unidad completa). */
+function _kaptusEventosDeFilas(filas) {
+  const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
+  return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
+    const datos = parse(f.DATOS_JSON);
+    const nombre = String(f.CODIGO) === 'NOTA' && datos.descripcion ? String(datos.descripcion)
+      : (KAPTUS_EVENTOS[String(f.CODIGO)] || String(f.CODIGO));
+    return {
+      ID_EVENTO: String(f.ID_EVENTO), CODIGO: String(f.CODIGO), NOMBRE: nombre,
+      HORA: String(f.HORA), TURNO_KEY: String(f.TURNO_KEY), FIRMA: String(f.FIRMA || ''), datos: datos,
+    };
+  }).sort(function (a, b) { return a.HORA.localeCompare(b.HORA); });
+}
+
+/**
+ * Desde el editor, UNA vez: genera la llave del enlace y la imprime para
+ * copiarla en las Propiedades del script de KAPTUS (RCE_TOKEN). No se
+ * escribe en ninguna hoja. Volver a correrla cambia la llave (y corta el
+ * enlace hasta copiar la nueva).
+ */
+function kaptusGenerarLlaveEnlace() {
+  const llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  PropertiesService.getScriptProperties().setProperty('KAPTUS_SERVIDOR_TOKEN', llave);
+  console.log('Llave del enlace RCE by Kaptus (cópiala en Kaptus → Configuración del proyecto → Propiedades del script → RCE_TOKEN):');
+  console.log(llave);
+  console.log('Y en RCE_URL, la dirección /exec de este RCE. Después enciende CONFIG.KAPTUS_ENLACE_ACTIVO = TRUE.');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 📝 Historia para la entrega (RCE by Kaptus, 22-nov-2026)
+// ─────────────────────────────────────────────────────────────────────────────
+// Diego copia el resumen de la historia clínica desde ALMA y lo pega aquí; el
+// teléfono lo muestra en la Entrega (cara de atrás de la tarjeta). Reglas:
+//   · Hasta HISTORIA_MAX letras; puede ser un punteo.
+//   · Se guarda SIN nombre ni RUT: el RCE los conoce de la ficha y los
+//     reemplaza antes de escribir (más cualquier texto con forma de RUT).
+//   · Es del episodio: viaja con los traslados (se copia la fila) y se borra
+//     al egreso (_limpiarCamaInterno).
+//   · Al teléfono llega por el servidor de Kaptus, con la llave del enlace, y
+//     ninguno de los dos la guarda.
+
+// 24-nov-2026 (Diego: «600 caracteres se hace muy corto… que sea libre»): sin tope a la vista. Los
+// 6000 solo protegen la celda y el celular de un pegado accidental de un documento entero.
+var HISTORIA_MAX = 6000;
+var _RE_RUT_TEXTO = /\b\d{1,2}\.?\d{3}\.?\d{3}\s*-?\s*[\dkK]\b/g;
+
+/** Quita el nombre (completo y cada parte de 3+ letras) y cualquier RUT. */
+function _historiaAnonima(texto, cama) {
+  var t = String(texto || '').replace(/\r\n?/g, '\n');
+  t = t.replace(_RE_RUT_TEXTO, '');
+  var nombre = String((cama && cama.NOMBRE) || '').trim();
+  if (nombre) {
+    var esc = function (x) { return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); };
+    t = t.replace(new RegExp(esc(nombre), 'gi'), 'Paciente');
+    nombre.split(/\s+/).filter(function (p) { return p.length >= 3; }).forEach(function (p) {
+      t = t.replace(new RegExp('(^|[^A-Za-zÁÉÍÓÚÑáéíóúñü])' + esc(p) + '(?=$|[^A-Za-zÁÉÍÓÚÑáéíóúñü])', 'gi'), '$1Paciente');
+    });
+    t = t.replace(/Paciente(\s+Paciente)+/g, 'Paciente');
+  }
+  return t.replace(/,\s*,/g, ',').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/**
+ * GUARDAR_HISTORIA_ENTREGA: { idCama, texto, firma }. Texto vacío = borrarla.
+ * Devuelve el texto tal como quedó guardado (ya sin nombre ni RUT).
+ */
+function guardarHistoriaEntrega(datos, ctx) {
+  ctx = ctx || {};
+  return conLock(function () {
+    try {
+      var id = String((datos && datos.idCama) || '');
+      var cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+      if (!cama || !esVerdadero(cama.OCUPADA)) return err('La cama no tiene paciente.', ERR.VALIDACION);
+      // La firma es la DECLARADA en el formulario (sin login, como el resto del RCE).
+      var firma = String((datos && datos.firma) || '').trim().toUpperCase().slice(0, 8);
+      var texto = _historiaAnonima(datos && datos.texto, cama);
+      if (texto.length > HISTORIA_MAX) return err('La historia pasa de ' + HISTORIA_MAX + ' letras: acórtala.', ERR.VALIDACION);
+      if (texto && !firma) return err('Falta la firma de quien la escribe.', ERR.VALIDACION);
+      repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, {
+        HISTORIA_ENTREGA: texto, HISTORIA_FIRMA: texto ? firma : '', HISTORIA_FECHA: texto ? hoyISO() : '',
+      });
+      SpreadsheetApp.flush();
+      return ok({ idCama: id, texto: texto, firma: texto ? firma : '', fecha: texto ? hoyISO() : '' });
+    } catch (e) { return err('guardarHistoriaEntrega: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/**
+ * accion 'historiasEntrega' (servidor de Kaptus → RCE): { token, camas:[n] }.
+ * Responde { ok, historias:[{cama, texto, firma, fecha}] } solo de camas ocupadas
+ * con historia. Misma llave e interruptor que el envío inmediato.
+ */
+function kaptusHistoriasEntrega(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var camas = Array.isArray(cuerpo && cuerpo.camas) ? cuerpo.camas.slice(0, 40) : [];
+  var historias = [];
+  var porCama = {}, pids = {};
+  camas.forEach(function (n) {
+    var id = String(parseInt(n, 10));
+    if (!/^\d+$/.test(id)) return;
+    var c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+    if (!c || !esVerdadero(c.OCUPADA) || !c.PATIENT_ID) return;
+    porCama[id] = c; pids[String(c.PATIENT_ID)] = id;
+  });
+  // v7.15: el pendiente y el plan de la ÚLTIMA evolución de cada paciente viajan con la historia
+  // («Para el que llega» en la Entrega del celular). Una sola lectura para todas las camas.
+  var ultima = {};
+  try {
+    repoLeerFiltrado('EVOLUCIONES', 'PATIENT_ID', function (v) { return pids[String(v).trim()] !== undefined; }).forEach(function (e) {
+      var pid = String(e.PATIENT_ID).trim();
+      if (!ultima[pid] || String(e.TURNO_KEY) > String(ultima[pid].TURNO_KEY)) ultima[pid] = e;
+    });
+  } catch (e) { /* sin evoluciones: solo la historia */ }
+  Object.keys(porCama).forEach(function (id) {
+    var c = porCama[id];
+    var e = ultima[String(c.PATIENT_ID)] || {};
+    var pend = [];
+    try { pend = (JSON.parse(e.PLAN_PENDIENTES || '[]') || []).map(function (x) { return _historiaAnonima(x, c).slice(0, 140); }).filter(Boolean).slice(0, 8); } catch (x) { pend = []; }
+    var plan = _historiaAnonima(e.PLAN_PLANES || '', c).slice(0, 400);
+    var texto = _historiaAnonima(c.HISTORIA_ENTREGA, c).slice(0, HISTORIA_MAX);
+    if (!texto && !pend.length && !plan) return;
+    historias.push({ cama: Number(id), texto: texto, firma: String(c.HISTORIA_FIRMA || ''), fecha: String(c.HISTORIA_FECHA || ''),
+      pendientes: pend, plan: plan, turnoPlan: String(e.TURNO_KEY || '') });
+  });
+  // 👤 Nombre y edad (24-nov-2026, Diego: «dejemos que todos vean el nombre por mientras… luego lo
+  // adaptamos a privacidad»). Viajan al teléfono, que los tiene solo en memoria; el servidor de
+  // Kaptus no los guarda. NUNCA el RUT. Se apaga con CONFIG.KAPTUS_NOMBRES_CELULAR = FALSE.
+  var pacientes = [];
+  if (String(leerConfig('KAPTUS_NOMBRES_CELULAR', 'TRUE') || 'TRUE').trim().toUpperCase() !== 'FALSE') {
+    Object.keys(porCama).forEach(function (id) {
+      var c = porCama[id], nombre = String(c.NOMBRE || '').trim().slice(0, 80);
+      if (!nombre) return;
+      var edad = parseInt(c.EDAD, 10);
+      pacientes.push({ cama: Number(id), nombre: nombre, edad: edad >= 0 && edad <= 120 ? edad : null });
+    });
+  }
+  _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)' + (pacientes.length ? ' · ' + pacientes.length + ' nombres' : ''));
+  return { ok: true, historias: historias, pacientes: pacientes };
+}
+
+/** «UCI-03» o «3» → 3. */
+function _kaptusNumCama(x) {
+  const m = /(\d+)\s*$/.exec(String(x || ''));
+  return m ? parseInt(m[1], 10) : NaN;
+}
+
+/**
+ * Un cambio de cama de Kaptus en el RCE: lo mismo que «mover a cama vacía». Se aplica una sola
+ * vez: si el paciente ya está en la cama nueva (reintento, o lo movieron a mano en el RCE), no se
+ * hace nada y se da por recibido.
+ * @return {{ok:boolean, motivo?:string}}
+ */
+function _kaptusAplicarTraslado(it, nCamas, firmas) {
+  const datos = it.datos || {};
+  const desde = _kaptusNumCama(datos.desde), hasta = _kaptusNumCama(datos.hasta);
+  if (!(desde >= 1 && desde <= nCamas + KAPTUS_CAMAS_PRUEBA) || !(hasta >= 1 && hasta <= nCamas + KAPTUS_CAMAS_PRUEBA) || desde === hasta) return { ok: false, motivo: 'TRASLADO_CAMAS_INVALIDAS' };
+  const O = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(desde)) || {};
+  const D = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(hasta)) || {};
+  const ocupada = function (c) { return esVerdadero(c.OCUPADA) && !!c.PATIENT_ID; };
+  if (!ocupada(O) && ocupada(D)) return { ok: true, yaEstaba: true };
+  if (!ocupada(O)) return { ok: false, motivo: 'TRASLADO_ORIGEN_VACIA' };
+  if (ocupada(D)) return { ok: false, motivo: 'TRASLADO_DESTINO_OCUPADA' };
+  const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
+  const r = moverACamaVacia(String(desde), String(hasta), { firma: firma, email: '' });
+  return r && r.ok ? { ok: true } : { ok: false, motivo: 'TRASLADO_FALLO' };
+}
+
+/** Cuántos controles de Kaptus (vigentes) tiene un episodio en un turno: cada uno es una KTR. */
+function kaptusControlesDelTurno(patientId, turnoKey) {
+  if (!patientId || !turnoKey) return 0;
+  try {
+    return repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(patientId))
+      .filter(function (f) { return String(f.TURNO_KEY) === String(turnoKey) && String(f.ESTADO || '') !== 'anulado'; }).length;
+  } catch (e) { return 0; }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ✏️ Identificación sin abrir el formulario (v7.15, 23-nov-2026, Diego)
+// ─────────────────────────────────────────────────────────────────────────────
+// Un paciente se ingresa a veces como «cama 1» y después se corrige el nombre. Hasta ahora eso
+// obligaba a abrir el formulario y guardar la evolución a medio turno. Esto escribe SOLO la
+// identificación del episodio en CAMAS_ESTADO; no toca ninguna evolución.
+function guardarIdentificacion(datos, ctx) {
+  ctx = ctx || {};
+  return conLock(function () {
+    try {
+      var id = String((datos && datos.idCama) || '');
+      var cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+      if (!cama || !esVerdadero(cama.OCUPADA)) return err('La cama no tiene paciente.', ERR.VALIDACION);
+      var nombre = String((datos && datos.nombre) || '').trim().slice(0, 80);
+      var rut = String((datos && datos.rut) || '').trim();
+      var edad = String((datos && datos.edad) != null ? datos.edad : '').trim();
+      var sexo = String((datos && datos.sexo) || '').trim();
+      var diag = String((datos && datos.diagnostico) || '').trim().slice(0, 200);
+      if (!nombre) return err('El nombre no puede quedar vacío.', ERR.VALIDACION);
+      if (rut && typeof rutValido === 'function' && !rutValido(rut)) return err('El RUT no es válido (revisa el dígito verificador).', ERR.VALIDACION);
+      if (edad && !(/^\d{1,3}$/.test(edad) && +edad <= 120)) return err('Revisa la edad.', ERR.VALIDACION);
+      if (sexo && ['M', 'F'].indexOf(sexo) === -1) return err('Sexo: M o F.', ERR.VALIDACION);
+      var cambios = { NOMBRE: nombre, RUT: rut, DIAGNOSTICO: diag };
+      if (edad) cambios.EDAD = +edad;
+      if (sexo) cambios.SEXO = sexo;
+      repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, cambios);
+      SpreadsheetApp.flush();
+      return ok({ idCama: id, nombre: nombre, rut: rut, edad: cambios.EDAD != null ? cambios.EDAD : cama.EDAD, sexo: cambios.SEXO || cama.SEXO, diagnostico: diag });
+    } catch (e) { return err('guardarIdentificacion: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/**
+ * Clave para reconocer un equipo aunque cada sistema lo escriba distinto:
+ * «Meckis 12» = «Mek 12» = «Mekics 12» · «PB 840 1» = «PB 1» · «V60 1» = «V60 Nº1» ·
+ * «Airvo 2 n.º 3» = «Airvo2 Nº3» · «Servo U» = «Servo-u» · «PB 980 1» = «PB 980».
+ */
+function _eqClave(nombre) {
+  let t = String(nombre || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/n\.?\s*[ºo°]\.?\s*/g, ' ').replace(/[-_]/g, ' ').replace(/\s+/g, ' ').trim();
+  let m;
+  if ((m = /^(meckis|mekics|mekic|mek)\s*(\d+)$/.exec(t))) return 'mek' + (+m[2]);
+  if (/^pb\s*980(\s*\d+)?$/.test(t)) return 'pb980';
+  if ((m = /^pb\s*840\s*(\d+)$/.exec(t)) || (m = /^pb\s*(\d+)$/.exec(t))) return 'pb' + (+m[1]);
+  if ((m = /^airvo\s*2?\s+(\d+)$/.exec(t)) || (m = /^airvo2\s*(\d+)$/.exec(t))) return 'airvo' + (+m[1]);
+  if (/^servo\s*u$/.test(t)) return 'servou';
+  if ((m = /^([a-z]+)\s*(\d+)$/.exec(t.replace(/\s+(?=\d)/, ' ')))) return m[1] + (+m[2]);
+  return t.replace(/\s+/g, '');
+}
+
+/**
+ * Pone en la cama los equipos que Kaptus dice que están en la sala, y marca cuál está en uso.
+ * Lo que el RCE tenía en esa cama y Kaptus ya no lista (solo VM, VNI y CNAF; los de apoyo no los
+ * maneja Kaptus) pasa a PASILLO. Una lista vacía no cambia nada. Se mueve con el mismo «mover
+ * varios» del tablero: valida el lote completo y deja la huella en MOVIMIENTOS_VM.
+ * @return {{ok:boolean, avisos:string[]}}
+ */
+function _kaptusAplicarEquipos(cama, lista, firma) {
+  const avisos = [];
+  if (!Array.isArray(lista) || !lista.length) return { ok: true, avisos: avisos };
+  let vms = [];
+  try { vms = repoLeerTodos('VENTILADORES').filter(function (x) { return esVerdadero(x.ACTIVO); }); } catch (e) { return { ok: false, avisos: ['sin hoja de ventiladores'] }; }
+  const porClave = {};
+  vms.forEach(function (v) { porClave[_eqClave(v.NOMBRE)] = v; });
+  const quiero = [];
+  lista.slice(0, 8).forEach(function (q) {
+    const v = porClave[_eqClave(q && q.equipo)];
+    if (!v) { avisos.push('«' + String((q && q.equipo) || '') + '» no está en el inventario del RCE'); return; }
+    quiero.push({ v: v, enUso: !!(q && q.enUso) });
+  });
+  const movs = [];
+  quiero.forEach(function (q) {
+    const yaEsta = q.v.UBIC_TIPO === 'CAMA' && String(q.v.UBIC_DETALLE) === cama;
+    if (!yaEsta) movs.push({ idVm: q.v.ID_VM, tipo: 'CAMA', detalle: cama, enUso: q.enUso, motivo: 'Kaptus' });
+  });
+  vms.forEach(function (v) {
+    if (v.UBIC_TIPO !== 'CAMA' || String(v.UBIC_DETALLE) !== cama) return;
+    if (['VM', 'VNI', 'CNAF'].indexOf(_vmCategoria(v)) === -1) return;
+    if (quiero.some(function (q) { return q.v.ID_VM === v.ID_VM; })) return;
+    movs.push({ idVm: v.ID_VM, tipo: 'PASILLO', motivo: 'Kaptus: ya no está en la sala' });
+  });
+  if (movs.length) {
+    const r = moverVentiladoresLote({ movimientos: movs }, { firma: firma, email: '' });
+    if (!r || r.ok === false) { avisos.push('no se pudo mover: ' + String((r && r.error) || '')); return { ok: false, avisos: avisos }; }
+  }
+  // «En uso» de los que ya estaban en la cama (los que se movieron ya lo traen).
+  quiero.forEach(function (q) {
+    const yaEsta = q.v.UBIC_TIPO === 'CAMA' && String(q.v.UBIC_DETALLE) === cama;
+    if (yaEsta && esVerdadero(q.v.EN_USO) !== q.enUso) repoActualizar('VENTILADORES', 'ID_VM', q.v.ID_VM, { EN_USO: q.enUso });
+  });
+  return { ok: true, avisos: avisos };
+}
+
+
+// ════════════════════════════════════════════════════════════════════
 // ── svc_notificaciones.gs ──
 // ════════════════════════════════════════════════════════════════════
 
@@ -7971,6 +8726,608 @@ function _clasificarProcedimiento(nombre) {
   if (n.indexOf('instalación') !== -1 || n.indexOf('punción') !== -1 || n.indexOf('drenaje') !== -1 ||
       n.indexOf('broncoscop') !== -1 || n.indexOf('sbt') !== -1 || n.indexOf('bdt') !== -1) return 'procedimiento';
   return 'general';
+}
+
+
+// ════════════════════════════════════════════════════════════════════
+// ── svc_pulse.gs ──
+// ════════════════════════════════════════════════════════════════════
+
+/**
+ * svc_pulse.gs — La puerta de Pulse (etapa 1 de la fusión RCE-KINE + UPC-Pulse).
+ *
+ * Contrato: docs/PRD_ETAPA1_PULSE_LECTURA.md (§5 y §6) y, del PRD padre, P02
+ * (puerta propia), R9 (cortes de turno desde CONFIG) y R13 (PIN reforzado).
+ * Lo que el cliente necesita saber está en docs/CONTRATO_PUERTA_PULSE.md.
+ *
+ * Qué hace, y nada más:
+ *   · login       — FIRMA + PIN → sesión que vence en el próximo corte de turno.
+ *   · definirPin  — siempre exige el PIN actual. El primero (o tras un olvido)
+ *                   es un TEMPORAL que entrega coordinación en persona; con él
+ *                   el login no da sesión hasta que se cambie aquí.
+ *   · lectura     — las camas de la unidad con la LISTA PERMITIDA de campos,
+ *                   la hoja de cada cama (HOJA_*: valores de la evolución del
+ *                   turno vigente o, si no hay, de la última del MISMO episodio;
+ *                   §5.1 del PRD) y las camas que el tablero del turno vigente
+ *                   le asigna a la firma de la sesión. Nada escribe datos
+ *                   clínicos. Ni texto libre, ni categorías, ni el diagnóstico.
+ *
+ * Candados:
+ *   · CONFIG.PULSE_ACTIVO (nace FALSE). Apagado, la puerta solo dice
+ *     «PUERTA_CERRADA» y el resto de RCE-KINE sigue exactamente como hoy: el
+ *     doGet que sirve la app no se tocó.
+ *   · Token de app en las propiedades del script (PULSE_APP_TOKEN) y pimienta
+ *     del PIN también ahí (PULSE_PIN_PEPPER). Nunca en una hoja ni en el código.
+ *     Sin cualquiera de las dos, la puerta tampoco abre.
+ *   · La respuesta de lectura pasa por una lista permitida: si aparece UN campo
+ *     fuera de ella, se rechaza la respuesta ENTERA. Un RUT colado en un texto
+ *     de una cama vacía solo ese campo y marca la cama (REVISAR_EN_RCE).
+ *   · Cada intento de entrada y cada lectura quedan en AUDIT_LOG (auditar).
+ *   · Se lee fresco en cada lectura: nada de datos clínicos en caché.
+ *
+ * Ley 19.628: nombre y RUT del paciente nunca salen por esta puerta.
+ */
+
+var _PULSE_MAX_FALLOS = 5;          // R13 (c): propuesta de Claude aceptada en el PRD
+var _PULSE_BLOQUEO_MIN = 15;
+var _PULSE_ITER_HUELLA = 1000;      // las mismas iteraciones que hashPin de Pulse
+var _PULSE_SESIONES_POR_FIRMA = 3;  // teléfono + tablet + uno de recambio
+/**
+ * La hoja de cada cama (PRD etapa 1, §5.2 y §5.3; mockup v8, 9-nov-2026): de
+ * qué columna de EVOLUCIONES sale cada campo HOJA_*. Lista CERRADA y solo
+ * valores: ni texto libre, ni categorías (FC, S5Q, DVA, escalón y meta de PAM
+ * no bajan, R15), ni el diagnóstico (R12). Las 7 filas sin número las pinta el
+ * teléfono como «—» «no en RCE»; el servidor no manda nada para ellas.
+ */
+var _PULSE_HOJA_DIRECTAS = {
+  HOJA_SAS: 'SED_SAS',
+  HOJA_SOPORTE: 'VENT_SOPORTE', HOJA_MODO: 'VENT_MODO',
+  HOJA_SOPORTE_FINAL: 'VENT_SOPORTE_FINAL', HOJA_MODO_FINAL: 'VENT_MODO_FINAL',
+  HOJA_VT: 'VENT_VT', HOJA_TI: 'VENT_TI', HOJA_FLUJO: 'VENT_FLUJO', HOJA_FR: 'VENT_FR',
+  HOJA_PEEP: 'VENT_PEEP', HOJA_EPAP: 'VENT_EPAP', HOJA_PS: 'VENT_PS', HOJA_PINSP: 'VENT_PINSP',
+  HOJA_IPAP: 'VENT_IPAP', HOJA_IPAP_MAX: 'VENT_IPAP_MAX', HOJA_PMAX: 'VENT_PMAX',
+  HOJA_PMEDIA: 'VENT_PMEDIA', HOJA_PPL: 'VENT_PPL', HOJA_DP: 'CALC_DP', HOJA_CESR: 'CALC_CESR',
+  HOJA_AUTOPEEP: 'VENT_AUTOPEEP', HOJA_IE: 'CALC_IE', HOJA_TOBIN: 'CALC_TOBIN',
+  HOJA_VOL_MIN: 'CALC_VOL_MIN', HOJA_LITROS: 'VENT_LITROS', HOJA_TEMP: 'VENT_TEMP',
+  HOJA_FIO2: 'VENT_FIO2', HOJA_SPO2: 'VENT_SPO2', HOJA_PIC: 'HEMO_PIC', HOJA_PPC: 'HEMO_PPC',
+};
+/** Glasgow: solo números, sin la «T» del intubado (R15). */
+var _PULSE_HOJA_GCS = { HOJA_GCS_TOT: 'SED_GCS_TOT', HOJA_GCS_O: 'SED_GCS_O', HOJA_GCS_V: 'SED_GCS_V', HOJA_GCS_M: 'SED_GCS_M' };
+/**
+ * Catálogo cerrado de sedantes: los botones `data-f` de `#sedFarmacos` en
+ * v2/index.html (_sedFarmLista). HOJA_SED_FARMACOS es el único texto no numérico
+ * que baja de EVOLUCIONES: un nombre fuera de esta lista se descarta. Si el
+ * index suma un fármaco, se suma aquí (pulse_lectura.js lo compara con el index).
+ */
+var _PULSE_SED_CATALOGO = ['Fentanyl', 'Propofol', 'Midazolam', 'Ketamina', 'Precedex'];
+/** Campos de la hoja que no son copia directa de una columna. */
+var _PULSE_HOJA_OTROS = ['HOJA_ESTADO', 'HOJA_TURNO_KEY', 'HOJA_TIMESTAMP', 'HOJA_FIRMA', 'HOJA_VIA_AEREA',
+  'HOJA_SED_FARMACOS', 'HOJA_CON_DVA'];
+var PULSE_CAMPOS_HOJA = _PULSE_HOJA_OTROS.concat(Object.keys(_PULSE_HOJA_GCS), Object.keys(_PULSE_HOJA_DIRECTAS));
+/** Las columnas de EVOLUCIONES que se bajan: identidad para elegir la fila + las de la hoja. Nada más. */
+var _PULSE_EVO_COLS = (function () {
+  const c = ['ID_CAMA', 'PATIENT_ID', 'TURNO_KEY', 'TIMESTAMP', 'PLAN_FIRMA_KINE', 'VENT_VIA_AEREA',
+    'VENT_VIA_AEREA_FINAL', 'SED_FARMACOS', 'HEMO_DVA'];
+  Object.keys(_PULSE_HOJA_GCS).forEach(function (k) { c.push(_PULSE_HOJA_GCS[k]); });
+  Object.keys(_PULSE_HOJA_DIRECTAS).forEach(function (k) { c.push(_PULSE_HOJA_DIRECTAS[k]); });
+  return c;
+})();
+
+/** Campos por cama que pueden bajar al teléfono. NADA fuera de aquí. Sin DIAGNOSTICO (R12). */
+var PULSE_CAMPOS_CAMA = ['CAMA', 'OCUPADA', 'PATIENT_ID', 'EDAD', 'SEXO',
+  'DIAS_ESTADIA', 'AISLAMIENTO', 'AISL_MICRO', 'VIA_AEREA', 'SOPORTE', 'MODO',
+  'TOT_CM_LABIO', 'DIAS_VM', 'REVISAR_EN_RCE'].concat(PULSE_CAMPOS_HOJA);
+/** Claves de primer nivel de la respuesta de lectura. */
+var PULSE_CAMPOS_LECTURA = ['ok', 'leidoEn', 'turnoKey', 'firma', 'origen', 'camas', 'misCamas'];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENTRADA HTTP
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** doPost (webapp.gs) delega aquí. Siempre responde JSON. */
+function pulsePuerta(e) {
+  let cuerpo = null;
+  try { cuerpo = JSON.parse((e && e.postData && e.postData.contents) || ''); } catch (x) { cuerpo = null; }
+  return ContentService.createTextOutput(JSON.stringify(pulseAtender(cuerpo)))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function pulseActivo() {
+  return String(leerConfig('PULSE_ACTIVO', 'FALSE') || 'FALSE').trim().toUpperCase() === 'TRUE';
+}
+
+/** Despacho de la puerta. Devuelve el objeto (testeable sin ContentService). */
+function pulseAtender(cuerpo) {
+  if (typeof _memoReset === 'function') _memoReset();
+  try {
+    // RCE by Kaptus: el servidor de Kaptus entra con SU llave, independiente de la puerta de Pulse.
+    if (cuerpo && cuerpo.accion === 'desdeKaptus') return kaptusDesdeServidor(cuerpo);
+    if (cuerpo && cuerpo.accion === 'historiasEntrega') return kaptusHistoriasEntrega(cuerpo);
+    if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
+    const props = PropertiesService.getScriptProperties();
+    const tokApp = props.getProperty('PULSE_APP_TOKEN');
+    if (!tokApp || !props.getProperty('PULSE_PIN_PEPPER')) return { ok: false, error: 'PUERTA_CERRADA' };
+    if (!cuerpo || typeof cuerpo !== 'object') return { ok: false, error: 'PETICION_INVALIDA' };
+    if (String(cuerpo.token || '') !== tokApp) return { ok: false, error: 'TOKEN_INVALIDO' };
+    switch (String(cuerpo.accion || '')) {
+      case 'login':      return pulseLogin(cuerpo.usuario, cuerpo.pin);
+      case 'definirPin': return pulseDefinirPin(cuerpo.usuario, cuerpo.pinActual, cuerpo.pinNuevo);
+      case 'lectura':    return pulseLectura(cuerpo.sesion);
+      // 📱 Enlace RCE Kaptus, etapa 2 (svc_kaptus.gs): el teléfono sube sus controles.
+      case 'subirControles': return kaptusSubirControles(cuerpo);
+      default:           return { ok: false, error: 'ACCION_DESCONOCIDA' };
+    }
+  } catch (x) {
+    console.error('pulseAtender', x);
+    return { ok: false, error: 'ERROR_INTERNO' };
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PIN (R13): huella, fallos y bloqueo — viven en KINESIOLOGOS, la pimienta no
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** La MISMA huella que hashPin de Pulse: sal:pin:pimienta, SHA-256 iterado. */
+function _pulseHuellaPin(pin, sal) {
+  const pimienta = PropertiesService.getScriptProperties().getProperty('PULSE_PIN_PEPPER') || '';
+  let dato = String(sal) + ':' + String(pin) + ':' + pimienta;
+  for (let i = 0; i < _PULSE_ITER_HUELLA; i++) {
+    dato = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, dato));
+  }
+  return dato;
+}
+
+function _pulseFirmaNorm(f) { return String(f || '').trim().toUpperCase(); }
+
+/** Fila del kinesiólogo por FIRMA (sin distinguir mayúsculas), o null. */
+function _pulseKine(firma) {
+  const f = _pulseFirmaNorm(firma);
+  if (!f) return null;
+  const k = repoLeerTodos('KINESIOLOGOS').filter(function (x) { return _pulseFirmaNorm(x.FIRMA) === f; })[0];
+  return k || null;
+}
+
+function _pulseKineActivo(k) {
+  return !!k && !(k.ACTIVO === false || String(k.ACTIVO).trim().toUpperCase() === 'FALSE');
+}
+
+/** 'yyyy-MM-dd HH:mm' + n minutos (aritmética sobre el reloj de pared, como _msDeTS). */
+function _pulseTsMas(ts, minutos) {
+  const ms = _msDeTS(ts);
+  if (ms === null) return '';
+  return new Date(ms + minutos * 60000).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+function _pulseAntesDe(tsA, tsB) {
+  const a = _msDeTS(tsA), b = _msDeTS(tsB);
+  return a !== null && b !== null && a < b;
+}
+
+/** Minutos de bloqueo que quedan, o 0. */
+function _pulseBloqueoRestante(k) {
+  const hasta = String((k && k.PIN_BLOQUEO_HASTA) || '');
+  const ahora = _tsAhora();
+  if (!hasta || !_pulseAntesDe(ahora, hasta)) return 0;
+  return Math.max(1, Math.ceil((_msDeTS(hasta) - _msDeTS(ahora)) / 60000));
+}
+
+/** Suma un fallo; al quinto seguido bloquea 15 minutos y vuelve el contador a 0. */
+function _pulseSumarFallo(k) {
+  const n = (parseInt(k.PIN_FALLIDOS, 10) || 0) + 1;
+  const bloquea = n >= _PULSE_MAX_FALLOS;
+  repoActualizar('KINESIOLOGOS', 'FIRMA', k.FIRMA, {
+    PIN_FALLIDOS: bloquea ? 0 : n,
+    PIN_BLOQUEO_HASTA: bloquea ? _pulseTsMas(_tsAhora(), _PULSE_BLOQUEO_MIN) : String(k.PIN_BLOQUEO_HASTA || ''),
+  });
+  return bloquea;
+}
+
+function _pulseAuditar(firma, accion, resumen) {
+  auditar({ email: 'pulse', firma: firma || '', accion: accion, entidad: 'PULSE',
+    idEntidad: '', patientId: '', resumen: String(resumen || '').slice(0, 300) });
+}
+
+function _pulsePinValido(pin) {
+  const s = String(pin == null ? '' : pin);
+  return s.length >= 4 && s.length <= 12;
+}
+
+/** conLock devuelve err(...) si no consigue el candado: lo pasa al formato de la puerta. */
+function _pulseConLock(fn) {
+  const r = conLock(fn);
+  if (r && r.ok === false && r.codigo === ERR.LOCK_TIMEOUT) return { ok: false, error: 'OCUPADO' };
+  return r;
+}
+
+function pulseLogin(usuario, pin) {
+  return _pulseConLock(function () {
+    const k = _pulseKine(usuario);
+    const firmaTxt = _pulseFirmaNorm(usuario).slice(0, 12);
+    if (!k || !_pulseKineActivo(k)) {
+      _pulseAuditar(firmaTxt, 'PULSE_LOGIN_FALLIDO', !k ? 'firma desconocida' : 'firma inactiva');
+      return { ok: false, error: 'CREDENCIALES_INVALIDAS' };
+    }
+    const firma = _pulseFirmaNorm(k.FIRMA);
+    const espera = _pulseBloqueoRestante(k);
+    if (espera) {
+      _pulseAuditar(firma, 'PULSE_LOGIN_BLOQUEADO', 'intento durante el bloqueo');
+      return { ok: false, error: 'USUARIO_BLOQUEADO', minutos: espera };
+    }
+    if (!k.PIN_HUELLA || !k.PIN_SAL) {
+      _pulseAuditar(firma, 'PULSE_LOGIN_FALLIDO', 'PIN no definido');
+      return { ok: false, error: 'PIN_NO_DEFINIDO' };
+    }
+    if (_pulseHuellaPin(pin, k.PIN_SAL) !== String(k.PIN_HUELLA)) {
+      const bloqueo = _pulseSumarFallo(k);
+      _pulseAuditar(firma, 'PULSE_LOGIN_FALLIDO', bloqueo ? 'PIN incorrecto: bloqueado ' + _PULSE_BLOQUEO_MIN + ' min' : 'PIN incorrecto');
+      return bloqueo ? { ok: false, error: 'USUARIO_BLOQUEADO', minutos: _PULSE_BLOQUEO_MIN }
+                     : { ok: false, error: 'CREDENCIALES_INVALIDAS' };
+    }
+    repoActualizar('KINESIOLOGOS', 'FIRMA', k.FIRMA, { PIN_FALLIDOS: 0, PIN_BLOQUEO_HASTA: '' });
+    if (esVerdadero(k.PIN_TEMPORAL)) {
+      _pulseAuditar(firma, 'PULSE_LOGIN_TEMPORAL', 'PIN temporal correcto: debe cambiarlo');
+      return { ok: false, error: 'PIN_DEBE_CAMBIARSE' };
+    }
+    const s = _pulseAbrirSesion(firma);
+    _pulseAuditar(firma, 'PULSE_LOGIN', 'sesión hasta ' + s.vence);
+    return { ok: true, sesion: s.token, firma: firma, vence: s.vence, turnoKey: s.turnoKey };
+  });
+}
+
+function pulseDefinirPin(usuario, pinActual, pinNuevo) {
+  if (!_pulsePinValido(pinNuevo)) return { ok: false, error: 'PIN_INVALIDO' };
+  return _pulseConLock(function () {
+    const k = _pulseKine(usuario);
+    const firmaTxt = _pulseFirmaNorm(usuario).slice(0, 12);
+    if (!k || !_pulseKineActivo(k)) {
+      _pulseAuditar(firmaTxt, 'PULSE_PIN_FALLIDO', !k ? 'firma desconocida' : 'firma inactiva');
+      return { ok: false, error: 'CREDENCIALES_INVALIDAS' };
+    }
+    const firma = _pulseFirmaNorm(k.FIRMA);
+    const espera = _pulseBloqueoRestante(k);
+    if (espera) {
+      _pulseAuditar(firma, 'PULSE_PIN_BLOQUEADO', 'cambio de PIN durante el bloqueo');
+      return { ok: false, error: 'USUARIO_BLOQUEADO', minutos: espera };
+    }
+    // Sin PIN no se fija el primero: coordinación restablece y entrega un
+    // temporal en persona (Manuel, 9-nov-2026). Así nadie «reclama» una firma.
+    if (!k.PIN_HUELLA || !k.PIN_SAL) {
+      _pulseAuditar(firma, 'PULSE_PIN_FALLIDO', 'sin PIN: falta el temporal de coordinación');
+      return { ok: false, error: 'PIN_NO_DEFINIDO' };
+    }
+    // Cambiarlo exige el actual (o el temporal), y uno errado cuenta como
+    // fallo (si no, definirPin sería una puerta trasera para probar PIN).
+    if (_pulseHuellaPin(pinActual, k.PIN_SAL) !== String(k.PIN_HUELLA)) {
+      const bloqueo = _pulseSumarFallo(k);
+      _pulseAuditar(firma, 'PULSE_PIN_FALLIDO', bloqueo ? 'PIN actual incorrecto: bloqueado' : 'PIN actual incorrecto');
+      return bloqueo ? { ok: false, error: 'USUARIO_BLOQUEADO', minutos: _PULSE_BLOQUEO_MIN }
+                     : { ok: false, error: 'PIN_ACTUAL_INCORRECTO' };
+    }
+    const eraTemporal = esVerdadero(k.PIN_TEMPORAL);
+    if (String(pinNuevo) === String(pinActual)) return { ok: false, error: 'PIN_INVALIDO' };
+    const sal = Utilities.getUuid().replace(/-/g, '');
+    repoActualizar('KINESIOLOGOS', 'FIRMA', k.FIRMA, {
+      PIN_SAL: sal, PIN_HUELLA: _pulseHuellaPin(pinNuevo, sal), PIN_FALLIDOS: 0, PIN_BLOQUEO_HASTA: '',
+      PIN_TEMPORAL: false,
+    });
+    _pulseCerrarSesionesDe(firma);   // un PIN nuevo invalida las sesiones abiertas con el viejo
+    _pulseAuditar(firma, 'PULSE_PIN_DEFINIDO', eraTemporal ? 'reemplazó el PIN temporal' : 'cambio de PIN');
+    return { ok: true };
+  });
+}
+
+/** PIN temporal de 6 dígitos (mismo patrón que coordSembrarClaves: se muestra
+    UNA vez, se entrega en persona y solo queda su huella). */
+function _pulsePinTemporal() {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    Utilities.getUuid() + '|' + Date.now() + '|' + Math.random());
+  let s = '';
+  for (let i = 0; s.length < 6; i++) s += String(((bytes[i % bytes.length] % 256) + 256) % 10);
+  return s;
+}
+
+/**
+ * Coordinación restablece el PIN de una firma (R13 d). Exige la sesión de
+ * coordinación EN EL SERVIDOR, como toda COORD_*. Genera un PIN TEMPORAL, lo
+ * devuelve una sola vez para entregarlo en persona y guarda solo su huella con
+ * PIN_TEMPORAL=TRUE: con él el login no da sesión hasta cambiarlo en definirPin.
+ */
+function coordPinRestablecer(datos) {
+  try {
+    const g = coordExigirSesion(datos && datos.token);
+    if (!g.ok) return g;
+    const k = _pulseKine(datos && datos.firma);
+    if (!k) return err('Esa firma no existe en KINESIOLOGOS.', ERR.VALIDACION);
+    const firma = _pulseFirmaNorm(k.FIRMA);
+    const temporal = _pulsePinTemporal();
+    const sal = Utilities.getUuid().replace(/-/g, '');
+    const r = conLock(function () {
+      repoActualizar('KINESIOLOGOS', 'FIRMA', k.FIRMA, { PIN_SAL: sal, PIN_HUELLA: _pulseHuellaPin(temporal, sal),
+        PIN_FALLIDOS: 0, PIN_BLOQUEO_HASTA: '', PIN_TEMPORAL: true });
+      _pulseCerrarSesionesDe(firma);
+      return ok({ firma: firma });
+    });
+    if (!r.ok) return r;
+    auditar({ email: 'coordinacion', firma: g.firma, accion: 'COORD_PIN_RESTABLECER',
+      entidad: 'PULSE', idEntidad: firma, patientId: '',
+      resumen: g.firma + ' restableció el PIN de Pulse de ' + firma + ' (temporal entregado en persona)' });
+    return ok({ firma: firma, accion: 'pin_restablecido', pinTemporal: temporal });
+  } catch (e) { return err('coordPinRestablecer: ' + e.message, ERR.INTERNO, e); }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SESIÓN (R13 b): vence en el próximo corte de turno de CONFIG (R9)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function _pulseSumarDia(f) {
+  const d = new Date(String(f).slice(0, 10) + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Turno vigente y su fin, con la regla del servidor (turnoLogicoServidor y
+ * _tsInicioTurno leen TURNO_DIA_INICIO / TURNO_NOCHE_INICIO de CONFIG).
+ * @return {{turnoKey:string, vence:string}}
+ */
+function _pulseTurnoVigente() {
+  const t = turnoLogicoServidor(hoyISO(), _horaAhora());
+  const vence = t.turno === 'Dia' ? _tsInicioTurno(t.fecha, 'Noche') : _tsInicioTurno(_pulseSumarDia(t.fecha), 'Dia');
+  return { turnoKey: t.turnoKey, vence: vence };
+}
+
+/** Huella del token de sesión: en las propiedades no queda el token usable. */
+function _pulseHuellaToken(token) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'pulse-ses|' + String(token)));
+}
+
+function _pulseSesKey(firma) { return 'pulse_ses_' + _pulseFirmaNorm(firma); }
+
+function _pulseLeerSesiones(firma) {
+  const raw = PropertiesService.getScriptProperties().getProperty(_pulseSesKey(firma));
+  if (!raw) return [];
+  try { const a = JSON.parse(raw); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+
+function _pulseAbrirSesion(firma) {
+  const tv = _pulseTurnoVigente();
+  const token = firma + '.' + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  const ahora = _tsAhora();
+  const vivas = _pulseLeerSesiones(firma).filter(function (s) { return s && _pulseAntesDe(ahora, s.v); });
+  vivas.push({ h: _pulseHuellaToken(token), v: tv.vence, k: tv.turnoKey });
+  PropertiesService.getScriptProperties().setProperty(_pulseSesKey(firma),
+    JSON.stringify(vivas.slice(-_PULSE_SESIONES_POR_FIRMA)));
+  return { token: token, vence: tv.vence, turnoKey: tv.turnoKey };
+}
+
+function _pulseCerrarSesionesDe(firma) {
+  PropertiesService.getScriptProperties().deleteProperty(_pulseSesKey(firma));
+}
+
+/** Resuelve un token a {firma, vence} o null (vencida, inventada o firma ya inactiva). */
+function pulseSesion(token) {
+  const t = String(token || '');
+  const firma = t.split('.')[0];
+  if (!firma || t.indexOf('.') === -1) return null;
+  const h = _pulseHuellaToken(t), ahora = _tsAhora();
+  const s = _pulseLeerSesiones(firma).filter(function (x) { return x && x.h === h; })[0];
+  if (!s || !_pulseAntesDe(ahora, s.v)) return null;
+  const k = _pulseKine(firma);
+  if (!_pulseKineActivo(k)) return null;
+  return { firma: _pulseFirmaNorm(firma), vence: s.v };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LECTURA (PRD etapa 1, §5): lista permitida, fresca, auditada
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** La hoja vacía: todos los HOJA_* en '' y el estado que corresponda. */
+function _pulseHojaVacia(estado) {
+  const h = {};
+  PULSE_CAMPOS_HOJA.forEach(function (k) { h[k] = ''; });
+  h.HOJA_ESTADO = estado || '';
+  return h;
+}
+
+/** Un valor de celda como primitivo: número tal cual, texto recortado, el resto ''. */
+function _pulsePrim(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : '';
+  if (v === null || v === undefined || typeof v === 'boolean' || typeof v === 'object') return '';
+  return String(v).trim();
+}
+
+/** Glasgow sin letras: «1T» → 1; vacío o sin dígitos → ''. */
+function _pulseSoloDigitos(v) {
+  const s = String(v == null ? '' : v).replace(/[^0-9]/g, '');
+  return s === '' ? '' : parseInt(s, 10);
+}
+
+/**
+ * Qué evolución se muestra en la hoja de una cama (PRD §5.1). Pura: recibe las
+ * filas ya bajadas. Devuelve {estado, evo}:
+ *   · 'vigente'  — la fila de esta cama y este turno con el MISMO pid; si no hay
+ *                  y hay UNA sin pid en este turno, se adopta (como
+ *                  _ubicarFilaGuardado). Una fila de OTRO pid nunca.
+ *   · 'anterior' — la más reciente del MISMO pid antes del turno vigente. Aquí
+ *                  una fila sin pid NO se adopta: podría ser del anterior.
+ *   · 'ambigua'  — dos filas candidatas del mismo turno: no se elige ninguna.
+ *   · 'sin_evolucion' — el episodio no tiene ninguna.
+ * Cama sin pid: solo puede adoptar una fila sin pid del turno vigente; con
+ * nada que la amarre al episodio, no se busca hacia atrás.
+ */
+function _pulseElegirEvolucion(evos, idCama, pidCama, turnoKey) {
+  const pid = String(pidCama || '').trim();
+  const tk = String(turnoKey || '');
+  const deCama = function (e) { return String(e.ID_CAMA).trim() === String(idCama); };
+  const pidDe = function (e) { return String(e.PATIENT_ID || '').trim(); };
+  const tkDe = function (e) { return String(e.TURNO_KEY || '').trim(); };
+  const delTurno = evos.filter(function (e) { return tkDe(e) === tk && (pid ? pidDe(e) === pid : false); });
+  if (delTurno.length > 1) return { estado: 'ambigua', evo: null };
+  if (delTurno.length === 1) return { estado: 'vigente', evo: delTurno[0] };
+  const sinPid = evos.filter(function (e) { return deCama(e) && tkDe(e) === tk && !pidDe(e); });
+  if (sinPid.length > 1) return { estado: 'ambigua', evo: null };
+  if (sinPid.length === 1) return { estado: 'vigente', evo: sinPid[0] };
+  if (!pid) return { estado: 'sin_evolucion', evo: null };
+  let mejorKey = '', mejores = [];
+  evos.forEach(function (e) {
+    if (pidDe(e) !== pid) return;
+    const k = tkDe(e);
+    if (!k || k >= tk) return;
+    if (k > mejorKey) { mejorKey = k; mejores = [e]; } else if (k === mejorKey) mejores.push(e);
+  });
+  if (mejores.length > 1) return { estado: 'ambigua', evo: null };
+  if (mejores.length === 1) return { estado: 'anterior', evo: mejores[0] };
+  return { estado: 'sin_evolucion', evo: null };
+}
+
+/**
+ * Los campos HOJA_* de una evolución elegida. Solo la lista cerrada, siempre
+ * primitivos: la fila completa no sale de aquí. La firma solo si es una FIRMA
+ * de KINESIOLOGOS (`firmas`, normalizadas); si no, vacía.
+ */
+function _pulseHojaDe(estado, e, firmas) {
+  const h = _pulseHojaVacia(estado);
+  if (!e) return h;
+  h.HOJA_TURNO_KEY = _pulsePrim(e.TURNO_KEY);
+  h.HOJA_TIMESTAMP = _pulsePrim(e.TIMESTAMP);
+  const f = _pulseFirmaNorm(e.PLAN_FIRMA_KINE);
+  h.HOJA_FIRMA = f && firmas[f] ? f : '';
+  h.HOJA_VIA_AEREA = _pulsePrim(e.VENT_VIA_AEREA_FINAL) || _pulsePrim(e.VENT_VIA_AEREA);
+  let farm = [];
+  try { farm = JSON.parse(String(e.SED_FARMACOS || '[]')); } catch (x) { farm = []; }
+  h.HOJA_SED_FARMACOS = (Array.isArray(farm) ? farm : [])
+    .map(function (x) { return typeof x === 'string' ? x.trim() : ''; })
+    .filter(function (x) { return _PULSE_SED_CATALOGO.indexOf(x) !== -1; }).join(' · ');
+  // La presencia de DVA, no su dosis (la dosis es categoría: R15).
+  const dva = String(e.HEMO_DVA || '').trim();
+  h.HOJA_CON_DVA = dva === '' ? '' : /^DVA\b/i.test(dva);
+  Object.keys(_PULSE_HOJA_GCS).forEach(function (k) { h[k] = _pulseSoloDigitos(e[_PULSE_HOJA_GCS[k]]); });
+  Object.keys(_PULSE_HOJA_DIRECTAS).forEach(function (k) { h[k] = _pulsePrim(e[_PULSE_HOJA_DIRECTAS[k]]); });
+  return h;
+}
+
+/** Una cama de obtenerTodasLasCamas → solo los campos permitidos (sin la hoja). */
+function _pulseFilaCama(n, c) {
+  const vacia = Object.assign({ CAMA: n, OCUPADA: false, PATIENT_ID: '', EDAD: '', SEXO: '',
+    DIAS_ESTADIA: '', AISLAMIENTO: false, AISL_MICRO: '', VIA_AEREA: '', SOPORTE: '', MODO: '',
+    TOT_CM_LABIO: '', DIAS_VM: '', REVISAR_EN_RCE: false }, _pulseHojaVacia(''));
+  if (!c || c.OCUPADA !== true) return vacia;
+  const via = String(c.VIA_AEREA || '');
+  return Object.assign({
+    CAMA: n, OCUPADA: true,
+    PATIENT_ID: String(c.PATIENT_ID || ''),
+    EDAD: c.EDAD === '' || c.EDAD == null ? '' : c.EDAD,
+    SEXO: String(c.SEXO || ''),
+    // Los mismos números que la tarjeta: obtenerTodasLasCamas ya los calculó
+    // con diasEntre (estadía, calendario) y diasVMReloj (VM, bloques de 24 h).
+    DIAS_ESTADIA: c.DIA_ESTADIA,
+    AISLAMIENTO: esVerdadero(c.AISLAMIENTO),
+    AISL_MICRO: esVerdadero(c.AISLAMIENTO) ? String(c.AISL_MICRO || '') : '',
+    VIA_AEREA: via,
+    SOPORTE: String(c.SOPORTE || ''),
+    MODO: String(c.MODO || ''),
+    TOT_CM_LABIO: via === 'TOT' ? String(c.TOT_CM_LABIO || '') : '',
+    DIAS_VM: c.SOPORTE === 'VM' ? c.DIAS_VM : '',
+    REVISAR_EN_RCE: false,
+  }, _pulseHojaVacia(''));
+}
+
+/**
+ * Un RUT colado en un TEXTO de una cama (Manuel, 9-nov-2026): se vacía SOLO
+ * ese campo de esa cama, la cama lleva REVISAR_EN_RCE=true y queda auditado
+ * (cama y campo, nunca el valor). El resto de la lectura sigue.
+ * Devuelve la lista de «cama N · CAMPO» vaciados.
+ */
+function _pulseVaciarRutColado(fila) {
+  const vaciados = [];
+  Object.keys(fila).forEach(function (k) {
+    if (typeof fila[k] === 'string' && _PULSE_RE_RUT.test(fila[k])) {
+      fila[k] = '';
+      fila.REVISAR_EN_RCE = true;
+      vaciados.push('cama ' + fila.CAMA + ' · ' + k);
+    }
+  });
+  return vaciados;
+}
+
+var _PULSE_RE_RUT = /(^|[^\d])\d{1,2}\.?\d{3}\.?\d{3}\s*-\s*[\dkK](?![\dA-Za-z])/;
+
+/**
+ * La lista permitida. Devuelve '' si la respuesta puede salir, o el motivo
+ * del rechazo. Rechaza la respuesta ENTERA ante cualquier campo fuera de la
+ * lista, cualquier valor que no sea primitivo o cualquier texto con forma de RUT.
+ */
+function pulseValidarLectura(resp) {
+  if (!resp || typeof resp !== 'object') return 'respuesta vacía';
+  const top = Object.keys(resp);
+  for (let i = 0; i < top.length; i++) if (PULSE_CAMPOS_LECTURA.indexOf(top[i]) === -1) return 'campo no permitido: ' + top[i];
+  if (!Array.isArray(resp.camas) || !Array.isArray(resp.misCamas)) return 'forma inválida';
+  for (let i = 0; i < resp.misCamas.length; i++) {
+    if (typeof resp.misCamas[i] !== 'number') return 'misCamas con un valor que no es número de cama';
+  }
+  for (let i = 0; i < resp.camas.length; i++) {
+    const c = resp.camas[i];
+    if (!c || typeof c !== 'object' || Array.isArray(c)) return 'cama inválida';
+    const ks = Object.keys(c);
+    for (let j = 0; j < ks.length; j++) {
+      const k = ks[j], v = c[k];
+      if (PULSE_CAMPOS_CAMA.indexOf(k) === -1) return 'campo no permitido en cama ' + c.CAMA + ': ' + k;
+      if (v !== null && typeof v === 'object') return 'valor no primitivo en cama ' + c.CAMA + ': ' + k;
+      if (typeof v === 'string' && _PULSE_RE_RUT.test(v)) return 'valor con forma de RUT en cama ' + c.CAMA + ': ' + k;
+    }
+  }
+  return '';
+}
+
+function pulseLectura(token) {
+  const s = pulseSesion(token);
+  if (!s) return { ok: false, error: 'SESION_INVALIDA' };
+  const r = obtenerTodasLasCamas();      // lectura fresca de CAMAS_ESTADO, sin caché
+  if (!r || !r.ok) { _pulseAuditar(s.firma, 'PULSE_LECTURA_RECHAZADA', 'error al leer camas'); return { ok: false, error: 'ERROR_INTERNO' }; }
+  const porId = {};
+  (r.data || []).forEach(function (c) { porId[String(c.ID_CAMA)] = c; });
+  const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
+  const tv = _pulseTurnoVigente();
+  // La hoja (PRD §5.1): EVOLUCIONES UNA vez por lectura, solo las columnas de
+  // _PULSE_EVO_COLS (ningún texto libre se pide), fresca y sin caché. Las
+  // firmas válidas, también una vez.
+  const evos = repoLeerColumnas('EVOLUCIONES', _PULSE_EVO_COLS);
+  const firmas = {};
+  repoLeerTodos('KINESIOLOGOS').forEach(function (k) { const f = _pulseFirmaNorm(k.FIRMA); if (f) firmas[f] = true; });
+  const camas = [];
+  const vaciados = [];
+  for (let n = 1; n <= nCamas; n++) {
+    const fila = _pulseFilaCama(n, porId[String(n)]);
+    if (fila.OCUPADA) {
+      const el = _pulseElegirEvolucion(evos, n, fila.PATIENT_ID, tv.turnoKey);
+      Object.assign(fila, _pulseHojaDe(el.estado, el.evo, firmas));
+      if (el.estado === 'ambigua') fila.REVISAR_EN_RCE = true;
+    }
+    Array.prototype.push.apply(vaciados, _pulseVaciarRutColado(fila));
+    camas.push(fila);
+  }
+
+  const misCamas = [];
+  const asig = obtenerAsignacionTurno(tv.turnoKey);
+  const assign = (asig && asig.ok && asig.data && asig.data.assign) || {};
+  Object.keys(assign).forEach(function (cama) {
+    const n = parseInt(cama, 10);
+    if (_pulseFirmaNorm(assign[cama]) === s.firma && n >= 1 && n <= nCamas && String(n) === String(cama).trim()) misCamas.push(n);
+  });
+  misCamas.sort(function (a, b) { return a - b; });
+
+  const resp = { ok: true, leidoEn: _tsAhora(), turnoKey: tv.turnoKey, firma: s.firma, origen: 'RCE',
+    camas: camas, misCamas: misCamas };
+  const motivo = pulseValidarLectura(resp);
+  if (motivo) {
+    _pulseAuditar(s.firma, 'PULSE_LECTURA_RECHAZADA', motivo);
+    return { ok: false, error: 'LECTURA_RECHAZADA' };
+  }
+  vaciados.forEach(function (v) {
+    _pulseAuditar(s.firma, 'PULSE_LECTURA_CAMPO_VACIADO', v + ': texto con forma de RUT, revisar en RCE-KINE');
+  });
+  _pulseAuditar(s.firma, 'PULSE_LECTURA', camas.filter(function (c) { return c.OCUPADA; }).length + ' camas ocupadas · turno ' + tv.turnoKey);
+  return resp;
 }
 
 

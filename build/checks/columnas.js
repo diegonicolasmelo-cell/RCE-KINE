@@ -371,7 +371,11 @@ si('el valor sigue llegando igual con la auditoría puesta',
  * 9 · Quién usa la lectura por columnas, y que no sea nadie que escriba.
  * ───────────────────────────────────────────────────────────────────────── */
 console.log('\n── 9 · La lectura por columnas no se cuela en una ruta de escritura ──');
-const PERMITIDOS = ['svc_indicadores.gs'];   // ampliar solo tras revisar que NO escribe
+const PERMITIDOS = ['svc_indicadores.gs', 'svc_pulse.gs'];   // ampliar solo tras revisar que NO escribe
+// svc_pulse.gs (revisado el 9-nov-2026, PRD etapa 1 §5.1): lee EVOLUCIONES por
+// columnas para la hoja de Pulse y la proyecta a campos HOJA_* nuevos; sus únicas
+// escrituras son el PIN en KINESIOLOGOS. Se le exige justo eso, abajo.
+const ESCRIBE_SOLO = { 'svc_pulse.gs': { lee: /^EVOLUCIONES$/, escribe: /^KINESIOLOGOS$/ } };
 const usuarios = fs.readdirSync(v2dir)
   .filter(f => f.endsWith('.gs') && f !== 'repo.gs')
   .filter(f => /repoLeerColumnas\s*\(/.test(v2(f)));
@@ -381,7 +385,16 @@ si('solo la usan los archivos revisados', noRevisados.length === 0,
     ? 'sin revisar: ' + noRevisados.join(', ') + ' — comprobar que no guarden lo que leen y agregarlos a PERMITIDOS'
     : usuarios.join(', '));
 const escribe = /repoInsertar|repoUpsert|repoActualizar|setValues|deleteRow/;
-const sospechosos = usuarios.filter(f => escribe.test(v2(f)));
+const revisaExcepcion = f => {
+  const r = ESCRIBE_SOLO[f]; if (!r) return false;
+  const src = v2(f);
+  const leidas = [...src.matchAll(/repoLeerColumnas\(\s*'([A-Z_]+)'/g)].map(m => m[1]);
+  const escritas = [...src.matchAll(/(repoInsertar\w*|repoUpsert\w*|repoActualizar\w*)\(\s*'([A-Z_]+)'/g)].map(m => m[2]);
+  const crudas = /setValues|deleteRow/.test(src);
+  return leidas.length > 0 && leidas.every(h => r.lee.test(h)) && escritas.every(h => r.escribe.test(h)) && !crudas;
+};
+const sospechosos = usuarios.filter(f => escribe.test(v2(f)) && !revisaExcepcion(f));
+si('svc_pulse.gs: lee por columnas solo EVOLUCIONES y escribe solo KINESIOLOGOS (el PIN)', revisaExcepcion('svc_pulse.gs'));
 si('ninguno de ellos escribe en hojas', sospechosos.length === 0,
   sospechosos.length ? 'REVISAR: ' + sospechosos.join(', ') : 'ninguno escribe');
 

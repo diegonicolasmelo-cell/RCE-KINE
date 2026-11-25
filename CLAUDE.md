@@ -339,6 +339,14 @@ está allá.
 
 ### Dónde está el código
 
+- 🔗 **7.15 · RCE by Kaptus (25-nov-2026): FUSIONADO a develop y main, pendiente de PUBLICAR.** Rama
+  `enlace-kaptus`. Contra lo publicado (V66, 7.09) se pegan 7 archivos: index (cohete) + servicios + api +
+  esquema + mantenimiento + webapp + dominio, y se corre `crearORepararEstructura()`. Paquete en
+  `entrega-7.15/` con `ENLAZAR_KAPTUS_Y_RCE.md`. Trae: enlace inmediato con Kaptus, historia de la
+  entrega, sábana única con caché en el navegador, evolución prellenada desde el celular (controles,
+  vía aérea, PVE/extubación/reintubación), razones de la PVE del Protocolo de Destete en dos niveles,
+  hemodinamia obligatoria, nombre y edad al celular, ronda y filtros. Detalle en BITACORA 7.12→7.15.
+
 - 🚀 **PUBLICADO 7.09 (4-nov-2026, Versión 66)**: publicado por Manuel (el clic de «Implementar» lo dio él; lo preparó Claude) sobre la implementación `AKfycbzVAFt…`. Sello `7.09-ventiladores-y-piel` verificado en el `/exec`. Se pegaron 5 archivos (index, servicios, api, esquema, mantenimiento), y se corrieron `crearORepararEstructura()` y `cuadrarEncabezados()` (`testEsquema: []`). Antes se corrió `backupDiario()`, que creó `RCE_KINE_backup_2026-11-04_16-12`. Avisó «ID de carpeta guardado inválido»: revisar si el respaldo automático estaba corriendo.
 - 🔗 **7.09 · Ventiladores + develop (4-nov-2026, rama `feature/fusion-ventiladores-con-develop`, PR a develop, sin publicar)**: une `ventiladores-por-cama` (lo que tiene pegado el editor) con 7.06 desegreso, 7.07 ceros y 7.08 piel. Sello único `7.09-ventiladores-y-piel`. Se pegan index + servicios + api + esquema + mantenimiento, luego `crearORepararEstructura()` y `cuadrarEncabezados()`. Detalle en BITACORA v7.09.
 - 🎨 **7.08 · Piel Kaironda «vidrio claro» (4-nov-2026, rama `feature/piel-kaironda-vidrio`, sin fusionar ni publicar)**: capa apagable `data-forma="kaironda"` sobre la piel inst, forma y paleta de Kaironda; solo index, sin esquema. Detalle en BITACORA v7.08; guardia `piel_kaironda.js`.

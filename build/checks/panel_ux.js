@@ -58,6 +58,8 @@ const { chromium } = require('playwright-core');
     // «no» y, con la firma puesta, el aviso desaparece
     $('fPVEval').value = 'no';
     $('fFirma').innerHTML = '<option value="Diego Melo">Diego Melo</option>';
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     $('fFirma').value = 'Diego Melo';
     rielRender();
     r.faltaVacio = $('gFalta').textContent;

@@ -80,7 +80,8 @@ const MM = 3.779528;
       { ID_CAMA: '3', OCUPADA: false, NOMBRE: '', EDAD: '', RUT: '', VM_TAG: 'Servo-i 09', VM_TAG_ESTADO: 'En mantención' },
     ];
     /* ── 1 · Lista del día ── */
-    imprimirListaDelDia();
+    // v7.15: imprimirListaDelDia pide antes el censo fresco al servidor; aquí se prueba la impresión.
+    _imprimirListado();
     r.listaImprimio = window._PRINTS === 1;
     // El turno lógico está —correctamente— en la NOCHE DEL 9: son las 02:30 del 10
     // y la evolución de esa noche todavía se escribe. Lo que NO puede pasar es que

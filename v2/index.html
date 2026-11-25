@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.09-ventiladores-y-piel">
+<meta name="rce-version" content="7.15-rce-sobrio">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -68,6 +68,7 @@ body{background:var(--bg);color:var(--txt);font-size:15px;overflow-x:hidden;}
 .hdr .hbar{flex:1;min-width:0;overflow-x:auto;flex-wrap:nowrap;}
 @media (max-width:900px){ .hdr{flex-wrap:wrap;min-height:0;} .hdr .hbar{overflow-x:visible;flex-wrap:wrap;} }
 .hnav{display:flex;gap:9px;align-items:center;}
+.hturno{font-weight:700;font-size:.92rem;color:#fff;white-space:nowrap;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.12);}
 /* ── ENCABEZADO MÓVIL (opción C elegida por Diego, ago-2026): barra mínima en
    3 filas parejas — 1) logo chico EN LÍNEA + marca + reloj + contadores;
    2) ◀ fecha ▶ a todo el ancho + turno solo con íconos; 3) buscador + acciones.
@@ -1060,6 +1061,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 /* ── FCARD — tarjeta blanca con barra superior de color (estética prototipo) ── */
 .fcard{background:var(--card);margin-bottom:14px;border-radius:13px;border:1px solid var(--border);border-top:4px solid var(--fc,#94a3b8);box-shadow:0 1px 3px rgba(15,23,42,.06);overflow:visible;}
 .fcard-hdr{padding:12px 16px 10px;background:transparent;border-bottom:1px solid #eef2f6;display:flex;align-items:center;gap:8px;}
+.fcard.reservada{display:none!important;}
 .fcard-title{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--fc,#64748b);display:flex;align-items:center;gap:7px;}
 .fcard-title::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--fc,#94a3b8);flex-shrink:0;}
 /* ── Ficha del episodio plegada (ago-2026, pedido de Diego) ────────────────
@@ -1098,6 +1100,8 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .mst,.mres{display:none;}
 /* Etapa 2: mediciones heredadas de la réplica — ámbar hasta tocarlas o confirmar el módulo */
 .heredado{background:#fffbeb !important;border-color:#f5b942 !important;}
+/* 📱 valor cargado del último control de Kaptus del turno (7.15) */
+.desde-kaptus{background:#ecfdf5 !important;border-color:#10b981 !important;box-shadow:0 0 0 1px #10b981 inset;}
 .her-chip{margin-left:auto;background:#fffbeb;color:#b45309;border:1px solid #f59e0b;border-radius:14px;padding:2px 10px;font-size:.66rem;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;}
 .her-chip:hover{background:#fef3c7;}
 .fcard-body{padding:12px 16px 14px;}
@@ -1239,6 +1243,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
   body.tl-printing #tlPrint{display:block!important;background:#fff;color:#000;}
   #tlPrint table{page-break-inside:auto;width:100%;}
   #tlPrint tr{page-break-inside:avoid;}
+  #tlPrint .sab-t{font-size:9px;} #tlPrint .sab-t th,#tlPrint .sab-t td{padding:2px 4px;border:1px solid #999;} #tlPrint .tlpr-hitos{columns:2;font-size:10px;margin:4px 0;padding-left:16px;}
   .tlpr-head{font-size:12px;text-align:center;margin-bottom:10px;border-bottom:2px solid #000;padding-bottom:6px;}
   .tlpr-sec{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin:12px 0 4px;}
 }
@@ -1372,6 +1377,43 @@ table.hj{border-collapse:separate;border-spacing:0;font-size:.7rem;width:100%;}
 .hj .vacias b{color:var(--primary);font-style:normal;cursor:pointer;text-decoration:underline;}
 .hj .fkine{color:var(--kine);font-weight:800;}
 .hj .val{font-weight:800;}
+/* ── Sábana (historial · nov-2026): una columna por control (Kaptus) o por
+   evolución (RCE). Estilo limpio: sin fondos de color, filas vacías fuera,
+   negrita solo en lo que cambió. Prefijo sab- (lección hj-: .ev/.mon ya existen). */
+.sab-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 4px 12px;}
+.sab-flecha{border:1px solid #e1e7e7;background:#fff;border-radius:9px;padding:6px 12px;font-weight:700;font-size:.8rem;color:#1f2a2c;cursor:pointer;white-space:nowrap;}
+.sab-flecha:hover{border-color:#0f7f74;color:#0f7f74;}
+.sab-flecha:disabled{opacity:.35;cursor:default;}
+.sab-quien{text-align:center;min-width:0;}
+.sab-quien b{font-size:.98rem;display:block;}
+.sab-quien span{font-size:.72rem;color:#5c6b6e;}
+.sab-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.sab-rango{display:inline-flex;gap:2px;background:#f1f4f4;border-radius:8px;padding:2px;}
+.sab-rango button{border:0;background:transparent;font-size:.74rem;padding:4px 10px;border-radius:6px;color:#5c6b6e;font-weight:600;cursor:pointer;}
+.sab-rango button.on{background:#fff;color:#1f2a2c;box-shadow:0 1px 2px rgba(0,0,0,.08);}
+.sab-scroll{overflow-x:auto;border:1px solid #e1e7e7;border-radius:12px;background:#fff;cursor:grab;}
+.sab-scroll.arrastrando{cursor:grabbing;user-select:none;}
+.sab-scroll-top{overflow-x:auto;overflow-y:hidden;height:14px;margin-bottom:4px;}
+.sab-scroll-top>div{height:1px;}
+.sab-t td.sab-al{color:#b42318;font-weight:800;background:#fdf1ef;}
+.sab-tri{color:#b42318;font-size:.8em;margin-right:2px;}
+table.sab-t{border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabular-nums;width:100%;}
+.sab-t th,.sab-t td{padding:5px 10px;border-bottom:1px solid #eef2f2;text-align:center;white-space:nowrap;}
+.sab-t td:first-child,.sab-t th:first-child{text-align:left;color:#5c6b6e;font-weight:600;position:sticky;left:0;background:#fff;z-index:1;}
+.sab-t thead th{font-size:.72rem;color:#1f2a2c;font-weight:700;border-bottom:1px solid #e1e7e7;vertical-align:bottom;}
+.sab-t thead tr.sab-dias th{font-size:.66rem;color:#5c6b6e;text-transform:uppercase;letter-spacing:.05em;border-bottom:0;}
+.sab-t .sab-g td{background:#f1f4f4;font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:#5c6b6e;padding:4px 10px;}
+.sab-t td.sab-cb{font-weight:800;color:#1f2a2c;}
+.sab-t td.sab-vac{color:#b8c3c4;}
+.sab-t .sab-evt{border-left:2px solid #b42318;}
+.sab-t .sab-evo{background:#f7f5fc;}
+.sab-t .sab-ev{display:block;font-size:.6rem;font-weight:800;color:#b42318;text-transform:uppercase;letter-spacing:.03em;}
+.sab-f{display:inline-block;font-size:.56rem;font-weight:800;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px;}
+.sab-fk{background:#e2f2ef;color:#0f7f74;}
+.sab-fr{background:#ece8f6;color:#5b3f9e;}
+.sab-rev{background:#fff4e0;color:#9a5b00;}
+.sab-ed{display:block;font-size:.62rem;font-weight:700;color:#0f7f74;cursor:pointer;text-decoration:underline;}
+.sab-pie{font-size:.7rem;color:#5c6b6e;padding:8px 2px;}
 .hjc{display:inline-block;border-radius:11px;padding:1px 7px;font-size:.63rem;font-weight:800;}
 .hjc-ok{background:var(--n-green-bg);color:var(--n-green);} .hjc-warn{background:var(--n-yellow-bg);color:var(--n-yellow);}
 .hjc-bad{background:var(--n-red-bg);color:var(--n-red);} .hjc-gray{background:var(--n-gray-bg);color:var(--n-gray);}
@@ -1794,6 +1836,10 @@ html[data-masc="persona"] #tutBtn.cumple .cump-deco{display:none;}
 /* El globo de diálogo: mismo lenguaje que el saludo de la primera vez. */
 /* Sube respecto del botón: solo aparece en cumpleaños, o sea siempre con la
    mascota crecida debajo. */
+/* v7.15 (Diego, 23-nov-2026): fuera la mascota (Mauri y Servi), las festividades y el tutorial.
+   «Si la podemos incorporar posteriormente lo hacemos». Queda el código, apagado aquí. */
+#tutBtn, #lovMasc, #lovF18, #lovConfeti, .masc-persona, .masc-servi{display:none!important;}
+#faseChips.fase-heredada select{background:#fffbeb;border-color:#f59e0b;}   /* v7.15: fase heredada, en ámbar */
 #cumpleGlobo{position:fixed;right:14px;bottom:112px;z-index:61;width:236px;background:#fff;
   border:1px solid #f5b942;border-radius:13px;padding:12px 14px 11px;font-size:.8rem;line-height:1.5;
   box-shadow:0 8px 26px rgba(0,0,0,.17);animation:tutPop .35s ease-out;color:var(--txt);}
@@ -2215,10 +2261,14 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <span>Camas: <b id="stOc">-</b>/<span id="stTot">18</span></span>
     <span>VM: <b id="stVM">-</b></span>
     <div class="hnav">
-      <button class="hbtn" onclick="cambiarDia(-1)" title="Día anterior" style="padding:6px 10px;">◀</button>
-      <input type="date" id="gDate" class="datein datein-hoy" onchange="onFechaChange()">
-      <button class="hbtn" onclick="cambiarDia(1)" title="Día siguiente" style="padding:6px 10px;">▶</button>
-      <div class="stgl" id="sTgl" data-s="Dia" onclick="toggleShift()">
+      <!-- 7.15 (Diego, 23-nov): ya no se navega entre fechas y turnos — la sábana cuenta el tiempo y
+           «quién estaba tal fecha» vive en Registro. La app queda SIEMPRE en el turno vigente; los
+           controles siguen en la página, escondidos, porque todo el resto lee gDate y SHIFT. -->
+      <span id="turnoTxt" class="hturno" title="Turno vigente: cambia solo a la hora del cambio de turno">—</span>
+      <button class="hbtn hidden" onclick="cambiarDia(-1)" title="Día anterior" style="padding:6px 10px;">◀</button>
+      <input type="date" id="gDate" class="datein datein-hoy hidden" onchange="onFechaChange()">
+      <button class="hbtn hidden" onclick="cambiarDia(1)" title="Día siguiente" style="padding:6px 10px;">▶</button>
+      <div class="stgl hidden" id="sTgl" data-s="Dia" onclick="toggleShift()">
         <div class="stgl-sl"></div>
         <div class="stgl-btn d">☀️<span class="stxt"> DÍA</span></div>
         <div class="stgl-btn n">🌙<span class="stxt"> NOCHE</span></div>
@@ -2400,10 +2450,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
       <div style="display:flex;gap:8px;align-items:center;">
         <input type="text" class="datein dashin" id="tblSearch" placeholder="🔍 Buscar paciente…" style="min-width:200px;" oninput="renderTabla()">
         <button class="dpset" id="btnDocs" onclick="docsAbrir()">📂 Documentos</button>
-        <button class="dpset" onclick="imprimirListaDelDia()" title="Una hoja con todos los pacientes presentes: cama, edad, nombre, RUT, días y fecha, con el diagnóstico y las escalas registradas — reemplaza el recorte diario de la lista">🖨️ Lista del día</button><button class="dpset" onclick="imprimirHojasDelDia()" title="La hoja de registro kinésico (carilla de Cuidados respiratorios) de cada paciente presente, con identificación, diagnóstico, volumen tidal ajustado a talla y fechas de filtros ya impresos">🖨️ Hojas del día</button><button class="dpset" onclick="gsaImportar()" title="Lee los PDF de gases que dejaste en la carpeta de Drive del laboratorio, los empareja por RUT y los deja en la hoja diaria y en la hoja impresa (solo el gas de la mañana; nada entra a la evolución)">🧪 Importar gases</button><button class="dpset" id="btnGsaBandeja" onclick="gsaBandejaAbrir()" title="Los gases que el sistema no pudo emparejar solo: los valores ya están guardados, aquí les pones la cama con dos clics">📥 Sin emparejar<span id="gsaBandejaN"></span></button>
-        <button class="dpset" onclick="imprimirFiltros()" title="Hoja de la ronda: HME, HEPA y Trach Care de las 18 camas, con el ventilador de cada sala, los que toca cambiar y la casilla para marcarlo">🖨️ Filtros</button>
-        <button class="dpset" onclick="cnAbrir()" title="Qué HME, HEPA y Trach Care se cambian en el turno noche de esta fecha, y cuáles quedaron atrasados">🌙 Cambios de esta noche</button>
-        <button class="dpset" onclick="regCSV()">⬇️ CSV</button>
+        <!-- v7.15 (Diego, 23-nov-2026): Registro queda con Documentos, Listado de pacientes y Hojas del día. Salieron Importar gases, Sin emparejar, Filtros, Cambios de esta noche y CSV. --><button class="dpset" onclick="imprimirListaDelDia()" title="Los pacientes que están en la unidad AHORA (quien egresó ya no aparece): cama, edad, nombre, RUT, días y diagnóstico">🖨️ Listado de pacientes</button><button class="dpset" onclick="imprimirHojasDelDia()" title="La hoja de registro kinésico (carilla de Cuidados respiratorios) de cada paciente presente, con identificación, diagnóstico, volumen tidal ajustado a talla y fechas de filtros ya impresos">🖨️ Hojas del día</button>
       </div>
     </div>
     <div class="tbl-scroll"><table class="nt" id="notionTable"></table></div>
@@ -2507,8 +2554,6 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
       <div class="ent-cfg-row">
         <div class="ent-cfg-title">📑 Emitir entrega de turno</div>
         <div class="ent-cfg-actions">
-          <button class="btn-ent btn-ent-mark" onclick="entToggleAll(true)">✓ Marcar ocupadas</button>
-          <button class="btn-ent btn-ent-clear" onclick="entToggleAll(false)">✕ Limpiar</button>
           <button class="btn-ent btn-ent-print" onclick="entImprimir()" id="entPrintBtn" disabled>🖨️ Imprimir / PDF</button>
           <button class="btn-ent btn-ent-save" onclick="entGuardar()" id="entSaveBtn" disabled>💾 Guardar</button>
         </div>
@@ -2530,10 +2575,12 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
           <select id="entKineEntrega" class="ent-kine-sel"></select>
         </div>
       </div>
-      <div class="ent-colegas" id="entColegas"></div>
-      <div class="ent-beds" id="entBeds"></div>
+      <!-- v7.15 (Diego, 23-nov-2026): sin selección de camas. La entrega trae todas las ocupadas
+           del turno lógico (antes de las 09:00 es la noche anterior) y solo se imprime. -->
+      <div class="ent-colegas" id="entColegas" style="display:none;"></div>
+      <div class="ent-beds" id="entBeds" style="display:none;"></div>
       <button type="button" id="entGenBtn" class="ent-gen-btn" onclick="entGenerar()">
-        📄 Generar entrega de turno <span class="ent-gen-count" id="entGenCount">0 camas</span>
+        🔄 Actualizar entrega <span class="ent-gen-count" id="entGenCount">todas las camas ocupadas</span>
       </button>
       <details id="entHist" style="margin-top:12px;border:1px solid var(--border);border-radius:9px;padding:8px 12px;background:#f8fafc;" ontoggle="if(this.open)entCargarHistorial()">
         <summary style="font-size:.78rem;font-weight:700;color:#475569;cursor:pointer;">🕘 Entregas anteriores (historial)</summary>
@@ -2543,7 +2590,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <!-- Documento imprimible -->
     <div class="ent-doc-wrap">
       <div id="entDoc" class="ent-doc">
-        <div class="ent-placeholder">Selecciona las camas y pulsa <b>Generar</b> para construir la entrega.</div>
+        <div class="ent-placeholder">Preparando la entrega de todas las camas ocupadas…</div>
       </div>
     </div>
   </div>
@@ -2591,9 +2638,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
         <!-- Tres vistas (Diego, 14-sep-2026): la LISTA por cama es la que se
              abre; la RONDA es la misma lista una cama a la vez; el TABLERO de
              arrastre queda para mover equipos entre bodega, pasillo y camas. -->
-        <button class="dpset" data-eqv="lista" onclick="eqVista('lista')">📋 Lista</button>
-        <button class="dpset" data-eqv="ronda" onclick="eqVista('ronda')">🚶 Ronda</button>
-        <button class="dpset" data-eqv="tablero" onclick="eqVista('tablero')">🗺️ Tablero</button>
+        <!-- v7.15 (Diego, 23-nov-2026): solo el TABLERO. La lista y la ronda pasan al celular. -->
         <button class="dpset" onclick="vmNuevo()">＋ Agregar ventilador</button>
         <button class="dpset" onclick="eqRefrescar()">↻ Actualizar</button>
       </div>
@@ -2900,6 +2945,43 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
      info está en base de datos, ¿no es más fácil emparejar desde ahí?»).
      Lo que la máquina no pudo emparejar con certeza lo cierra una persona:
      los valores ya están guardados, aquí solo se les pone la cama. -->
+<!-- 📝 HISTORIA PARA LA ENTREGA (RCE by Kaptus, 22-nov-2026, Diego): el resumen que
+     se copia de ALMA. El teléfono lo muestra en la Entrega. Se guarda sin nombre ni RUT. -->
+<div class="tlmodal" id="histMod" role="dialog" aria-modal="true" aria-labelledby="histTit" style="width:min(620px,94vw);max-height:92vh;">
+  <div class="phdr">
+    <div class="ptitle" id="histTit">📝 Historia para la entrega</div>
+    <button class="xbtn" onclick="historiaCerrar()" aria-label="Cerrar">×</button>
+  </div>
+  <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;">
+    <div style="font-size:.78rem;color:#475569;">Pega el resumen de ALMA o escribe un punteo: quién es y por qué está en la UCI. Se ve en la Entrega del celular. Al guardar, el nombre y el RUT del paciente se cambian por «Paciente».</div>
+    <textarea id="histTxt" rows="10" maxlength="6000" style="width:100%;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span id="histCnt" style="font-size:.75rem;color:#64748b;">0 letras</span>
+      <span id="histSello" style="font-size:.75rem;color:#64748b;"></span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
+      <select id="histFirma" style="height:34px;min-width:120px;" aria-label="Firma"></select>
+      <button class="btn btn-p" style="width:auto;padding:7px 16px;" onclick="historiaGuardar()">Guardar</button>
+    </div>
+  </div>
+</div>
+<!-- ✏️ IDENTIFICACIÓN SIN ABRIR EL FORMULARIO (v7.15, Diego 23-nov-2026): corrige nombre, RUT,
+     edad, sexo y diagnóstico del episodio sin guardar la evolución a medio turno. -->
+<div class="tlmodal" id="idMod" role="dialog" aria-modal="true" aria-labelledby="idTit" style="width:min(520px,94vw);max-height:92vh;">
+  <div class="phdr">
+    <div class="ptitle" id="idTit">✏️ Identificación</div>
+    <button class="xbtn" onclick="identCerrar()" aria-label="Cerrar">×</button>
+  </div>
+  <div style="padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+    <div class="col" style="grid-column:1/-1;"><label for="idNombre">Nombre</label><input id="idNombre" type="text" maxlength="80" style="height:34px;"></div>
+    <div class="col"><label for="idRut">RUT</label><input id="idRut" type="text" maxlength="12" placeholder="12.345.678-9" style="height:34px;"></div>
+    <div class="col"><label for="idEdad">Edad</label><input id="idEdad" type="number" min="0" max="120" style="height:34px;"></div>
+    <div class="col"><label for="idSexo">Sexo</label><select id="idSexo" style="height:34px;"><option value="">—</option><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+    <div class="col" style="grid-column:1/-1;"><label for="idDiag">Diagnóstico</label><input id="idDiag" type="text" maxlength="200" style="height:34px;"></div>
+    <div style="grid-column:1/-1;font-size:.75rem;color:#64748b;">Solo cambia la identificación. La evolución del turno no se toca.</div>
+    <div style="grid-column:1/-1;display:flex;justify-content:flex-end;"><button class="btn btn-p" style="width:auto;padding:7px 16px;" onclick="identGuardar()">Guardar</button></div>
+  </div>
+</div>
 <div class="tlmodal" id="gsaMod" role="dialog" aria-modal="true" style="width:min(760px,94vw);max-height:92vh;">
   <div class="phdr">
     <div class="ptitle">🧪 Gases sin emparejar</div>
@@ -3667,9 +3749,13 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
           <div class="fcard-hdr"><span class="fcard-title">❤️ Hemodinamia</span></div>
           <div class="fcard-body">
             <div class="row">
-              <div class="col wa"><label>Estado</label><select id="fHEst"><option>Estable</option><option>Inestable</option></select></div>
+              <div class="col wa"><label>Estado</label><select id="fHEst"><option value="">— elegir —</option><option>Estable</option><option>Inestable</option></select></div>
               <div class="col wa"><label>DVA</label>
                 <select id="fDVA" onchange="hMultiDVA()">
+                  <!-- 25-nov-2026 (acuerdo 6.1 de NEXT, Diego: «HDN pedir antes de avanzar»): la hemodinamia
+                       nace VACÍA y se pide al guardar; antes nacía «Estable / Sin requerimientos» y la evolución
+                       afirmaba «HDN estable s/DVA» aunque nadie la hubiera mirado. -->
+                  <option value="">— elegir —</option>
                   <option>Sin requerimientos</option><option>DVA dosis baja</option><option>DVA dosis media</option><option>DVA dosis alta</option>
                 </select></div>
               <div id="wMultiDVA" class="hidden" style="display:flex;align-items:center;gap:8px;">
@@ -3775,8 +3861,14 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
           </div>
         </div>
 
-        <!-- DISPOSITIVOS — circuito VM (solo visible con soporte VM) -->
-        <div class="fcard fc-r hidden" id="fcDisp">
+        <!-- DISPOSITIVOS — RESERVADA desde la v7.10 (Diego, 18-nov-2026: «sácala
+             completa y déjala reservada; después la agregamos en otro lado»).
+             La clase «reservada» la esconde SIEMPRE; la lógica de «aplica / no
+             aplica» (hidden) sigue corriendo y las casillas siguen viajando en el
+             guardado, así que el dato no cambia: las fechas se editan en
+             Ventiladores → lista y se fechan solas al conectar a VM.
+             Para devolverla al modal basta quitar «reservada». -->
+        <div class="fcard fc-r hidden reservada" id="fcDisp">
           <div class="fcard-hdr"><span class="fcard-title">🧰 Dispositivos</span></div>
           <div class="fcard-body">
             <div class="row" style="align-items:flex-end;">
@@ -4205,14 +4297,23 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                       <select id="fPveSCraz" onchange="hPveSCraz()" style="height:28px;font-size:.78rem;border:1px solid #fecaca;border-radius:5px;padding:0 6px;flex:1;min-width:200px;background:#fff;">
                         <option value="">-- Seleccionar razón --</option>
-                        <option>Sin condiciones ventilatorias</option>
-                        <option>Inestabilidad hemodinámica</option>
-                        <option>Sedación profunda / BNM</option>
-                        <option>Compromiso de conciencia</option>
-                        <option>Secreciones abundantes</option>
-                        <option>Menos de 24 h de VM</option>
-                        <option>Indicación médica de mantener soporte</option>
-                        <option>Procedimiento o pabellón programado</option>
+                        <!-- Protocolo de Destete y Extubación de la unidad, en DOS niveles que no se mezclan
+                             (Diego, 19-sep-2026, acuerdo 2.5 de NEXT; programado el 25-nov en el RCE y en Kaptus). -->
+                        <optgroup label="No aplica el protocolo (vale para el episodio)">
+                          <option>Adecuación del esfuerzo terapéutico</option>
+                          <option>VMI menor a 24 horas</option>
+                          <option>VM domiciliaria</option>
+                        </optgroup>
+                        <optgroup label="Criterio de la evaluación diaria (vale para hoy)">
+                          <option>Cuadro clínico no resuelto</option>
+                          <option>Inestabilidad hemodinámica</option>
+                          <option>Parámetros de oxigenación / ventilación alterados</option>
+                          <option>Infección activa</option>
+                          <option>Conciencia o sedación que no permita SAS 3-4</option>
+                          <option>Ausencia de esfuerzo respiratorio</option>
+                          <option>Inestabilidad metabólica</option>
+                          <option>Anemia</option>
+                        </optgroup>
                         <option>Otra</option>
                       </select>
                       <input type="text" id="fPveSCdet" oninput="hPveSCraz()" placeholder="Detalle (opcional)" style="height:28px;border:1px solid #fecaca;border-radius:6px;padding:0 10px;flex:1;min-width:160px;font-size:.78rem;background:#fff;">
@@ -4249,6 +4350,10 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
                     <select id="fExtMotivoCat" style="height:28px;font-size:.78rem;border:1px solid #fecaca;border-radius:5px;padding:0 6px;flex:1;min-width:190px;">
                       <option value="">-- Motivo (estadística) --</option>
                       <option>≤ 24 h de VM</option>
+                      <!-- 25-nov-2026: las otras dos del «No aplica el protocolo» (Protocolo de Destete);
+                           así calzan con lo que el celular registra. Ninguna de las de antes se quitó. -->
+                      <option>Adecuación del esfuerzo terapéutico</option>
+                      <option>VM domiciliaria</option>
                       <option>Agitación psicomotora</option>
                       <option>Dependiente de presión positiva</option>
                       <option>Post pabellón</option>
@@ -4882,7 +4987,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
 
         <!-- PROCEDIMIENTOS -->
         <div class="fcard fc-proc">
-          <div class="fcard-hdr"><span class="fcard-title">🔧 Procedimientos del Turno</span></div>
+          <div class="fcard-hdr"><span class="fcard-title">📌 Eventos del turno</span></div>
           <div class="fcard-body">
             <div style="font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#15803d;margin-bottom:6px;">✅ Se registran solos con la evolución</div>
             <div id="autoProcs" style="display:flex;flex-wrap:wrap;gap:5px;min-height:24px;margin-bottom:10px;"></div>
@@ -4907,7 +5012,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
                 </div>
               </div>
               <details>
-                <summary style="font-size:.78rem;font-weight:700;color:#475569;cursor:pointer;">➕ Otro procedimiento (olvidado o fuera de lista)</summary>
+                <summary style="font-size:.78rem;font-weight:700;color:#475569;cursor:pointer;">➕ Otro evento (olvidado o fuera de lista)</summary>
                 <div id="chips" style="display:flex;flex-wrap:wrap;gap:5px;min-height:26px;margin:8px 0;"></div>
                 <div style="display:flex;gap:8px;">
                   <input type="text" id="inProc" placeholder="Escribir procedimiento..." list="dlProc"
@@ -4930,9 +5035,11 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
           <!-- Pendientes predefinidos: recordatorios del turno (sin fecha, NO se
                replican; llegan a la ficha de la entrega para el que recibe) -->
           <div class="col" style="margin-bottom:12px;">
-            <label>⏳ Pendientes del turno <span style="font-weight:400;color:var(--muted);text-transform:none;">— recordatorio para la entrega, solo de este turno</span></label>
-            <div id="pendChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;"></div>
-            <input type="text" id="pendLibre" placeholder="Otro pendiente… + Enter" style="margin-top:7px;height:30px;max-width:280px;">
+            <!-- v7.15 (Diego, 23-nov-2026): texto libre, sin chips. Llega a la Entrega del celular
+                 («Para el que llega») y a la entrega impresa. Cada línea es un pendiente. -->
+            <label for="pendTxt">⏳ Pendiente para el que llega <span style="font-weight:400;color:var(--muted);text-transform:none;">— se ve en la Entrega del celular y en la impresa</span></label>
+            <textarea id="pendTxt" rows="2" placeholder="Ej.: Rx tórax control a las 18:00&#10;Ventana de sedación mañana" style="width:100%;box-sizing:border-box;margin-top:5px;" oninput="pendDesdeTexto()"></textarea>
+            <div id="pendChips" class="hidden"></div>
           </div>
           <!-- 📌 Anotaciones del turno (v5.97, Diego 5-sep-2026): hechos SIN
                estadística que SÍ se narran en la evolución — el «Otro» del ➕
@@ -4947,12 +5054,10 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
               <button type="button" class="dpset" style="flex-shrink:0;" onclick="anotAgregar()">➕ Agregar</button>
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-            <div class="col"><label>Plan Kinésico (próximo turno)</label>
-              <textarea id="fPlanes" rows="3" placeholder="Plan para el próximo turno..." style="width:100%;box-sizing:border-box;"></textarea></div>
-            <div class="col"><label>Nota del Turno</label>
-              <textarea id="fNota" rows="3" placeholder="Observaciones adicionales..." style="width:100%;box-sizing:border-box;"></textarea></div>
-          </div>
+          <!-- v7.15: el plan va a la entrega; la Nota del turno salió del formulario (Diego, 23-nov-2026). -->
+          <div class="col"><label for="fPlanes">Plan kinésico (va a la entrega)</label>
+            <textarea id="fPlanes" rows="3" placeholder="Plan para el próximo turno..." style="width:100%;box-sizing:border-box;"></textarea></div>
+          <textarea id="fNota" class="hidden" aria-hidden="true" tabindex="-1"></textarea>
           <div style="display:flex;justify-content:flex-end;margin-top:8px;">
             <div class="col" style="min-width:180px;flex-grow:0;"><label>Firma Kinesiólogo</label>
               <select id="fFirma" class="bold tc" style="width:100%;"></select></div>
@@ -5007,10 +5112,18 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   </div>
 
   <div class="tl-tabs">
-    <button class="tl-mtab on" id="tlMt-res" onclick="setTLtab('res')">📊 Resumen</button>
-    <button class="tl-mtab"    id="tlMt-hoja" onclick="setTLtab('hoja')">📄 Hoja UCI</button>
+    <!-- v7.15 (Diego, 23-nov-2026): el historial es la Sábana. Resumen, Hoja UCI y Secciones
+         salieron: eran tres vistas de lo mismo. Las hojas oficiales se imprimen desde «Otras hojas». -->
+    <button class="tl-mtab on" id="tlMt-sab" onclick="setTLtab('sab')">🗒️ Sábana</button>
     <span style="flex:1;"></span>
-    <button class="tl-mtab" onclick="tlImprimir()" title="Imprime (o guarda como PDF) la hoja de seguimiento del episodio">🖨️ Imprimir</button>
+    <select class="tl-mtab" id="tlOtrasHojas" onchange="tlOtraHoja(this)" title="Hojas oficiales de este paciente" style="border:0;background:transparent;">
+      <option value="">🖨️ Otras hojas ▾</option>
+      <option value="reg">Hoja de registro kinésico</option>
+      <option value="rhb">Hoja de seguimiento RHB</option>
+      <option value="apk">Hoja APK</option>
+      <option value="pve">Hoja PVE</option>
+    </select>
+    <button class="tl-mtab" onclick="tlImprimir()" title="Imprime la sábana de las últimas 24 h y los hitos de toda la estadía">🖨️ Imprimir</button>
   </div>
 
   <!-- Filtros (cambian según tab) -->
@@ -5278,7 +5391,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.09-ventiladores-y-piel]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.15-rce-sobrio]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -5327,8 +5440,10 @@ let EVOS_DIA = [];   // evoluciones (día+noche) de la fecha visualizada
 let TLC      = null;        // ID cama actualmente abierta
 let TL_HITOS = [];          // array de hitos
 let TL_EVOS  = [];          // array de evoluciones (subset graficable)
+let TL_KAPTUS_EV= [];       // 📱 eventos que anotó el teléfono (RCE by Kaptus)
+let TL_KAPTUS= [];          // 📱 controles subidos desde Kaptus (enlace RCE Kaptus): llenan la sábana
 let TL_GSA   = [];          // 🧪 gases importados del laboratorio (tanda 2b), por turno
-let TL_TAB   = 'res';       // 'res' (recepción) | 'hoja'
+let TL_TAB   = 'sab';       // 'res' (recepción) | 'hoja'
 let TL_TURNO = 'all';       // 'all' | 'Dia' | 'Noche'
 let TL_VARS_SEL = new Set(); // variables seleccionadas para el gráfico (multi)
 let TL_NOMBRE= '';
@@ -5432,6 +5547,7 @@ function _aplicarTurno(fecha, turno){
   $('gDate').value = fecha;
   $('sTgl').dataset.s = SHIFT;
   $('gDate').classList.add('turno-hoy');
+  const tt=$('turnoTxt'); if(tt) tt.textContent=(turno==='Dia'?'☀️ Día':'🌙 Noche')+' · '+fecha.slice(8,10)+'-'+fecha.slice(5,7);
 }
 function initControls() {
   const t = _turnoLogico();
@@ -5579,12 +5695,17 @@ function _camaSinRegistro(c){
   const el=document.createElement('div');
   el.className='bcard';
   el.innerHTML=`
-    <div class="bhdr"><span class="bnum" style="color:var(--muted);"><div class="bdot d-empty"></div>Cama ${c.ID_CAMA}</span></div>
+    <div class="bhdr"><span class="bnum" style="color:var(--muted);"><div class="bdot d-empty"></div>${_nombreCamaRce(c.ID_CAMA)}</span></div>
     <div class="bbody"><div class="empty-txt" style="font-style:normal;">Sin registro ese día</div></div>
     <div class="bfoot"><button class="bevo" style="background:#f1f0ef;color:#94a3b8;cursor:default;" disabled title="No hay evolución registrada en esta cama para la fecha elegida">— sin evolución —</button></div>`;
   return el;
 }
 
+/** «Cama 7», o «Cama de prueba 1/2» para las que pasan de NUM_CAMAS (las crea agregarCamasPrueba). */
+function _nombreCamaRce(id){
+  const n=parseInt(id,10)||0, real=parseInt((window.CFG&&CFG.NUM_CAMAS)||18,10)||18;
+  return n>real ? 'Cama de prueba '+(n-real) : 'Cama '+id;
+}
 function renderGrid() {
   const fecha = v('gDate')||hoy();
   const tkey  = `${fecha}-${SHIFT}`;
@@ -5723,7 +5844,7 @@ function renderGrid() {
       const _eqp=(c.EQUIPOS_PACIENTE||[]).map(q=>`<span class="eqtag eq-${String(q.c||'').toLowerCase()}" onclick="setTab('V')" title="${q.c==='APOYO'?'Dispositivo de apoyo':q.c} del paciente — está en esta cama pero se asigna a la persona${q.e?' · '+q.e:''}">${q.c==='CNAF'?'💨':(q.c==='VNI'?'😷':'🧩')} ${q.n}</span>`).join('');
       el.innerHTML=`${_vmt}${_eqp}
         <div class="bhdr">
-          <span class="bnum"><div class="bdot ${dot}"></div>Cama ${c.ID_CAMA}</span>
+          <span class="bnum"><div class="bdot ${dot}"></div>${_nombreCamaRce(c.ID_CAMA)}</span>
           <button class="bmov${c._RETRO?' hidden':''}" onclick="mover('${c.ID_CAMA}')" title="Mover este paciente a otra cama">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
           </button>
@@ -5735,7 +5856,7 @@ function renderGrid() {
                 tarjeta de Identificación se esconde fuera del ingreso. En la
                 vista retrospectiva no va — ahí no se edita nada. */''}
           <div class="pname" title="${c.NOMBRE||''}"><span>${c.NOMBRE||'-'}</span>${c._RETRO?'':
-            `<button type="button" class="pname-lap" title="Editar la ficha del paciente (nombre, RUT, diagnóstico, evaluaciones de ingreso)" onclick="event.stopPropagation();abrirPanel('${c.ID_CAMA}',false,true)">✏️</button>`}${_synBotonHTML(c)}${_lisBotonHTML(c)}</div>${_escalasEpisodioHTML(c)}
+            `<button type="button" class="pname-lap" title="Corregir la identificación (nombre, RUT, edad, sexo, diagnóstico) sin abrir la evolución" onclick="event.stopPropagation();identAbrir('${c.ID_CAMA}')">✏️</button>`}${_synBotonHTML(c)}${_lisBotonHTML(c)}</div>${_escalasEpisodioHTML(c)}
           <div style="font-size:.78rem;color:var(--muted);">${c.EDAD||'?'}a · ${c.SEXO||''}</div>
           ${/* El DIAGNÓSTICO reemplaza al COD_PACIENTE en la tarjeta (Diego,
                 ago-2026): el código es plomería interna para cruzar datos sin
@@ -5757,13 +5878,15 @@ function renderGrid() {
         ` : `${_movPie(c, true)}
           <button class="bevo" onclick="abrirPanel('${c.ID_CAMA}',false)">${btn}</button>
           <button class="btl" onclick="abrirTL('${c.ID_CAMA}')">⏱️ Hist.</button>
+          <button class="btl" onclick="abrirTL('${c.ID_CAMA}','sab')" title="Sábana: los controles del paciente, hora por hora">🗒️</button>
+          <button class="btl" onclick="historiaAbrir('${c.ID_CAMA}')" title="${c.HISTORIA_ENTREGA?'Historia para la entrega · '+(c.HISTORIA_FIRMA||'')+' '+(c.HISTORIA_FECHA||''):'Agregar la historia para la entrega (se ve en el celular)'}" style="${c.HISTORIA_ENTREGA?'':'opacity:.55;'}">📝</button>
           ${_evBotonHTML(c.ID_CAMA, c.PATIENT_ID||'', 'btl')}
           <button class="balt" onclick="egreso('${c.ID_CAMA}')">🏠 Egr.</button>
         `}</div>`;
     } else {
       const _vmtL=c.VM_TAG?`<span class="vmtag${/falla/i.test(c.VM_TAG_ESTADO||'')?' falla':(/manten/i.test(c.VM_TAG_ESTADO||'')?' mant':'')}" onclick="setTab('V')" title="Ventilador en esta cama${c.VM_TAG_ESTADO?' · '+c.VM_TAG_ESTADO:''} — clic para ir a Ventiladores">🔧 ${c.VM_TAG}</span>`:'';
       el.innerHTML=`${_vmtL}
-        <div class="bhdr"><span class="bnum" style="color:var(--muted);"><div class="bdot d-empty"></div>Cama ${c.ID_CAMA}</span></div>
+        <div class="bhdr"><span class="bnum" style="color:var(--muted);"><div class="bdot d-empty"></div>${_nombreCamaRce(c.ID_CAMA)}</span></div>
         <div class="bbody"><div class="empty-txt">Disponible</div></div>
         <div class="bfoot">${_movPie(c, false)}<button class="bevo" style="background:#e2e8f0;color:#475569;" onclick="abrirPanel('${c.ID_CAMA}',true)">+ Ingresar Paciente</button></div>`;
     }
@@ -5922,6 +6045,7 @@ function abrirPanel(id, esIng, verFicha) {
   _fichaAbierta=!!verFicha;   // lo aplica fichaAplicar() cuando el form esté lleno
   _formDirty=false;           // panel recién abierto: sin cambios que perder
   _limpiarHeredados();
+  document.querySelectorAll('.desde-kaptus').forEach(e=>{ e.classList.remove('desde-kaptus'); e.removeAttribute('title'); });
   _marcarTextoGenerado('');   // editor de texto: parte sin edición manual
   $('kf').reset(); PROCS=[]; renderChips();
   _resetHiddenYEventos();
@@ -5998,9 +6122,12 @@ function abrirPanel(id, esIng, verFicha) {
       // con ella se narra «tras X h en prono» al supinar.
       window._pronoAbierto=(r&&r.pronoAbierto)||'';
       const c=DB.find(x=>String(x.ID_CAMA)===String(id));
+      _kaptusTurno=null; { const _ri0=$('spRepInfo'); if(_ri0) delete _ri0.dataset.kaptus; }
       if(r && r.actual) {
         // ─── Turno YA guardado: carga exactamente lo que se registró ───
         fillForm(r.actual);
+        // 📱 Lo guardado no se pisa: si el celular tiene un control del turno, se ofrece.
+        if(r.kaptus){ _kaptusTurno=r.kaptus; _kaptusAviso(r.kaptus, 0, true); }
         _snapIniEstado();
         _antesSnapshot(r.previa);   // al re-editar, «antes» = el turno anterior
         fichaAplicar(_fichaAbierta);
@@ -6014,16 +6141,23 @@ function abrirPanel(id, esIng, verFicha) {
         const _turnoLabel = (pTurno||'').toLowerCase()==='dia' ? 'Dia' : 'Noche';
         const _ri=$('spRepInfo'); if(_ri){_ri.textContent=`Datos replicados del turno ${_turnoLabel} del ${fl}`;_ri.style.display='';}
         $('repBannerTxt').innerHTML='';hide('repBanner');
+        // 📱 Encima de lo replicado, el último control del celular en este turno.
+        if(r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(r.previa);
+        // …los eventos del celular (PVE, extubación, reintubación) y la vía aérea, DESPUÉS de la
+        // foto de llegada: el RCE los ve como lo hecho hoy y exige completar lo que falte.
+        if(r.kaptus){ const _ev=_kaptusEventosAlFormulario(r.kaptus); _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus)); _kaptusAvisoEventos(_ev); }
         fichaAplicar(_fichaAbierta);
         _avisoGapTurnos(String(r.previa.TURNO_KEY||''), fecha, c);
         _mostrarEditorTexto(null);
       } else {
         // Sin turno previo: arranca en blanco con datos del paciente
         if(c) fillCama(c,fecha);
+        if(r && r.kaptus) _kaptusAlFormulario(r.kaptus);
         _snapIniEstado();
         _antesSnapshot(null);   // sin turno anterior no hay «antes» que mostrar
+        if(r && r.kaptus){ const _ev=_kaptusEventosAlFormulario(r.kaptus); _kaptusAvisoVA(r.kaptus, _kaptusViaAerea(r.kaptus)); _kaptusAvisoEventos(_ev); }
         fichaAplicar(_fichaAbierta);
         _avisoGapTurnos('', fecha, c);
         _mostrarEditorTexto(null);
@@ -6558,6 +6692,8 @@ function cerrarTodo(e) {
     if($('bnMod')?.classList.contains('on')) bnCerrar();
     if($('transAviso')?.classList.contains('on')) transAvisoCerrar();
     if($('gsaMod')?.classList.contains('on')) gsaBandejaCerrar();
+    if($('histMod')?.classList.contains('on')) historiaCerrar();
+    if($('idMod')?.classList.contains('on')) identCerrar();
     ['mMrc','mFss','mCpax'].forEach(id=>{ const m=$(id); if(m) m.classList.remove('on'); });
   }
 }
@@ -6578,6 +6714,8 @@ document.addEventListener('keydown', e=>{
   if($('vmMove')?.classList.contains('on')){ vmCerrarMove(); return; }
   if($('bnMod')?.classList.contains('on')){ bnCerrar(); return; }
   if($('gsaMod')?.classList.contains('on')){ gsaBandejaCerrar(); return; }
+  if($('histMod')?.classList.contains('on')){ historiaCerrar(); return; }
+  if($('idMod')?.classList.contains('on')){ identCerrar(); return; }
   if(typeof vmCerrarMod==='function'&&$('vmMod')?.classList.contains('on')) vmCerrarMod();
 });
 
@@ -6663,6 +6801,198 @@ function _fillParamsVent(s){
       }
       e.value=s[k];
     });
+}
+
+/* 📱 LA EVOLUCIÓN SE ALIMENTA DEL CELULAR (7.15, 23-nov-2026, Diego: «en la evolución deberían
+   cambiarse igual los valores para que el texto esté actualizado»; eligió la opción automática).
+   Al abrir un turno NUEVO se cargan los valores del ÚLTIMO control de Kaptus de ese turno, encima
+   de lo replicado: parámetros ventilatorios, FiO2, SpO2, GCS, SAS, secreciones y «sin DVA».
+   🔒 La vía aérea y el soporte NO se tocan (cambian solo con su evento); el modo, solo si el
+   celular tiene la MISMA vía aérea y soporte. Una evolución ya guardada no se pisa: aparece el
+   botón «Actualizar con el celular». Cada campo cargado queda marcado (borde verde + hora). */
+let _kaptusTurno=null;
+function _kaptusAlFormulario(k){
+  if(!k||!k.datos) return 0;
+  const d=k.datos, tip='Del celular · control de las '+(k.hora||'')+(k.firma?' ('+k.firma+')':'');
+  let n=0;
+  const marca=id=>{ const e=$(id); if(!e) return; e.classList.add('desde-kaptus'); e.classList.remove('heredado','her'); e.title=tip; n++; };
+  const opcion=(id,val)=>{ const e=$(id); if(!e||val===undefined||val===null||val==='') return false;
+    const o=[...e.options].find(x=>String(x.value||x.textContent).toLowerCase()===String(val).toLowerCase());
+    if(!o) return false; e.value=o.value||o.textContent; return true; };
+  // Modo: solo dentro de la misma vía aérea y soporte (si no, sería un cambio de soporte sin evento).
+  if(d.VENT_MODO && String(d.VENT_VIA_AEREA||'')===v('fVA') && String(d.VENT_SOPORTE||'')===v('fSop') && String(d.VENT_MODO)!==v('fModo')){
+    if(opcion('fModo',d.VENT_MODO)){ renderParams(); marca('fModo'); }
+  }
+  // Parámetros: los mismos campos que llena la réplica, solo los que trae el celular.
+  [['r_vt','VENT_VT'],['r_fr','VENT_FR'],['r_peep','VENT_PEEP'],['r_pmax','VENT_PMAX'],['r_pmedia','VENT_PMEDIA'],
+   ['r_ppl','VENT_PPL'],['r_fio2','VENT_FIO2'],['r_spo2','VENT_SPO2'],['r_flujo','VENT_FLUJO'],['r_ti','VENT_TI'],
+   ['r_ps','VENT_PS'],['r_ipap','VENT_IPAP'],['r_epap','VENT_EPAP'],['r_litros','VENT_LITROS'],['r_temp','VENT_TEMP'],
+   ['r_autopeep','VENT_AUTOPEEP']].forEach(([id,key])=>{
+    const e=$(id); if(!e||d[key]===undefined||d[key]===null||d[key]==='') return;
+    if(e.tagName==='SELECT'){ if(opcion(id,d[key])) marca(id); }
+    else { e.value=String(d[key]).replace(',','.'); marca(id); }   // type=number: punto decimal
+    if(typeof calcResp==='function') try{ calcResp(e); }catch(_){}
+  });
+  // Conciencia
+  let gcs=false;
+  [['fGCSO','SED_GCS_O'],['fGCSV','SED_GCS_V'],['fGCSM','SED_GCS_M']].forEach(([id,key])=>{
+    if(d[key]===undefined||d[key]===null||d[key]==='') return;
+    const e=$(id); if(!e) return;
+    if(e.tagName==='SELECT'){ if(opcion(id,d[key])){ marca(id); gcs=true; } } else { e.value=String(d[key]); marca(id); gcs=true; }
+  });
+  if(gcs && typeof calcGCS==='function') calcGCS();
+  if(d.SED_SAS!==undefined && d.SED_SAS!==null && d.SED_SAS!==''){ const e=$('fSAS'); if(e){ if(e.tagName==='SELECT'?opcion('fSAS',d.SED_SAS):(e.value=String(d.SED_SAS),true)) marca('fSAS'); } }
+  // Secreciones: solo si el valor existe tal cual en la lista del RCE.
+  if(opcion('fSecrCar',d.RESP_SECR_CAR)){ marca('fSecrCar'); if(typeof hSecrCond==='function') hSecrCond(); }
+  if(opcion('fSecrReol',d.RESP_SECR_REOL)) marca('fSecrReol');
+  // DVA: el celular sabe si hay o no, no la dosis. Sin DVA en el celular ⇒ «Sin requerimientos».
+  if(!d.HEMO_DVA && $('fDVA') && v('fDVA')!=='Sin requerimientos'){ $('fDVA').value='Sin requerimientos'; if(typeof hMultiDVA==='function') hMultiDVA(); marca('fDVA'); }
+  _kaptusTurno=k;
+  _kaptusAviso(k, n, false);
+  return n;
+}
+/* 📱 Vía aérea y soporte del celular (23-nov, Diego: «debe sincronizar a la vía aérea actual…
+   generalmente irá adelante siempre [Kaptus]… hay que dar la opción de modificarlo en el RCE»).
+   Se aplica DESPUÉS de `_snapIniEstado`, como si el colega la cambiara a mano: la llegada sigue
+   siendo la del RCE, así que al guardar el RCE pide declarar el evento (extubación, TQT…) y la
+   estadística no lo pierde. Los campos quedan editables. Devuelve el texto del cambio o ''. */
+/* El evento de vía aérea del celular se ANUNCIA en la fila «¿Qué pasó hoy con la vía aérea?»
+   (setEventoVA): eso desbloquea la vía aérea, la fija y abre el bloque donde el RCE completa el
+   detalle (PVE, tipo de extubación, calibre…). Sin evento en el celular, la vía aérea no se mueve
+   (la línea fina de la 7.00: solo la cambia un evento) y solo se avisa. */
+const _KAPTUS_EV_VA={EXTUBACION:'ext',EXTUBACION_ACCIDENTAL:'ext',AUTOEXTUBACION:'ext',INTUBACION:'intub',REINTUBACION:'reintub',TQT:'tqt',DECANULACION:'decan'};
+let _kaptusSinEventoVA='';
+function _kaptusViaAerea(k){
+  _kaptusSinEventoVA='';
+  if(!k||!k.datos) return '';
+  const d=k.datos, va=String(d.VENT_VIA_AEREA||''), sop=String(d.VENT_SOPORTE||'');
+  if(!va || typeof _VA_VALIDAS==='undefined' || !_VA_VALIDAS.includes(va)) return '';
+  if(va===v('fVA') && (!sop || sop===v('fSop'))) return '';
+  const antes=(v('fVA')||'—')+(v('fSop')?' '+v('fSop'):'');
+  if(va!==v('fVA')){
+    const ult=(k.eventosVA||[]).filter(e=>_KAPTUS_EV_VA[e.codigo]).pop();
+    const yaDeclarado = typeof _eventoVADeclarado==='function' && _eventoVADeclarado()!=='nada';
+    if(ult && !yaDeclarado && typeof setEventoVA==='function') setEventoVA(_KAPTUS_EV_VA[ult.codigo]);
+    if(va!==v('fVA') && $('fVA').disabled){ _kaptusSinEventoVA=va+(sop?' '+sop:''); return ''; }
+    if(va!==v('fVA')){ $('fVA').value=va; cascadeVA(sop||undefined); }
+  }
+  if(sop && sop!==v('fSop') && [...$('fSop').options].some(o=>o.value===sop)){ $('fSop').value=sop; cascadeSop(d.VENT_MODO||undefined); }
+  // El cascadeo repuebla modo y parámetros: se vuelven a poner los del celular.
+  _kaptusAlFormulario(k);
+  const tip='Del celular · control de las '+(k.hora||'');
+  ['fVA','fSop'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('desde-kaptus'); e.title=tip; } });
+  if(typeof _antesPintar==='function') try{ _antesPintar(); }catch(_){}
+  _formDirty=true;
+  return antes+' → '+va+(sop?' '+sop:'');
+}
+/* 📱 LOS EVENTOS DEL CELULAR AL FORMULARIO (24-nov-2026, Diego: «completo el registro y los eventos
+   en mi celular, voy al RCE, abro la evolución y ya va a estar completado… y me genera el texto»).
+   Bloque PVE · extubación · reintubación. Reglas: (1) si hay dos del mismo tipo en el turno manda el
+   ÚLTIMO; (2) nada se pisa: si el formulario ya tiene la PVE declarada, el celular no la toca;
+   (3) se aplica DESPUÉS de la foto de llegada, como si el colega hiciera los clics, así que todo
+   queda editable y el guardado sigue exigiendo lo que el celular no sabe (modo de la PE, etc.);
+   (4) la reintubación se marca sin el cuadro de confirmación: la confirmó quien la registró. */
+// Motivos de extubación sin PVE: desde el 25-nov la MISMA lista en el celular y en el RCE.
+const _KAP_SIN_PVE_A_RCE={MENOS_24H_VM:'≤ 24 h de VM',AET:'Adecuación del esfuerzo terapéutico',VENTILACION_DOMICILIARIA:'VM domiciliaria',
+  AGITACION_PSICOMOTORA:'Agitación psicomotora',DEPENDIENTE_PRESION_POSITIVA:'Dependiente de presión positiva',POST_PABELLON:'Post pabellón',
+  CRITERIO_CLINICO:'Indicación médica',OTRO:'Otro'};
+const _KAP_SIN_PVE_TXT={};
+function _kaptusEventosAlFormulario(k){
+  const evs=(k&&k.eventos)||[]; if(!evs.length) return [];
+  const ult=cods=>evs.filter(e=>cods.indexOf(e.codigo)!==-1).pop()||null;
+  const pveIni=ult(['PVE']), pveFin=ult(['PVE_FIN']), pveSin=ult(['PVE_SIN_EXTUBAR']), pveNo=ult(['PVE_NO_REALIZADA']);
+  const ext=ult(['EXTUBACION','AUTOEXTUBACION','EXTUBACION_ACCIDENTAL']), reint=ult(['REINTUBACION']);
+  const hecho=[], tip='Del celular';
+  const marca=id=>{ const e=$(id); if(e){ e.classList.add('desde-kaptus'); e.title=tip; } };
+  const radio=(name,val)=>{ const r=document.querySelector(`input[name="${name}"][value="${val}"]`); if(r){ r.checked=true; const l=r.closest('label'); if(l){ l.classList.add('desde-kaptus'); l.title=tip; } } return !!r; };
+  const opcion=(id,val)=>{ const e=$(id); if(!e||!val) return false; const o=[...e.options].find(x=>String(x.value||x.textContent).toLowerCase()===String(val).toLowerCase()); if(!o) return false; e.value=o.value||o.textContent; marca(id); return true; };
+  const hora=(id,h)=>{ const e=$(id); if(e&&/^\d{2}:\d{2}$/.test(String(h||''))){ e.value=h; marca(id); } };
+  // (2) Lo ya declarado manda.
+  if(!v('fPVEval')){
+    const conPve = !!(pveFin || pveIni || pveSin) && !(ext && (ext.codigo!=='EXTUBACION' || (ext.datos&&ext.datos.sinPve)));
+    if(conPve){
+      hPVEtoggle('si'); marca('btnPVESi');
+      const exitosa = pveSin || (pveFin ? (pveFin.datos||{}).exitosa!==false : !!ext);
+      if(pveFin || pveSin || ext){ radio('pveRes', exitosa?'superada':'frustra'); hPVEres(); }
+      if(exitosa && pveSin && !(ext && ext.hora>=pveSin.hora)){
+        radio('pveSupExt','no');
+        const mot=String((pveSin.datos||{}).motivo||'');
+        if(!opcion('fPveSupRaz',mot) && mot){ opcion('fPveSupRaz','Otra'); const d=$('fPveSupDet'); if(d){ d.value=mot.slice(0,120); marca('fPveSupDet'); } }
+        hPveSupExt(); hecho.push('PVE superada sin extubar');
+      } else if(exitosa && ext){
+        radio('pveSupExt','si'); hPveSupExt(); hora('fExtHora', ext.hora);
+        hecho.push('PVE superada y extubación '+ext.hora);
+      } else hecho.push(exitosa?'PVE superada':'PVE fracasada');
+    } else if(ext){
+      hPVEtoggle('no'); marca('btnPVENo');
+      const cb=$('cExtSinPve'); if(cb){ cb.checked=true; hExtSinPve(); }
+      radio('extTipo', ext.codigo==='AUTOEXTUBACION'?'autoextubacion':ext.codigo==='EXTUBACION_ACCIDENTAL'?'accidental':'sin_protocolo'); hExtTipo();
+      hora('fExtHoraNo', ext.hora);
+      const sp=String((ext.datos||{}).sinPve||'');
+      if(_KAP_SIN_PVE_A_RCE[sp]) opcion('fExtMotivoCat', _KAP_SIN_PVE_A_RCE[sp]);
+      else if(_KAP_SIN_PVE_TXT[sp]){ opcion('fExtMotivoCat','Otro'); const m=$('fExtMotivo'); if(m){ m.value=_KAP_SIN_PVE_TXT[sp]; marca('fExtMotivo'); } }
+      hecho.push((ext.codigo==='AUTOEXTUBACION'?'Autoextubación ':ext.codigo==='EXTUBACION_ACCIDENTAL'?'Extubación accidental ':'Extubación sin PVE ')+ext.hora);
+    } else if(pveNo){
+      hPVEtoggle('no'); marca('btnPVENo');
+      const raz=String((pveNo.datos||{}).razon||''); opcion('fPveSCraz', raz); hPveSCraz();
+      hecho.push('PVE no realizada');
+    }
+  }
+  // Reintubación posterior a la extubación (o sola, si la vía aérea venía no invasiva).
+  if(reint && (!ext || reint.hora>=ext.hora)){
+    const rama = v('fPVEval')==='si' ? ['cReintub','fReintubHoraN1','fReintubRaz','dReintubDet']
+               : v('fPVEval')==='no' ? ['cReintubNo','fReintubHoraN2','fReintubRazNo','dReintubDetNo']
+               : ['cReintubT','fReintubHoraT','fReintubRazT','dReintubDetT'];
+    const cb=$(rama[0]);
+    if(cb && !cb.checked && !cb.closest('.hidden')){
+      cb.checked=true;
+      const el=$('fReintub'); if(el) el.value=(_nReintub||0)+1;
+      show(rama[3]); _showCol('colReintub'); autoFechasDispositivos(true,true); _panelReintub(rama[3]);
+      if(rama[0]==='cReintubT') updateVAUI();
+      hora(rama[1], reint.hora); opcion(rama[2], String((reint.datos||{}).motivo||''));
+      marca(rama[0]); hecho.push('Reintubación '+reint.hora);
+    }
+  }
+  if(hecho.length){ try{ _lineaFinaVA(); _pintarFilaEventoVA(); }catch(e){} _formDirty=true; if(typeof _rtxtLive==='function') _rtxtLive(); }
+  return hecho;
+}
+/** La línea del encabezado del panel: qué control del celular se cargó (o el botón para cargarlo). */
+function _kaptusAviso(k, n, conBoton){
+  const ri=$('spRepInfo'); if(!ri||!k) return;
+  const txt = conBoton
+    ? `<button type="button" class="hbtn" style="font-size:.7rem;padding:2px 8px;" onclick="_kaptusActualizar()">📱 Actualizar con el celular (${k.hora})</button>`
+    : `📱 ${n} valor${n===1?'':'es'} del celular · control de las ${k.hora}`;
+  // La línea original («Datos replicados del turno…») se guarda una vez y se conserva delante.
+  if(ri.dataset.kaptus!=='1') ri.dataset.base = ri.style.display==='none' ? '' : (ri.textContent||'');
+  const base = conBoton ? '' : (ri.dataset.base||'');
+  ri.innerHTML = (base ? base+' · ' : '') + txt;
+  ri.dataset.kaptus='1'; ri.style.display='';
+}
+/** En el encabezado: qué eventos del celular quedaron puestos en el formulario. */
+function _kaptusAvisoEventos(hecho){
+  const ri=$('spRepInfo'); if(!ri||!hecho||!hecho.length) return;
+  ri.innerHTML+=' · <b style="color:#047857;">📱 Del celular: '+hecho.join(', ')+'</b>'; ri.style.display='';
+}
+function _kaptusActualizar(){
+  if(!_kaptusTurno) return;
+  const n=_kaptusAlFormulario(_kaptusTurno);
+  const ev=_kaptusEventosAlFormulario(_kaptusTurno); _kaptusAvisoEventos(ev);
+  const cambioVA=_kaptusViaAerea(_kaptusTurno);
+  _formDirty=true;
+  _kaptusAvisoVA(_kaptusTurno, cambioVA);
+  toast(n||cambioVA ? `📱 Valores del celular cargados (control de las ${_kaptusTurno.hora}).${cambioVA?' Vía aérea: '+cambioVA+'.':''} Revisa y guarda.` : 'El celular no trae valores nuevos para este formulario.');
+}
+/** Tras cargar la vía aérea del celular: lo dice en el encabezado, con el evento que la explica. */
+function _kaptusAvisoVA(k, cambio){
+  const ri=$('spRepInfo'); if(!ri||!k) return;
+  const evs=(k.eventosVA||[]).map(e=>e.nombre+' '+e.hora).join(', ');
+  if(!cambio){
+    if(_kaptusSinEventoVA){ ri.innerHTML+=` · <b style="color:#b45309;">📱 El celular dice ${_kaptusSinEventoVA} sin evento de vía aérea: si cambió, decláralo arriba</b>`; ri.style.display=''; }
+    else if(evs){ ri.innerHTML+=' · 📱 En el celular: '+evs; ri.style.display=''; }
+    return;
+  }
+  ri.innerHTML+=` · <b style="color:#047857;">📱 Vía aérea del celular: ${cambio}${evs?' ('+evs+')':''}</b> — completa el detalle del evento en su bloque`;
+  ri.style.display='';
 }
 
 function fillForm(s) {
@@ -7759,6 +8089,15 @@ function guardar() {
     if(sel){ sel.focus(); sel.style.outline='2px solid var(--danger)'; setTimeout(()=>{sel.style.outline='';},2500); }
     return;
   }
+  // ★ Hemodinamia OBLIGATORIA (25-nov-2026, acuerdo 6.1 de NEXT: «HDN pedir antes de avanzar») ★
+  // Nace vacía: el formulario ya no afirma «estable s/DVA» por su cuenta. El aviso lleva al campo.
+  for(const [id,txt] of [['fHEst','Falta el estado hemodinámico (estable o inestable)'],['fDVA','Faltan las DVA (o «Sin requerimientos»)']]){
+    if(String(v(id)||'').trim()) continue;
+    toast('⚠️ '+txt+' en Hemodinamia');
+    const el=$(id);
+    if(el){ const d=el.closest('details'); if(d) d.open=true; el.scrollIntoView({behavior:'smooth',block:'center'}); el.focus(); el.style.outline='2px solid var(--danger)'; setTimeout(()=>{el.style.outline='';},2500); }
+    return;
+  }
   // ★ Vía aérea OBLIGATORIA — el select parte en "-" (sin estado) ★
   if(!v('fVA')){
     toast('⚠️ Registra la vía aérea del paciente antes de guardar');
@@ -8246,6 +8585,7 @@ function guardar() {
   const btn=$('btnGuardar'); btn.disabled=true; btn.textContent='⏳ Guardando...';
   toast('💾 Guardando en servidor...');
   const _exito=r=>{
+    histUnidadVencer();   // ⚡ la sábana en memoria ya no refleja lo recién guardado
     btn.disabled=false; btn.textContent='✅ Guardado';
     toast('✅ Evolución guardada correctamente');
     /* Texto DEFINITIVO. Si hubo edición manual, lo de pantalla ES lo guardado y
@@ -8564,26 +8904,113 @@ const REH_VARS = [
   { key: 'CPAX_TOTAL',     label: 'CPAx (0-50)',        color: '#7c3aed', max:50 },
 ];
 
-function abrirTL(id) {
+/* ⚡ HISTORIAL DE LA UNIDAD EN MEMORIA (v7.14, 23-nov-2026, Diego: «lo que más me importa es la
+   velocidad»). Un solo viaje trae la sábana de todos los pacientes en cama y queda en la memoria de
+   esta pestaña: cambiar de paciente ya no sale a Google, como en Kaptus Estación. Se refresca por
+   detrás si tiene más de un minuto o después de guardar.
+   💾 CACHÉ EN EL NAVEGADOR (7.15, 23-nov, Diego: «dale con caché en el navegador»). Medido en la
+   unidad: el viaje de la unidad cuesta 7 s y 2 MB, y se pagaba en CADA apertura del RCE. Ahora la
+   última copia queda en la base del navegador (IndexedDB: 2 MB no caben cómodos en localStorage)
+   y al abrir se muestra al tiro; por detrás se trae la fresca. 🔒 La copia dura UN DÍA y se borra a
+   las 00:00 (Diego: «de noche los computadores corren más rápido»): una copia de otro día se borra
+   sin usarse, y con el RCE abierto se borra al pasar la medianoche. No lleva nombre ni RUT (el historial no los
+   trae). Si el navegador no deja guardar, todo funciona igual que antes, solo sin la copia. */
+const _HU={ t:0, porPid:{}, cargando:false, cbs:[], deDisco:false };
+const HU_VIGENCIA_MS=60000;
+const HU_BD='rce-cache', HU_ALMACEN='historial', HU_CLAVE='unidad';
+/** Día calendario del PC (no el turno lógico): la copia vence a las 00:00. */
+function _huTurnoKey(){ return hoy(); }
+// Con el RCE abierto a medianoche: se borra la copia y la próxima carga baja todo de nuevo.
+let _huDia=hoy();
+setInterval(()=>{ if(hoy()!==_huDia){ _huDia=hoy(); _huDisco('borrar').catch(()=>{}); histUnidadVencer(); } }, 60000);
+function _huAbrirBD(){
+  return new Promise((ok, mal)=>{
+    try{
+      const r=indexedDB.open(HU_BD, 1);
+      r.onupgradeneeded=()=>{ try{ r.result.createObjectStore(HU_ALMACEN); }catch(e){} };
+      r.onsuccess=()=>ok(r.result); r.onerror=()=>mal(r.error);
+    }catch(e){ mal(e); }
+  });
+}
+function _huDisco(modo, valor){
+  return _huAbrirBD().then(bd=>new Promise((ok, mal)=>{
+    const tx=bd.transaction(HU_ALMACEN, modo==='leer'?'readonly':'readwrite'), al=tx.objectStore(HU_ALMACEN);
+    const r = modo==='leer' ? al.get(HU_CLAVE) : modo==='borrar' ? al.delete(HU_CLAVE) : al.put(valor, HU_CLAVE);
+    r.onsuccess=()=>ok(r.result); r.onerror=()=>mal(r.error);
+    tx.oncomplete=()=>bd.close();
+  }));
+}
+/** Pasa la respuesta del servidor (evoluciones en columnas) a lo que lee la sábana. */
+function _huArmar(d){
+  const cols=(d&&d.evoCols)||[], por={};
+  Object.keys((d&&d.porPid)||{}).forEach(pid=>{
+    const b=d.porPid[pid];
+    por[pid]={ hitos:b.hitos||[], gsa:b.gsa||[], kaptus:b.kaptus||[], kaptusEventos:b.kaptusEventos||[],
+      evoluciones:(b.evoluciones||[]).map(fila=>{ const o={}; for(let i=0;i<cols.length;i++) o[cols[i]]=fila[i]; return o; }) };
+  });
+  return por;
+}
+/** Al arrancar: si hay copia de ESTE turno, se usa al tiro; si es de otro turno, se borra. */
+function histUnidadDesdeDisco(){
+  return _huDisco('leer').then(v=>{
+    if(!v) return false;
+    if(v.turnoKey!==_huTurnoKey()){ return _huDisco('borrar').then(()=>false); }
+    if(_HU.t) return false;               // ya llegó la fresca: la copia sobra
+    _HU.porPid=_huArmar(v.d); _HU.t=Number(v.t)||1; _HU.deDisco=true;
+    return true;
+  }).catch(()=>false);
+}
+function histUnidadCargar(cb){
+  if(cb) _HU.cbs.push(cb);
+  if(_HU.cargando) return;
+  _HU.cargando=true;
+  const t0=Date.now();
+  gs('GET_HISTORIAL_UNIDAD',{}, d=>{
+    _HU.porPid=_huArmar(d); _HU.t=Date.now(); _HU.cargando=false; _HU.ms=_HU.t-t0; _HU.deDisco=false;
+    _huDisco('guardar', { turnoKey:_huTurnoKey(), t:_HU.t, d:d }).catch(()=>{});
+    const l=_HU.cbs.splice(0); l.forEach(f=>{ try{ f(true); }catch(e){} });
+  }, ()=>{ _HU.cargando=false; const l=_HU.cbs.splice(0); l.forEach(f=>{ try{ f(false); }catch(e){} }); });
+}
+function histUnidadVencer(){ _HU.t=0; }
+/** Pinta el historial de un paciente desde la memoria. false = no está en memoria. */
+function _tlDesdeMemoria(pid){
+  const b=pid&&_HU.porPid[String(pid)];
+  if(!b) return false;
+  TL_HITOS=b.hitos; TL_EVOS=b.evoluciones; TL_GSA=b.gsa; TL_KAPTUS=b.kaptus; TL_KAPTUS_EV=b.kaptusEventos;
+  renderTL();
+  return true;
+}
+
+function abrirTL(id, tab) {
   TLC = id;
   const c = DB.find(x => String(x.ID_CAMA) === String(id));
   TL_NOMBRE = c ? (c.NOMBRE || `Cama ${id}`) : `Cama ${id}`;
   $('tlNombre').textContent = TL_NOMBRE;
 
-  // Abre en Resumen (vista sin clics) + filtros
-  TL_TAB = 'res'; TL_TURNO = 'all';
+  // Abre en Resumen (vista sin clics) + filtros; el botón 🗒️ de la tarjeta abre la Sábana
+  TL_TAB = 'sab'; TL_TURNO = 'all';
   _updateTLTabsUI(); _updateTLFiltersUI();
-  $('tlBody').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
 
   // Abrir modal
   $('tlp').classList.add('on');
   $('ovl').classList.add('on');
+
+  // ⚡ Desde la memoria de la unidad: al instante. Si está vieja, se refresca por detrás y se
+  // vuelve a pintar solo si sigue abierto el mismo paciente.
+  const pid = c && c.PATIENT_ID ? String(c.PATIENT_ID) : '';
+  if (pid && _tlDesdeMemoria(pid)) {
+    if (Date.now() - _HU.t > HU_VIGENCIA_MS) histUnidadCargar(ok => { if (ok && String(TLC) === String(id) && $('tlp').classList.contains('on')) _tlDesdeMemoria(pid); });
+    return;
+  }
+  $('tlBody').innerHTML = '<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
+  if (!_HU.cargando && Date.now() - _HU.t > HU_VIGENCIA_MS) histUnidadCargar();
 
   // Carga combinada hitos + evoluciones en una sola llamada
   gs('GET_HISTORIAL_PACIENTE', { idCama: id }, data => {
     TL_HITOS = data.hitos || [];
     TL_EVOS  = data.evoluciones || [];
     TL_GSA   = data.gsa || [];
+    TL_KAPTUS= data.kaptus || []; TL_KAPTUS_EV= data.kaptusEventos || [];
     renderTL();
   }, () => {
     $('tlBody').innerHTML = '<div style="color:var(--danger);text-align:center;padding:30px;">Error al cargar el historial.</div>';
@@ -8601,12 +9028,12 @@ function abrirTLPaciente(patientId, nombre, idCama){
   TLC = idCama || '';
   TL_NOMBRE = nombre || 'Paciente';
   $('tlNombre').textContent = TL_NOMBRE;
-  TL_TAB='res'; TL_TURNO='all';
+  TL_TAB='sab'; TL_TURNO='all';
   _updateTLTabsUI(); _updateTLFiltersUI();
   $('tlBody').innerHTML='<div style="padding:30px;text-align:center;color:#94a3b8;">Cargando historial...</div>';
   $('tlp').classList.add('on'); $('ovl').classList.add('on');
   gs('GET_HISTORIAL_PACIENTE',{ idCama: idCama||'', patientId: patientId||'' }, data=>{
-    TL_HITOS=data.hitos||[]; TL_EVOS=data.evoluciones||[]; TL_GSA=data.gsa||[]; renderTL();
+    TL_HITOS=data.hitos||[]; TL_EVOS=data.evoluciones||[]; TL_GSA=data.gsa||[]; TL_KAPTUS=data.kaptus||[]; TL_KAPTUS_EV=data.kaptusEventos||[]; renderTL();
   }, ()=>{ $('tlBody').innerHTML='<div style="color:var(--danger);text-align:center;padding:30px;">Error al cargar el historial.</div>'; });
 }
 
@@ -8909,6 +9336,7 @@ function _f18Rango(){
 /** ¿Hoy es dieciocho? Recibe la fecha para poder probarlo sin esperar a
     septiembre — la guardia le pasa una fecha inventada. */
 function esFiestasPatrias(d){
+  return false;   // v7.15: sin festividades (Diego, 23-nov-2026)
   d = d || new Date();
   if(d.getMonth() !== 8) return false;          // 8 = septiembre
   const [a,b] = _f18Rango(), dia = d.getDate();
@@ -9319,6 +9747,7 @@ function mauriEstado(){
   },MAURI_BOSTEZO_MS);
 }
 function serviInit(){
+  return;   // v7.15: sin mascota
   ['mousemove','keydown','click','touchstart','scroll'].forEach(ev=>
     document.addEventListener(ev,()=>{ if(typeof SHIFT==='undefined'||SHIFT!=='Noche') serviEstado(); },{passive:true}));
   mascAplicar();
@@ -9331,6 +9760,7 @@ const MASC_NOMBRE='Servi U';       // nombre de la mascota ventilador
 const MASC_NOMBRE_P='Don Mauri';   // nombre de la mascota kinesióloga (v5.29)
 let _tutHolaT=null;
 function tutHolaMostrar(){
+  return;   // v7.15: sin tutorial ni saludo de la mascota
   try{ if(localStorage.getItem(TUT_HOLA_KEY)) return; }catch(e){ return; }
   const _t=$('tutHolaTxt');
   const _nom=(mascActual()==='servi') ? MASC_NOMBRE : MASC_NOMBRE_P;
@@ -9511,13 +9941,13 @@ function setTLturno(t) {
   renderTL();
 }
 function _updateTLTabsUI() {
-  ['res','hoja'].forEach(t => {
+  ['sab','res','hoja'].forEach(t => {
     const b = $('tlMt-' + t); if (b) b.classList.toggle('on', t === TL_TAB);
   });
 }
 function _updateTLFiltersUI() {
   // La Hoja UCI trae su propia barra (segmentos, rango, filas vacías)
-  const _fl=$('tlFiltros'); if(_fl) _fl.classList.toggle('hidden', TL_TAB==='hoja');
+  const _fl=$('tlFiltros'); if(_fl) _fl.classList.toggle('hidden', TL_TAB==='hoja'||TL_TAB==='sab');
   // El filtro por tipo (era exclusivo del tab Eventos) ya no aplica
   $('tlTipoLbl').classList.add('hidden');
   $('tlTipoSel').classList.add('hidden');
@@ -9940,21 +10370,21 @@ function hjCerrar(){ hide('hjVelo'); hide('hjDet'); }
 /* «Imprimir hoja»: el diseño de la antigua pestaña Seguimiento vive aquí como
    plantilla — se arma al momento, se imprime (o se guarda como PDF desde el
    diálogo del navegador) y desaparece. */
+/** 🖨️ Imprimir (v7.15): la sábana de las últimas 24 h y debajo los hitos de toda la estadía. */
 function tlImprimir(){
-  const nom=($('tlNombre')?.textContent||'').trim();
-  const TODAS=[...VENT_VARS,...REH_VARS];
-  const secc=(tit,keys)=>{
-    const sel=TODAS.filter(vd=>keys.includes(vd.key));
-    return sel.length?`<div class="tlpr-sec">${tit}</div>`+_tlTablaHTML(sel,true):'';
-  };
+  const esc=_tlEscHtml, nom=($('tlNombre')?.textContent||'').trim(), t=_turnoLogico();
+  const cols=sabanaColumnas('24h', TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno, TL_KAPTUS_EV);
+  const hitos=[];
+  (TL_HITOS||[]).forEach(x=>hitos.push({ts:String(x.TIMESTAMP||x.FECHA||''), txt:String(x.TEXTO||'')}));
+  (TL_KAPTUS_EV||[]).forEach(x=>hitos.push({ts:String(x.HORA||''), txt:String(x.NOMBRE||x.CODIGO||'')+' (Kaptus)'}));
+  (TL_EVOS||[]).forEach(e=>_tlEventosSlot(e).forEach(z=>hitos.push({ts:String(e.TURNO_KEY||'').replace(/-(Dia|Noche)$/,' $1'), txt:z[1]})));
+  hitos.sort((a,b)=>a.ts.localeCompare(b.ts));
   let h=`<div class="tlpr-head"><b>HOSPITAL SAN PABLO DE COQUIMBO — UNIDAD DE PACIENTE CRÍTICO ADULTO</b><br>`+
-        `Hoja de seguimiento kinésico · ${nom} · impresa el ${hoy()}</div>`;
-  h+=secc('Oxigenación',['VENT_FIO2','VENT_SPO2']);
-  h+=secc('Soporte ventilatorio',['VENT_PEEP','VENT_PS','CALC_DP']);
-  h+=secc('Rehabilitación',['KTM_NIVEL_KTR','EVAL_IMS','EVAL_T_MRC','EVAL_T_FSS']);
+        `Sábana · ${esc(nom)} · cama ${esc(TLC)} · últimas 24 h · impresa el ${hoy()} ${new Date().toTimeString().slice(0,5)}</div>`;
+  h+=cols.length?_sabTablaHTML(cols,true):'<p>Sin controles ni evoluciones en las últimas 24 h.</p>';
+  h+='<div class="tlpr-sec">Eventos de toda la estadía</div>'+(hitos.length?'<ul class="tlpr-hitos">'+hitos.map(x=>`<li><b>${esc(x.ts)}</b> ${esc(x.txt)}</li>`).join('')+'</ul>':'<p>Sin eventos registrados.</p>');
+  h+='<p style="font-size:9px;margin-top:6px;">! = fuera de rango (FC &lt;50 o &gt;120 · PAM &lt;65 · SpO₂ &lt;90 · FR &gt;30 · FiO₂ &gt;60 · PEEP &gt;12 · Pplat &gt;30 · ΔP &gt;15 · Tobin &gt;105)</p>';
   $('tlPrint').innerHTML=h;
-  // Apaisada: son tablas de variables por turno y el ancho es lo que se lee
-  // (el @page global pasó a vertical con la entrega, ago-2026).
   _imprimirApaisado('tl-printing');
 }
 function hjSetSeg(s){ HJ_SEG=s; renderTL(); }
@@ -9978,10 +10408,220 @@ function _hjEnganchar(){
 
 function renderTL() {
   if (!$('tlBody')) return;
-  if (TL_TAB === 'hoja') { $('tlBody').innerHTML = hojaUCI(); _hjEnganchar(); return; }
-  _renderTLResumen();   // el Seguimiento interactivo fue reemplazado por la Hoja UCI
-                        // (su diseño vive como plantilla de impresión: tlImprimir)
+  // v7.15: el historial es solo la Sábana (Resumen y Hoja UCI salieron del historial).
+  TL_TAB = 'sab';
+  $('tlBody').innerHTML = sabanaHTML(); _sabEnganchar();
 }
+function tlOtraHoja(sel){
+  const k=sel.value; sel.value='';
+  if(k==='reg') imprimirHojaUCIpaciente(); else if(k==='rhb') imprimirHojaRHB();
+  else if(k==='apk') imprimirHojaAPK(); else if(k==='pve') imprimirHojaPVE();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   🗒️ SÁBANA (historial · nov-2026, pedido de Diego)
+   Una columna por CONTROL: los que sube Kaptus desde el teléfono (K) y la
+   evolución guardada en el PC (RCE), que se muestra siempre y se puede abrir
+   para corregir. Las filas son las MISMAS de la Hoja UCI (HJ_F): un control
+   de Kaptus viaja con los nombres de columna de EVOLUCIONES, así que cada dato
+   se lee con una sola regla. Flechas ← → recorren todas las camas ocupadas.
+   ═══════════════════════════════════════════════════════════════════════ */
+let SAB_RANGO='24h';   // '24h' | 'estadia' | 'turnos' (v7.15: un resumen por turno)
+const _sabTxt = x => String(x==null?'':x).replace(/<[^>]+>/g,'').replace(/^[✓✕⚠]\s*/,'').trim();
+const _sabNum = (e,k) => (e[k]===0||e[k]==='0') ? '0' : (e[k]==null?'':String(e[k]));
+// Filas: [grupo, etiqueta, lector]. Lo que no existe en HJ_F (FC, PA) solo
+// lo trae Kaptus: el RCE guarda la FC como categoría, no como valor.
+const SAB_FILAS = [
+  ['Monitorización','Frec. cardiaca', e=>_sabNum(e,'KAP_FC')],
+  ['Monitorización','P. arterial (PAM)', e=>{ const a=_sabNum(e,'KAP_PAS'), b=_sabNum(e,'KAP_PAD'), m=_sabNum(e,'KAP_PAM');
+      return a&&b ? a+'/'+b+(m?' ('+m+')':'') : (m?'PAM '+m:''); }],
+  ['Monitorización','SpO₂', e=>_sabTxt(HJ_F.spo2.f(e))],
+  ['Monitorización','Glasgow', e=>_sabTxt(HJ_F.gcs.f(e))],
+  ['Monitorización','SAS', e=>_sabTxt(HJ_F.sas.f(e))],
+  ['Monitorización','DVA', e=>_sabTxt(HJ_F.dva.f(e))],
+  ['Terapia ventilatoria','Vía aérea', e=>_sabTxt(HJ_F.va.f(e))],
+  ['Terapia ventilatoria','Soporte', e=>_sabTxt(HJ_F.sop.f(e))],
+  ['Terapia ventilatoria','Modo', e=>_sabTxt(HJ_F.modo.f(e))],
+  ['Terapia ventilatoria','Vol. tidal · ml/kg', e=>_sabTxt(HJ_F.vt.f(e))],
+  ['Terapia ventilatoria','Flujo / T. insp', e=>_sabTxt(HJ_F.flujo.f(e))],
+  ['Terapia ventilatoria','Frecuencia', e=>_sabTxt(HJ_F.fr.f(e))],
+  ['Terapia ventilatoria','PEEP / EPAP', e=>_sabTxt(HJ_F.peep.f(e))],
+  ['Terapia ventilatoria','P. soporte / IPAP', e=>_sabTxt(HJ_F.ps.f(e))],
+  ['Terapia ventilatoria','P. máxima', e=>_sabTxt(HJ_F.pmax.f(e))],
+  ['Terapia ventilatoria','P. media', e=>_sabTxt(HJ_F.pmed.f(e))],
+  ['Terapia ventilatoria','P. plateau', e=>_sabTxt(HJ_F.pplat.f(e))],
+  ['Terapia ventilatoria','P. distensión', e=>_sabTxt(HJ_F.dp.f(e))],
+  ['Terapia ventilatoria','Compliance', e=>_sabTxt(HJ_F.compl.f(e))],
+  ['Terapia ventilatoria','Auto PEEP', e=>_sabTxt(HJ_F.apeep.f(e))],
+  ['Terapia ventilatoria','Relación I:E', e=>_sabTxt(HJ_F.ie.f(e))],
+  ['Terapia ventilatoria','Índice de Tobin', e=>_sabTxt(HJ_F.tobin.f(e))],
+  ['Terapia ventilatoria','Vol. minuto', e=>_sabTxt(HJ_F.vmin.f(e))],
+  ['Terapia ventilatoria','FiO₂', e=>_sabTxt(HJ_F.fio2.f(e))],
+  ['Kinesiología','Sec. bronquiales', e=>_sabTxt(HJ_F.secr.f(e))],
+  ['Kinesiología','KTM (nivel)', e=>e.KTM_NIVEL_KTR?'Nivel '+e.KTM_NIVEL_KTR:''],
+];
+const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTUBACION:'Reintubación',AUTOEXTUBACION:'Autoextubación',
+  PVE:'PVE',TQT:'Traqueostomía',DECANULACION:'Decanulación',PRONO:'Prono',SUPINO:'Supino',KTM:'KTM',IMT:'IMT',EDUCACION:'Educación',
+  EXTUBACION_ACCIDENTAL:'Extubación accidental',FALLA_POST_EXTUB:'Falla post extubación',PVE_FIN:'Fin de PVE',PVE_NO_REALIZADA:'PVE no realizada',
+  PVE_SIN_EXTUBAR:'PVE superada sin extubar',DESVINCULACION:'Desvinculación',RECONEXION:'Reconexión',CAMBIO_TUBO:'Cambio de tubo',
+  CAMBIO_CANULA:'Cambio de cánula',AJUSTE_TUBO:'Ajuste de tubo',CULTIVO:'Cultivo',IMAGEN:'Traslado a imagen',ASISTENCIA:'Asistencia a procedimiento',EVALUACION:'Evaluación',NOTA:'Nota',
+  SUSPENSION_SEDACION:'Suspensión de sedación',FIN_BNM:'Suspensión de BNM',SUSPENSION_DVA:'Suspensión de DVA'};
+function _sabTurnoTxt(k){ const m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})-(Dia|Noche)$/);
+  return m ? m[3]+'-'+m[2]+' · '+(m[4]==='Dia'?'día':'noche') : String(k||''); }
+/** Columnas del rango: controles de Kaptus por hora y, al final de cada turno, la evolución del RCE. */
+function sabanaColumnas(rango, evos, kaptus, turnoHoy, kevs){
+  const cols=[];
+  // RCE by Kaptus: cada evento del teléfono es su propia columna, a su hora.
+  (kevs||[]).forEach(x=>cols.push({src:'k', key:String(x.TURNO_KEY), ord:String(x.HORA), e:{}, firma:x.FIRMA||'',
+    ev:[(x.NOMBRE||_SAB_EV_KAPTUS[x.CODIGO]||x.CODIGO)], tit:String(x.HORA).slice(11,16)}));
+  (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{},
+    firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
+    tit:String(k.HORA_TOMA).slice(11,16)}));
+  (evos||[]).forEach(e=>cols.push({src:'r', key:String(e.TURNO_KEY), ord:'~', e:e, firma:e.PLAN_FIRMA_KINE||'',
+    ev:(typeof _tlEventosSlot==='function'?_tlEventosSlot(e):[]).map(x=>x[1]), tit:'Evolución', cama:String(e.ID_CAMA||'')}));
+  // Comparación por código, NO localeCompare: el «~» de la evolución tiene que
+  // quedar DESPUÉS de las horas, y localeCompare ordena la puntuación antes.
+  const _cmp=(x,y)=>x<y?-1:(x>y?1:0);
+  cols.sort((a,b)=> a.key===b.key ? _cmp(a.ord,b.ord) : _cmp(a.key,b.key));
+  if(rango==='estadia' || !cols.length) return cols;
+  // «Por turno» (v7.15): una columna por turno. Manda la evolución del RCE; si ese turno no la
+  // tiene, el último control de Kaptus. Los eventos de todo el turno se juntan en su encabezado.
+  if(rango==='turnos'){
+    const porTurno={}, orden=[];
+    cols.forEach(x=>{ if(!porTurno[x.key]){ porTurno[x.key]=[]; orden.push(x.key); } porTurno[x.key].push(x); });
+    return orden.map(k=>{
+      const l=porTurno[k], evo=l.filter(x=>x.src==='r').pop(), ult=l.filter(x=>x.src==='k'&&Object.keys(x.e||{}).length).pop();
+      const base=evo||ult||l[l.length-1];
+      const ev=[]; l.forEach(x=>x.ev.forEach(t=>{ if(ev.indexOf(t)===-1) ev.push(t); }));
+      return Object.assign({}, base, { ev, tit: evo ? 'Evolución' : (ult ? 'Último ' + ult.tit : base.tit), ord: '~' });
+    });
+  }
+  const keys=[...new Set(cols.map(c=>c.key))];
+  // «Turno»: el vigente; si todavía no tiene nada, el último con datos.
+  const ult = keys.indexOf(turnoHoy)!==-1 ? turnoHoy : keys[keys.length-1];
+  const i = keys.indexOf(ult);
+  const vale = rango==='24h' ? keys.slice(Math.max(0,i-1), i+1) : [ult];
+  return cols.filter(c=>vale.indexOf(c.key)!==-1);
+}
+function _sabCamasOcupadas(){
+  return (DB||[]).filter(c=>c.OCUPADA===true||c.OCUPADA==='TRUE').map(c=>String(c.ID_CAMA))
+    .sort((a,b)=>(parseInt(a,10)||0)-(parseInt(b,10)||0));
+}
+function sabIr(delta){
+  const l=_sabCamasOcupadas(), i=l.indexOf(String(TLC));
+  if(i===-1||!l.length) return;
+  const j=i+delta; if(j<0||j>=l.length) return;
+  abrirTL(l[j],'sab');
+}
+function sabRango(r){ SAB_RANGO=r; renderTL(); }
+function sabEditar(idCama, turnoKey){
+  const m=String(turnoKey||'').match(/^(\d{4}-\d{2}-\d{2})-(Dia|Noche)$/); if(!m||!idCama) return;
+  cerrarTL();
+  const t=_turnoLogico();
+  if(m[1]===t.fecha && m[2]===t.turno){
+    if(v('gDate')!==t.fecha || SHIFT!==t.turno){ _aplicarTurno(t.fecha,t.turno); loadEvoSet(()=>{ renderGrid(); abrirPanel(idCama,false); }); }
+    else abrirPanel(idCama,false);
+    return;
+  }
+  // Un turno pasado: la vista viaja a ese día y turno, como el ◀ ▶ de la fecha.
+  SHIFT=m[2]; $('sTgl').dataset.s=SHIFT; $('gDate').value=m[1]; $('gDate').classList.remove('turno-hoy');
+  if(typeof actualizarRetroBar==='function') actualizarRetroBar();
+  loadEvoSet(()=>{ renderGrid(); abrirPanel(idCama,false); });
+}
+/* ⚠️ Fuera de rango (sugerencia de Álvaro; rangos aprobados por Diego el 23-nov-2026).
+   Solo marca: no corrige ni bloquea nada. En la impresión sale «!» en negrita. */
+const SAB_RANGOS={
+  'Frec. cardiaca':      {lee:'primero', f:n=>n<50||n>120, txt:'FC < 50 o > 120'},
+  'P. arterial (PAM)':   {lee:'pam',     f:n=>n<65,        txt:'PAM < 65'},
+  'SpO₂':                {lee:'primero', f:n=>n<90,        txt:'SpO₂ < 90 %'},
+  'Frecuencia':          {lee:'ultimo',  f:n=>n>30,        txt:'FR > 30'},
+  'FiO₂':                {lee:'primero', f:n=>n>60,        txt:'FiO₂ > 60 %'},
+  'PEEP / EPAP':         {lee:'primero', f:n=>n>12,        txt:'PEEP > 12'},
+  'P. plateau':          {lee:'primero', f:n=>n>30,        txt:'P. plateau > 30'},
+  'P. distensión':       {lee:'primero', f:n=>n>15,        txt:'ΔP > 15'},
+  'Índice de Tobin':     {lee:'primero', f:n=>n>105,       txt:'Tobin > 105'},
+};
+function _sabAlerta(et, v){
+  const R=SAB_RANGOS[et]; if(!R||!v) return '';
+  const t=String(v);
+  let n=NaN;
+  if(R.lee==='pam'){ const m=t.match(/\((\d+(?:[.,]\d+)?)\)/)||t.match(/PAM\s*(\d+(?:[.,]\d+)?)/); n=m?parseFloat(m[1].replace(',','.')):NaN; }
+  else { const ns=t.match(/\d+(?:[.,]\d+)?/g)||[]; const x=R.lee==='ultimo'?ns[ns.length-1]:ns[0]; n=x?parseFloat(x.replace(',','.')):NaN; }
+  return isFinite(n)&&R.f(n) ? R.txt : '';
+}
+/** La tabla de la sábana. `imprimir`: sin botones ni enlaces, «!» en vez de ⚠. */
+function _sabTablaHTML(cols, imprimir){
+  const esc=_tlEscHtml;
+  const grupos=[]; cols.forEach(x=>{ const g=grupos[grupos.length-1]; if(g&&g.k===x.key) g.n++; else grupos.push({k:x.key,n:1}); });
+  let h='<table class="sab-t"><thead><tr class="sab-dias"><th></th>'+
+    grupos.map(g=>`<th colspan="${g.n}">${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
+  cols.forEach(x=>{
+    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt':''].join(' ').trim();
+    h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev">${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
+      (x.src==='k'?'<span class="sab-f sab-fk">K</span>':'<span class="sab-f sab-fr">RCE</span>')+
+      (x.rev?'<span class="sab-f sab-rev" title="El control llegó con otro episodio: revisar">revisar</span>':'')+
+      (x.src==='r'&&!imprimir?`<span class="sab-ed" onclick="sabEditar('${esc(x.cama||TLC)}','${esc(x.key)}')">editar</span>`:'')+'</th>';
+  });
+  h+='</tr></thead><tbody>';
+  let grupoAct='';
+  SAB_FILAS.forEach(([g,et,f])=>{
+    const vals=cols.map(x=>{ try{ return f(x.e)||''; }catch(_){ return ''; } });
+    if(!vals.some(Boolean)) return;              // fila vacía en el rango: no se muestra
+    if(g!==grupoAct){ grupoAct=g; h+=`<tr class="sab-g"><td colspan="${cols.length+1}">${esc(g)}</td></tr>`; }
+    let prev='';
+    h+='<tr><td>'+esc(et)+'</td>'+vals.map((v,j)=>{
+      const al=_sabAlerta(et,v);
+      const cls=[cols[j].src==='r'?'sab-evo':'', cols[j].ev.length?'sab-evt':'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':''].join(' ').trim();
+      if(v) prev=v;
+      const marca=al?(imprimir?'<b>!</b> ':'<span class="sab-tri" aria-hidden="true">⚠</span>'):'';
+      return `<td class="${cls}"${al?` title="Fuera de rango: ${esc(al)}"`:''}>${marca}${v?esc(v):'--'}</td>`;
+    }).join('')+'</tr>';
+  });
+  h+=`<tr><td>Firma</td>${cols.map(x=>`<td class="${x.src==='r'?'sab-evo':''}">${esc(x.firma)||'--'}</td>`).join('')}</tr>`;
+  return h+'</tbody></table>';
+}
+function sabanaHTML(){
+  const esc=_tlEscHtml;
+  const ocup=_sabCamasOcupadas(), i=ocup.indexOf(String(TLC));
+  const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(TLC))||{};
+  const nav = i===-1 ? '' : `<div class="sab-nav">
+      <button type="button" class="sab-flecha" onclick="sabIr(-1)" ${i>0?'':'disabled'} aria-label="Cama anterior">‹ ${i>0?'Cama '+esc(ocup[i-1]):''}</button>
+      <div class="sab-quien"><b>Cama ${esc(TLC)}</b><span>${esc(c.DIAGNOSTICO||'')}${c.DIAGNOSTICO?' · ':''}cama ${i+1} de ${ocup.length} ocupadas · teclas ← →</span></div>
+      <button type="button" class="sab-flecha" onclick="sabIr(1)" ${i<ocup.length-1?'':'disabled'} aria-label="Cama siguiente">${i<ocup.length-1?'Cama '+esc(ocup[i+1]):''} ›</button>
+    </div>`;
+  const rangos=[['24h','24 h'],['estadia','Estadía'],['turnos','Por turno']];
+  const barra=`<div class="sab-barra"><div class="sab-rango" role="group" aria-label="Rango">${rangos.map(r=>
+      `<button type="button" class="${SAB_RANGO===r[0]?'on':''}" onclick="sabRango('${r[0]}')">${r[1]}</button>`).join('')}</div>
+      <span style="font-size:.72rem;color:#5c6b6e;">${TL_KAPTUS.length?TL_KAPTUS.length+' controles desde Kaptus en el episodio':'Sin controles de Kaptus: se ve la evolución de cada turno'}</span></div>`;
+  const t=_turnoLogico();
+  const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno, TL_KAPTUS_EV);
+  if(!cols.length) return nav+barra+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay evoluciones ni controles en este episodio.</div>';
+  const h='<div class="sab-scroll-top" aria-hidden="true"><div></div></div><div class="sab-scroll">'+_sabTablaHTML(cols,false)+'</div>'+
+    '<div class="sab-pie"><span class="sab-f sab-fk">K</span> control anotado en Kaptus · <span class="sab-f sab-fr">RCE</span> evolución guardada en el PC («editar» la abre) · en negrita lo que cambió · <span class="sab-tri">⚠</span> fuera de rango · línea roja: hubo un evento · arrastra la tabla con el mouse para moverte.</div>';
+  return nav+barra+h;
+}
+/** Barra de desplazamiento también arriba, sincronizada, y arrastre con el mouse (v7.15). */
+function _sabEnganchar(){
+  const sc=document.querySelector('#tlBody .sab-scroll'), top=document.querySelector('#tlBody .sab-scroll-top');
+  if(!sc||!top) return;
+  const t=sc.querySelector('table'); if(t) top.firstElementChild.style.width=t.scrollWidth+'px';
+  let sinc=false;
+  top.addEventListener('scroll',()=>{ if(sinc){ sinc=false; return; } sinc=true; sc.scrollLeft=top.scrollLeft; });
+  sc.addEventListener('scroll',()=>{ if(sinc){ sinc=false; return; } sinc=true; top.scrollLeft=sc.scrollLeft; });
+  // Al abrir, se ve lo más reciente (a la derecha).
+  sc.scrollLeft=sc.scrollWidth; top.scrollLeft=sc.scrollLeft;
+  let x0=null, l0=0, movio=false;
+  sc.addEventListener('mousedown',e=>{ if(e.button!==0||e.target.closest('button,a,.sab-ed,select,input')) return; x0=e.clientX; l0=sc.scrollLeft; movio=false; sc.classList.add('arrastrando'); e.preventDefault(); });
+  window.addEventListener('mousemove',e=>{ if(x0===null) return; const dx=e.clientX-x0; if(Math.abs(dx)>3) movio=true; sc.scrollLeft=l0-dx; });
+  window.addEventListener('mouseup',()=>{ if(x0===null) return; x0=null; sc.classList.remove('arrastrando'); });
+  sc.addEventListener('click',e=>{ if(movio){ e.stopPropagation(); e.preventDefault(); movio=false; } },true);
+}
+document.addEventListener('keydown', e=>{
+  if(TL_TAB!=='sab' || !$('tlp')?.classList.contains('on')) return;
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test((e.target&&e.target.tagName)||'')) return;
+  if(e.key==='ArrowLeft'){ sabIr(-1); e.preventDefault(); }
+  else if(e.key==='ArrowRight'){ sabIr(1); e.preventDefault(); }
+});
 
 // ── Eventos únicos del turno → marcadores para la fila 📌 de las tablas ──
 function _tlEventosSlot(e){
@@ -10642,14 +11282,19 @@ function genTexto() {
   else if(camicu==='ne') s+=', CAM-ICU no evaluable';
   s+='.';
   _B('sed'); L.push(s);
-  const hEst=gv('fHEst')||'Estable', dva=gv('fDVA')||'Sin requerimientos';
+  // 25-nov-2026: sin estado hemodinámico NO hay línea de HDN (antes se inventaba «estable»).
+  // Espejo en dominio_texto.gs — mantener en paridad.
+  const hEst=gv('fHEst'), dva=gv('fDVA');
   // Formato de Diego (ago-2026): «HDN estable c/DVA en dosis bajas para meta
   // PAM 65 mmHg» — la meta PAM (que JAMÁS llegaba al texto, reporte de
   // Álvaro) va INMEDIATAMENTE después de la HDN.
+  if(hEst){
   let h=`HDN ${hEst==='Estable'?'estable':'inestable'}`;
-  h+=dva==='Sin requerimientos'?' s/DVA':' c/DVA en '+dva.replace(/^DVA\s*/i,'').toLowerCase().replace(/dosis (baja|media|alta)/,'dosis $1s');
+  if(!dva || dva==='Sin requerimientos') h+=' s/DVA';
+  else h+=' c/DVA en '+dva.replace(/^DVA\s*/i,'').toLowerCase().replace(/dosis (baja|media|alta)/,'dosis $1s');
   if($('cMetaPAM')?.checked && v('fPAM')) h+=` para meta PAM ${v('fPAM')} mmHg`;
   if($('cHTrend')?.checked){ const tt=gv('fHTT')||''; h+=`, con tendencia a la ${tt}`; } _B('hdn'); L.push(h+'.');
+  } else _B('hdn');
   const _pic=gv('fPIC'), _ppc=gv('fPPC');
   _B('neuro');
   if(_pic||_ppc) L.push(`Neuromonitoreo: ${[_pic?`PIC ${_pic} mmHg`:null,_ppc?`PPC ${_ppc} mmHg`:null].filter(Boolean).join(', ')}.`);
@@ -10764,7 +11409,7 @@ function genTexto() {
     const _pb=_pjoin([fl?`Flujo ${fl} L/min`:null, fio2?`FiO2 ${fio2}%`:null, spo2?`SpO2 ${spo2}%`:null, _numTxt('l_irox')?`índice ROX ${_numTxt('l_irox')}`:null]);
     _B('param'); if(_pb) L.push(`Parámetros: ${_pb}.`);
   } else if(sop==='Oxigenoterapia/OAF'){
-    if(['CNAF','OAF/CTAF'].includes(modo)){
+    if(['CNAF','OAF/CTAF','CTAF'].includes(modo)){
       const _fl=_np('r_flujo'), _tmp=gv('r_temp');
       _B('sop'); L.push(`Ventila espontáneo con apoyo de ${modo}${_humid?' con humidificación activa':''}.`);
       const _pb=_pjoin([_fl?`Flujo ${_fl} L/min`:null, _tmp?`T° ${_tmp}°C`:null, fio2?`FiO2 ${fio2}%`:null, fr?`FR ${fr} rpm`:null, gv('r_uma')?`UMA ${gv('r_uma')}`:null, spo2?`SpO2 ${spo2}%`:null, _numTxt('l_irox')?`índice ROX ${_numTxt('l_irox')}`:null]);
@@ -11224,7 +11869,7 @@ function calcResp(el) {
   if(ppl>0) set(L+'dp',`DP: ${(ppl-peepTot).toFixed(0)}`); else set(L+'dp','--');
   if(vt>0&&(ppl-peepTot)>0) set(L+'cesr',`${(vt/(ppl-peepTot)).toFixed(0)}`); else set(L+'cesr','--');
   if(['CPAP/PS','CFLEX'].includes(modo)&&fr>0&&vt>0) set(L+'tobin',`${(fr/(vt/1000)).toFixed(0)}`);
-  if(['CNAF','OAF/CTAF'].includes(modo)&&spo2>0&&fio2>0&&fr>0) set(L+'irox',`${((spo2/(fio2/100))/fr).toFixed(2)}`);
+  if(['CNAF','OAF/CTAF','CTAF'].includes(modo)&&spo2>0&&fio2>0&&fr>0) set(L+'irox',`${((spo2/(fio2/100))/fr).toFixed(2)}`);
   const ip=parseFloat(v(P+'ipap'))||0, ep=parseFloat(v(P+'epap'))||0;
   if(ip>0&&ep>0) set(L+'pscalc',`${ip-ep}`);
   const lit=parseFloat(v(P+'litros'))||0;
@@ -11706,7 +12351,7 @@ function renderParams(o) {
     h+=`<div class="row">${fld(P+'peep','CPAP',80)}${fld(P+'vt','VT ml',80)}${fld(P+'fr','FR rpm',75)}${fld(P+'fio2','FiO₂ %',80)}${fld(P+'spo2','SpO₂ %',80)}${fld(P+'pafi','PaFiO₂',80)}${esPost?'':_umaFld()}</div>`;
   } else if(modo==='CFLEX'){
     h+=`<div class="row">${fld(P+'ps','PS',70)}${fld(P+'peep','PEEP',70)}${fld(P+'vt','VT ml',80)}${fld(P+'fr','FR rpm',75)}${mon(L+'tobin','I.Tobin',true)}${fld(P+'fio2','FiO₂ %',80)}${fld(P+'spo2','SpO₂ %',80)}${fld(P+'pafi','PaFiO₂',80)}${esPost?'':_umaFld()}</div>`;
-  } else if(['CNAF','OAF/CTAF'].includes(modo)){
+  } else if(['CNAF','OAF/CTAF','CTAF'].includes(modo)){
     h+=`<div class="row">${fld(P+'flujo','Flujo L/m',80)}${fld(P+'temp','T° °C',70)}${fld(P+'fr','FR rpm',75)}${fld(P+'fio2','FiO₂ %',80)}${fld(P+'spo2','SpO₂ %',80)}${fld(P+'pafi','PaFiO₂',80)}${mon(L+'irox','IROX',true)}${esPost?'':_umaFld()}</div>`;
   } else if(modo==='NRC'){
     h+=`<div class="row">${fld(P+'litros','Litros L/m',88)}${fld(P+'fr','FR rpm',75)}${fld(P+'spo2','SpO₂ %',80)}${mon(L+'fio2nrc','FiO₂~')}${esPost?'':_umaFld()}</div>`;
@@ -13165,7 +13810,7 @@ function _sopPrevioAuto(){
   const sop=v('fSop'), modo=v('fModo');
   if(sop==='VNI') return 'VNI';
   if(sop==='Ambiente'||modo==='Sin soporte'||!sop) return 'Ambiente';
-  if(modo==='CNAF'||modo==='OAF/CTAF') return 'CNAF';
+  if(modo==='CNAF'||modo==='OAF/CTAF'||modo==='CTAF') return 'CNAF';
   if(sop==='Oxigenoterapia/OAF') return 'Naricera-NRC';
   return sop||'Ambiente';
 }
@@ -14457,6 +15102,18 @@ function aplicarFirmaTurno(firmaPrevia){
 //  FASES CLÍNICAS (v2 — catálogo CATALOGOS/FASE_CLINICA, persiste en FASE_JSON)
 function renderFases(){
   const box=$('faseChips'); if(!box) return;
+  // v7.15 (Diego, 23-nov-2026): lista desplegable, no chips. Si la fase vino del celular se
+  // deja puesta y se puede cambiar (para quien todavía no usa Kaptus).
+  {
+    const sel=[...FASES_SEL][0]||'';
+    const ops=(FASES||[]).slice(); if(sel && ops.indexOf(sel)===-1) ops.push(sel);
+    box.classList.toggle('fase-heredada', _faseHeredada && FASES_SEL.size>0);
+    box.innerHTML='<select id="faseSel" aria-label="Fase clínica" style="min-width:220px;height:32px;" onchange="faseElegir(this.value)">'+
+      '<option value="">— elegir —</option>'+ops.map(f=>`<option value="${String(f).replace(/"/g,'&quot;')}"${f===sel?' selected':''}>${f}</option>`).join('')+
+      '<option value="__nueva">＋ Agregar otra fase…</option></select>'+
+      (_faseHeredada && FASES_SEL.size>0?' <button type="button" class="fase-chip fase-chip-conf" onclick="confirmarFaseHeredada()" title="La fase clínica sigue igual que el turno anterior">✓ Sin cambios</button>':'');
+    return;
+  }
   // Heredada de la réplica: solo las seleccionadas quedan en ámbar hasta que el
   // kine las cambie o confirme con "✓ Sin cambios".
   box.classList.toggle('fase-heredada', _faseHeredada && FASES_SEL.size>0);
@@ -14470,6 +15127,20 @@ function renderFases(){
   if(_faseHeredada && FASES_SEL.size>0)
     chips.push('<button type="button" class="fase-chip fase-chip-conf" onclick="confirmarFaseHeredada()" title="La fase clínica sigue igual que el turno anterior">✓ Sin cambios</button>');
   box.innerHTML=chips.join('');
+}
+function faseElegir(v){
+  if(v==='__nueva'){ const s=$('faseSel'); if(s) s.value=[...FASES_SEL][0]||''; _faseNuevaPedir(); return; }
+  FASES_SEL=new Set(v?[v]:[]); _faseHeredada=false; renderFases();
+  if(typeof aplicarGatesNeuro==='function') aplicarGatesNeuro();
+}
+function _faseNuevaPedir(){
+  uiConfirm({ icono:'➕', titulo:'Nueva fase clínica', mensaje:'Se agrega a la lista de toda la unidad.',
+    detalle:'<input id="faseNuevaTxt" type="text" maxlength="40" placeholder="Nombre de la fase" style="width:100%;height:34px;margin-top:6px;">',
+    confirmar:'Agregar' }).then(ok=>{
+      const n=String(v('faseNuevaTxt')||'').trim(); if(!ok||!n) return;
+      api('AGREGAR_FASE',{nombre:n}).then(()=>{ if((FASES||[]).indexOf(n)===-1) FASES.push(n); faseElegir(n); toast('✅ Fase agregada'); })
+        .catch(e=>toast('❌ '+(e.message||e)));
+    });
 }
 function confirmarFaseHeredada(){ _faseHeredada=false; renderFases(); toast('✓ Fase clínica confirmada'); }
 function toggleFase(f){ if(FASES_SEL.has(f)) FASES_SEL.delete(f); else FASES_SEL.add(f); _faseHeredada=false; renderFases(); if(typeof aplicarGatesNeuro==='function') aplicarGatesNeuro(); }
@@ -14514,7 +15185,13 @@ const PEND_LIST=['CCAET pendiente','Progresar weaning','Pabellón pendiente','EE
   'Test de apnea','TQT','Cambio de TOT','Cambio de TQT','Decanulación','Evaluación funcional',
   'Pronar','Supinar','Rx tórax control','TAC/Scanner','Ventana de sedación','Válvula de fonación','Egreso'];
 let PEND_SEL=new Set();
+/** v7.15: el pendiente es texto libre; cada línea es un pendiente (se guarda igual, como lista). */
+function pendDesdeTexto(){
+  const t=$('pendTxt'); if(!t) return;
+  PEND_SEL=new Set(String(t.value||'').split('\n').map(x=>x.trim()).filter(Boolean));
+}
 function renderPend(){
+  const t=$('pendTxt'); if(t && document.activeElement!==t) t.value=[...PEND_SEL].join('\n');
   const box=$('pendChips'); if(!box) return;
   const extras=[...PEND_SEL].filter(p=>!PEND_LIST.includes(p));
   box.innerHTML=[...PEND_LIST,...extras].map(p=>{
@@ -16064,8 +16741,8 @@ async function coordRestablecerPedir(){
    · El check es por cama y por turno; el turno lo decide el servidor.
    Datos en UN viaje: GET_GRILLA_EQUIPOS. ═══════════════════════════════════ */
 const EQ={ data:null, eq:{}, vista:'lista', ronda:0, panel:null, cargando:false, pend:0, ts:0 };
-try{ EQ.vista=localStorage.getItem('rce_eq_vista')||'lista'; }catch(e){}
-if(['lista','ronda','tablero'].indexOf(EQ.vista)===-1) EQ.vista='lista';
+// v7.15: el RCE muestra solo el tablero; la lista por cama y la ronda las hará el celular.
+EQ.vista='tablero';
 function initVentiladores(){
   _eqPintarVista();
   if(EQ.vista==='tablero'){ if(VM_ALL===null) vmCargar(); else vmRender(); return; }
@@ -16075,6 +16752,7 @@ function initVentiladores(){
   else eqCargar();
 }
 function eqVista(vista){
+  vista='tablero';   // v7.15: único modo en el RCE
   EQ.vista=vista; EQ.panel=null;
   try{ localStorage.setItem('rce_eq_vista',vista); }catch(e){}
   if(vista!=='ronda') _eqRondaCerrar();
@@ -17652,6 +18330,9 @@ function _epRetro(c){ return !c || c._RETRO || !c.PATIENT_ID || !(c.OCUPADA===tr
  *  Pendiente = se ve, y al tocarlo se mide. Hecho = valor con su firma. */
 function _escalasEpisodioHTML(c, enBanner){
   if(_epRetro(c)) return '';
+  // v7.15 (Diego, 23-nov-2026): fuera de la tarjeta de la cama («ECF pend.», «Barthel pend.»,
+  // «Charlson pend.»): se miden desde el celular. Siguen en la franja del formulario.
+  if(!enBanner) return '';
   const chips=_EP_ESCALAS.map(e=>{
     const val=String(c[e.col]==null?'':c[e.col]).trim();
     const pend=val==='';
@@ -17729,7 +18410,7 @@ function _pedirFirma(){
   if(enForm) return Promise.resolve(enForm);
   let ult=''; try{ ult=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
   return new Promise(res=>{
-    const opts=[]; try{ const tmp=document.createElement('select'); fillFirmaSelect(tmp); tmp.querySelectorAll('option').forEach(o=>{ if(o.value) opts.push(o.value); }); }catch(e){}
+    const opts=[]; try{ const tmp=document.createElement('select'); _llenarFirmas(tmp); tmp.querySelectorAll('option').forEach(o=>{ if(o.value) opts.push(o.value); }); }catch(e){}
     const sel='<select id="epFirmaSel" style="width:100%;height:36px;margin-top:6px;"><option value="">— firma —</option>'+
       opts.map(o=>`<option value="${o}"${o===ult?' selected':''}>${o}</option>`).join('')+'</select>';
     uiConfirm({ icono:'✍️', titulo:'¿Quién midió?', mensaje:'La firma viaja con la medición: dice de dónde salió el dato.', detalle:sel, confirmar:'Guardar' })
@@ -17929,7 +18610,7 @@ const _CAT_VARS={
       if(modo==='CPAP/PS'&&!$('cBNM')?.checked){ p=2; t='VM modo espontáneo'; }
       else { p=3; t='VM controlada/asistida'+($('cBNM')?.checked?' + BNM':''); }
     } else if(sop==='VNI'){ p=2; t='VNI'; }
-    else if(['CNAF','OAF/CTAF'].includes(modo)){ p=2; t=modo; }
+    else if(['CNAF','OAF/CTAF','CTAF'].includes(modo)){ p=2; t=modo; }
     return {pts:p,txt:t,dato:p>1}; // el default del formulario (espontánea) no cuenta como dato
   }},
   SAFI:{nombre:'Oxigenación (SAFI)',def2:300,def3:150,ev:(u2,u3)=>{
@@ -18117,16 +18798,19 @@ const ENT_COL_PALETTE=['#1d4ed8','#0d9488','#b45309','#7c3aed','#be123c','#0284c
 
 function initEntrega(){
   if(!ENT_INIT){
-    $('entFecha').value=v('gDate')||hoy();
-    $('entTurno').value=SHIFT;
+    // v7.15: el turno LÓGICO del reloj, no el de la grilla. Impresa a las 07:00 es la entrega
+    // de la noche anterior, que es la que se está entregando.
+    const tl=_turnoLogico();
+    $('entFecha').value=tl.fecha;
+    $('entTurno').value=tl.turno;
     if(window.Turnos){
       Turnos.fillFirmaSelect($('entKineEntrega'), (typeof YO!=='undefined'&&YO&&YO.firma)||'');
     }
     ENT_INIT=true;
   }
   entSync();
-  if(!ENT_SEL.size) entToggleAll(true); // pre-selecciona ocupadas
-  entRenderBeds();
+  entToggleAll(true);   // v7.15: siempre todas las ocupadas, sin elegir
+  if(ENT_SEL.size) _entGenerarGo();
 }
 function entSync(){
   entLoadColegas();
@@ -18167,7 +18851,7 @@ function entUpdateGenBtn(){
   const b=$('entGenBtn'), c=$('entGenCount');
   if(!b||!c) return;
   const n=ENT_SEL.size;
-  c.textContent=n===1?'1 cama seleccionada':`${n} camas seleccionadas`;
+  c.textContent=n===1?'1 cama ocupada':`${n} camas ocupadas`;
   b.disabled=!n;
 }
 function entRenderBeds(){
@@ -18194,7 +18878,8 @@ function entToggleAll(soloOcupadas){
   entRenderBeds();
 }
 function entGenerar(){
-  if(!ENT_SEL.size){ toast('Marca al menos una cama.'); return; }
+  entToggleAll(true);
+  if(!ENT_SEL.size){ toast('No hay camas ocupadas.'); return; }
   // H9: regenerar pisa el documento — si hay planes/pendientes digitados en
   // las fichas, confirmar antes de descartarlos
   const _escritos=[...document.querySelectorAll('#entDoc textarea[data-cama]')].some(t=>t.value.trim()!==''&&t.defaultValue!==t.value);
@@ -18226,7 +18911,7 @@ function renderEntrega(d){
   let H=`<div class="ent-head">
     <div class="ent-head-l">
       <h1>Entrega de Turno · Kinesiología UCI</h1>
-      <div class="ent-sub">${fl} · Turno <b>${d.turno==='Dia'?'☀️ Día':'🌙 Noche'}</b> → entrante <b>${d.turno==='Dia'?'🌙 Noche':'☀️ Día (día sgte.)'}</b></div>
+      <div class="ent-sub">${fl} · Turno <b>${d.turno==='Dia'?'☀️ Día':'🌙 Noche'}</b> → entrante <b>${d.turno==='Dia'?'🌙 Noche':'☀️ Día (día sgte.)'}</b> · emitida a las ${new Date().toTimeString().slice(0,5)}</div>
     </div>
     <div class="ent-head-r">
       <div>Entrega: <b>${kE||'__________'}</b></div>
@@ -18701,6 +19386,94 @@ function gsaBandejaContar(){
     if(b) b.style.fontWeight=n?'700':'';
   }, ()=>{});
 }
+/** Llena un selector con las firmas de la unidad. `fillFirmaSelect` vive DENTRO del módulo de
+ *  turnos (no es global): llamarlo directo fallaba en silencio y la lista quedaba vacía (reporte
+ *  de Diego, 23-nov-2026, en la ventana 📝). Si el módulo no está, copia las opciones del formulario. */
+function _llenarFirmas(sel, actual){
+  if(!sel) return;
+  if(window.Turnos && typeof Turnos.fillFirmaSelect==='function'){ Turnos.fillFirmaSelect(sel, actual||''); }
+  else { const f=$('fFirma'); if(f) sel.innerHTML=f.innerHTML; }
+  if(sel.options.length<=1){ const f=$('fFirma'); if(f && f.options.length>1) sel.innerHTML=f.innerHTML; }
+  if(actual) sel.value=actual;
+}
+
+/* ══ ✏️ IDENTIFICACIÓN SIN ABRIR EL FORMULARIO (v7.15) ══════════════════════ */
+let _ID_CAMA='';
+function identAbrir(idCama){
+  const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama)); if(!c) return;
+  _ID_CAMA=String(idCama);
+  $('idTit').textContent='✏️ Identificación · Cama '+idCama;
+  $('idNombre').value=c.NOMBRE||''; $('idRut').value=c.RUT||''; $('idEdad').value=c.EDAD||'';
+  $('idSexo').value=c.SEXO||''; $('idDiag').value=c.DIAGNOSTICO||'';
+  $('idMod').classList.add('on'); $('ovl').classList.add('on');
+  setTimeout(()=>$('idNombre').focus(),50);
+}
+function identCerrar(){ $('idMod').classList.remove('on'); $('ovl').classList.remove('on'); }
+function identGuardar(){
+  const d={ idCama:_ID_CAMA, nombre:String(v('idNombre')||'').trim(), rut:String(v('idRut')||'').trim(),
+    edad:String(v('idEdad')||'').trim(), sexo:v('idSexo')||'', diagnostico:String(v('idDiag')||'').trim() };
+  if(!d.nombre){ toast('⚠️ El nombre no puede quedar vacío'); return; }
+  gs('GUARDAR_IDENTIFICACION', d, r=>{
+    const c=(DB||[]).find(x=>String(x.ID_CAMA)===_ID_CAMA);
+    if(c){ c.NOMBRE=r.nombre; c.RUT=r.rut; c.EDAD=r.edad; c.SEXO=r.sexo; c.DIAGNOSTICO=r.diagnostico; }
+    identCerrar(); toast('✅ Identificación corregida'); try{ renderGrid(); }catch(e){}
+  }, e=>toast('❌ '+e));
+}
+
+/* ══ 📝 HISTORIA PARA LA ENTREGA (RCE by Kaptus, 22-nov-2026) ══════════════ */
+let _HIST_CAMA='';
+function historiaAbrir(idCama){
+  const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama)); if(!c) return;
+  _HIST_CAMA=String(idCama);
+  $('histTit').textContent='📝 Historia para la entrega · Cama '+idCama;
+  $('histTxt').value=c.HISTORIA_ENTREGA||'';
+  $('histSello').textContent=c.HISTORIA_ENTREGA?('Guardada por '+(c.HISTORIA_FIRMA||'—')+' · '+(c.HISTORIA_FECHA||'')):'Sin historia guardada';
+  let ult=''; try{ ult=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
+  if(v('fFirma')) ult=v('fFirma');
+  _llenarFirmas($('histFirma'), ult);
+  historiaContar();
+  $('histMod').classList.add('on'); $('ovl').classList.add('on');
+  setTimeout(()=>$('histTxt').focus(),50);
+}
+function historiaCerrar(){ $('histMod').classList.remove('on'); $('ovl').classList.remove('on'); }
+function historiaContar(){
+  const n=($('histTxt').value||'').trim().length, e=$('histCnt');
+  // Sin tope a la vista (24-nov-2026): solo avisa si alguien pega un documento entero.
+  e.textContent=n+' letras'+(n>6000?' · demasiado largo (máx. 6000)':''); e.style.color=n>6000?'#b91c1c':'#64748b';
+}
+/** Datos personales que no son clínicos (Diego, 22-nov-2026): la historia de la entrega debe ser
+ *  clínica. No bloquea: avisa qué encontró y pregunta. El nombre y el RUT los quita el servidor. */
+const _HIST_PERSONALES=[
+  [/\b(domicilio|direcci[oó]n|vive en|calle|pasaje|villa|poblaci[oó]n|comuna de)\b/i,'dirección o lugar donde vive'],
+  [/\b(tel[eé]fono|fono|celular|whats?app)\b|\+?56\s?9\s?\d{4}\s?\d{4}/i,'teléfono'],
+  [/[\w.+-]+@[\w-]+\.[\w.]+/,'correo'],
+  [/\b(hij[oa]s?|espos[oa]|madre|padre|herman[oa]|nieto|nieta|pareja|c[oó]nyuge|sobrin[oa])\s+(de\s+|llamad[oa]\s+)?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+/,'nombre de un familiar'],
+  [/\b(fecha de nacimiento|naci[oó] el|f\.?\s?nac)\b/i,'fecha de nacimiento'],
+  [/\b(fonasa|isapre|previsi[oó]n)\b/i,'previsión'],
+  [/\b(ficha|n[uú]mero de ficha|n[°º] ficha)\s*:?\s*\d+/i,'número de ficha'],
+];
+function historiaDatosPersonales(t){ return _HIST_PERSONALES.filter(([re])=>re.test(String(t||''))).map(([,q])=>q); }
+async function historiaGuardar(){
+  const texto=($('histTxt').value||'').trim(), firma=String(v('histFirma')||'').trim();
+  if(texto.length>600){ toast('⚠️ Pasa de 600 letras: deja lo relevante o haz un punteo.'); return; }
+  if(texto&&!firma){ toast('⚠️ Elige tu firma'); return; }
+  const halla=historiaDatosPersonales(texto);
+  if(halla.length){
+    const seguir=await uiConfirm({ icono:'🔒', titulo:'¿Datos personales en la historia?',
+      mensaje:'Parece que trae: <b>'+halla.join(', ')+'</b>. La historia de la entrega es clínica (diagnóstico, antecedentes, evolución) y se ve en el celular.',
+      confirmar:'Guardar igual', cancelar:'Corregir' });
+    if(!seguir) { $('histTxt').focus(); return; }
+  }
+  try{ if(firma) localStorage.setItem('rce_firma_tarjeta',firma); }catch(e){}
+  gs('GUARDAR_HISTORIA_ENTREGA',{ idCama:_HIST_CAMA, texto, firma }, d=>{
+    const c=(DB||[]).find(x=>String(x.ID_CAMA)===_HIST_CAMA);
+    if(c){ c.HISTORIA_ENTREGA=d.texto||''; c.HISTORIA_FIRMA=d.firma||''; c.HISTORIA_FECHA=d.fecha||''; }
+    historiaCerrar();
+    toast(d.texto?(d.texto!==texto?'✅ Historia guardada (sin nombre ni RUT)':'✅ Historia guardada'):'✅ Historia borrada');
+    try{ renderGrid(); }catch(e){}
+  }, e=>toast('❌ '+e));
+}
+
 function gsaBandejaAbrir(){
   $('gsaMod').classList.add('on'); $('ovl').classList.add('on');
   $('gsaBandeja').innerHTML='<div style="padding:20px;text-align:center;color:#64748b;">Buscando…</div>';
@@ -18867,7 +19640,14 @@ function listaDelDiaHTML(camas, fechaISO, horaTxt){
     </div>`;
   }).join('')}`;
 }
+/** 🖨️ Listado de pacientes (v7.15): los que están AHORA. Se pide el censo fresco al servidor
+ *  antes de imprimir: si alguien egresó en otro PC durante el turno, ya no sale. */
 function imprimirListaDelDia(){
+  loading(true,'Revisando quién está en la unidad…');
+  gs('GET_TODAS_CAMAS',{}, camas=>{ loading(false); if(Array.isArray(camas)&&camas.length) DB=camas; _imprimirListado(); },
+     ()=>{ loading(false); toast('⚠️ Sin conexión: se imprime con el censo que tiene esta pantalla'); _imprimirListado(); });
+}
+function _imprimirListado(){
   const ocupadas=(DB||[]).filter(c=>c.OCUPADA===true||c.OCUPADA==='TRUE')
     .slice().sort((a,b)=>(parseInt(a.ID_CAMA)||0)-(parseInt(b.ID_CAMA)||0));
   if(!ocupadas.length){ toast('No hay pacientes hospitalizados que imprimir.'); return; }
@@ -18875,7 +19655,7 @@ function imprimirListaDelDia(){
   // La hora impresa además avisa qué tan fresca es la hoja que anda dando vueltas.
   $('listaPrint').innerHTML=listaDelDiaHTML(ocupadas, _fechaPapel(), _horaAhoraCli());
   _imprimirVertical('print-lista');
-  toast('🖨️ Lista del día · '+ocupadas.length+' pacientes');
+  toast('🖨️ Listado de pacientes · '+ocupadas.length+' pacientes');
 }
 
 /* ══ CONTROL DE FILTROS — HME, HEPA y Trach Care de TODA la unidad ══
@@ -19597,6 +20377,10 @@ window.onload = function() {
     EVO_SET=new Set(EVOS_DIA.filter(e=>String(e.TURNO_KEY)===`${_f0}-${SHIFT}`).map(e=>String(e.ID_CAMA)));
     if(window.Turnos) Turnos.init(b.asignacion);
     renderGrid(); loading(false); tutHolaMostrar(); serviInit();
+    // ⚡ La sábana de la unidad: primero la copia del navegador (si es de este turno), y por
+    // detrás la fresca, cuando la grilla ya está pintada.
+    histUnidadDesdeDisco();
+    setTimeout(()=>histUnidadCargar(), 1500);
   }).catch(()=>{ _bootLegacy(); });
 };
 

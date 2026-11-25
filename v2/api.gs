@@ -41,6 +41,7 @@ function api(accion, datos, token) {
       case 'GET_EVOLUCION_PREVIA':   return obtenerEvolucionPrevia(datos.idCama, datos.turnoKey);
       case 'GET_EVOLUCIONES_RECIENTES': return obtenerEvolucionesRecientes(datos.idCama, datos.limite || 14);
       case 'GET_HISTORIAL_PACIENTE': return obtenerHistorialPaciente(datos.idCama, datos.patientId || '');
+      case 'GET_HISTORIAL_UNIDAD':   return obtenerHistorialUnidad();
       case 'GET_PROCEDIMIENTOS':     return obtenerProcedimientos(datos.idEvolucion);
       case 'GET_CATALOGO':     return ok(catalogo(datos.tipo || ''));
       case 'GET_FECHA_HOY':    return ok({ fecha: hoyISO(), timestamp: ahoraTS() });
@@ -113,6 +114,11 @@ function api(accion, datos, token) {
         return _auditar(ctx, accion, () => agregarHito(Object.assign({ autor: ctx.firma, autorEmail: ctx.email }, datos)), datos);
       case 'SET_ASIGNACION_TURNO':
         return _auditar(ctx, accion, () => guardarAsignacionTurno(datos), datos);
+      // 📝 Historia para la entrega (RCE by Kaptus, 22-nov-2026)
+      case 'GUARDAR_IDENTIFICACION':
+        return _auditar(ctx, accion, () => guardarIdentificacion(datos, ctx), datos);
+      case 'GUARDAR_HISTORIA_ENTREGA':
+        return _auditar(ctx, accion, () => guardarHistoriaEntrega(datos, ctx), datos);
       case 'AGREGAR_FASE':
         return _auditar(ctx, accion, () => agregarFaseClinica(datos.nombre), datos);
       case 'SET_BANNER':
@@ -179,6 +185,9 @@ function api(accion, datos, token) {
       // 📣 Aviso al buzón del equipo — exige sesión DENTRO del servicio.
       case 'COORD_AVISO':        return coordAviso(datos);
       case 'COORD_CORREGIR':     return coordCorregirFicha(datos);
+      // 📱 Pulse (etapa 1): deja una firma sin PIN para que defina uno nuevo.
+      // Exige la sesión de coordinación DENTRO del servicio, como las demás.
+      case 'COORD_PIN_RESTABLECER': return coordPinRestablecer(datos);
 
       default:
         return err('Acción desconocida: "' + accion + '"', ERR.VALIDACION);

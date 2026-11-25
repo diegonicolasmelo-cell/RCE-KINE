@@ -54,7 +54,7 @@ function calcularRespiratorio(evo) {
   if (['CPAP/PS', 'CFLEX', 'S/T'].indexOf(modo) !== -1 && fr > 0 && vt > 0) {
     calc.CALC_TOBIN = Math.round((fr / (vt / 1000)) * 10) / 10;
   }
-  if (['CNAF', 'OAF/CTAF'].indexOf(modo) !== -1 && spo2 > 0 && fio2 > 0 && fr > 0) {
+  if (['CNAF', 'OAF/CTAF', 'CTAF'].indexOf(modo) !== -1 && spo2 > 0 && fio2 > 0 && fr > 0) {
     // ROX estándar: SpO2 / FiO2 (fracción) / FR — corte clásico 4.88
     calc.CALC_IROX = Math.round(((spo2 / (fio2 / 100)) / fr) * 100) / 100;
   }
@@ -476,7 +476,10 @@ function generarTextoEvolucion(d) {
   txt.push(sedStr);
 
   // 4. Hemodinamia
-  const hEst = v('HEMO_ESTADO') || 'Estable';
+  // 25-nov-2026 (acuerdo 6.1 de NEXT): sin estado hemodinámico NO hay línea de HDN. Antes se
+  // inventaba «estable» y una evolución que nadie revisó afirmaba que el paciente estaba estable.
+  // Espejo del cliente (genTexto) — mantener en paridad.
+  const hEst = v('HEMO_ESTADO');
   const dva  = v('HEMO_DVA');
   const mDVA = esVerdadero(d.HEMO_MULTI_DVA), nDVA = v('HEMO_NUM_DVA');
   const tend = esVerdadero(d.HEMO_TENDENCIA), tendT = v('HEMO_TEND_TIPO');
@@ -491,7 +494,7 @@ function generarTextoEvolucion(d) {
   }
   if (esVerdadero(d.HEMO_META_PAM) && v('HEMO_PAM')) hemoStr += ` para meta PAM ${v('HEMO_PAM')} mmHg`;
   if (tend && tendT) hemoStr += `, con tendencia a ${tendT}`;
-  txt.push(hemoStr + '.');
+  if (hEst) txt.push(hemoStr + '.');
   const pic = vn('HEMO_PIC'), ppc = vn('HEMO_PPC');
   if (pic > 0 || ppc > 0) {
     const nm = [];
@@ -614,7 +617,7 @@ function generarTextoEvolucion(d) {
     if (spo2 > 0) ventStr += `, SpO₂ ${spo2}%`;
     if (pafi > 0) ventStr += `, PaFiO₂ ${pafi}`;
     txt.push(ventStr + '.');
-  } else if (modo === 'CNAF' || modo === 'OAF/CTAF' || sop === 'CNAF') {
+  } else if (modo === 'CNAF' || modo === 'OAF/CTAF' || modo === 'CTAF' || sop === 'CNAF') {
     // v2: CNAF/OAF es un MODO bajo soporte 'Oxigenoterapia/OAF' (sop==='CNAF' cubre filas v1)
     const temp = vn('VENT_TEMP'), umaC = v('KTM_UMA');
     txt.push(`Ventila espontáneo con apoyo de ${modo || 'CNAF'}${hact ? ' con humidificación activa' : ''}.`);

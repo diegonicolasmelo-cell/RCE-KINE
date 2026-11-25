@@ -35,6 +35,8 @@ const IDX = path.resolve(__dirname, '..', '..', 'v2', 'index.html');
     window.__viajes = 0;
     $('sp').classList.add('on'); $('cBed').value = '11'; $('cIng').value = 'false';
     const f = $('fFirma'); f.innerHTML = '<option value="KIN">KIN</option>'; f.value = 'KIN';
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     const va = $('fVA'); va.value = [...va.options].map(o => o.value).filter(Boolean)[0];
     $('fPlanes').value = 'bipedestación asistida'; _formDirty = true;
     window.gs = (a, d, ok) => ok([]);

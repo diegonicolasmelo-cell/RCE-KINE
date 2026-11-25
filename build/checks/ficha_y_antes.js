@@ -264,7 +264,8 @@ const { chromium } = require('playwright-core');
     setTab('C'); renderGrid();
     const lap = document.querySelector('.pname-lap');
     r.hayLapiz = !!lap;
-    r.abreFicha = lap ? /abrirPanel\('4',false,true\)/.test(lap.getAttribute('onclick') || '') : false;
+    // v7.15 (Diego, 23-nov-2026): el ✏️ abre SOLO la identificación, sin el formulario completo.
+    r.abreFicha = lap ? /identAbrir\('4'\)/.test(lap.getAttribute('onclick') || '') : false;
     // El nombre trunca, el ✏️ no: van como HERMANOS dentro de un contenedor
     // flex. Si alguien devuelve el nombre a texto suelto con overflow en
     // .pname, la elipsis se come el botón y la ficha vuelve a ser inalcanzable
@@ -284,7 +285,7 @@ const { chromium } = require('playwright-core');
     return r;
   });
   eq('la tarjeta ocupada lleva ✏️', R9.hayLapiz, true);
-  eq('…que abre el panel con la ficha desplegada', R9.abreFicha, true);
+  eq('…que abre solo la identificación (sin el formulario)', R9.abreFicha, true);
   eq('el nombre va en su propio span que trunca', R9.nombreEnSpan, true);
   eq('…y el ✏️ es hermano suyo, no va dentro', R9.lapizHermano, true);
   eq('…en un contenedor flex (así la elipsis no se lo come)', R9.pnameFlex, 'flex');

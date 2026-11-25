@@ -1,0 +1,171 @@
+// kaptus_enlace.js — Guardia de «RCE by Kaptus», enlace inmediato servidor a
+// servidor (svc_kaptus.gs → kaptusDesdeServidor, 22-nov-2026).
+//   1. Apagado por defecto: sin llave o con CONFIG.KAPTUS_ENLACE_ACTIVO=FALSE no entra nada.
+//   2. La llave es la del enlace (KAPTUS_SERVIDOR_TOKEN), no la del teléfono, y la
+//      puerta de Pulse cerrada no lo frena.
+//   3. La CAMA decide el episodio; cama vacía o control anterior al ingreso ⇒ rechazo.
+//   4. La firma sale del correo (KINESIOLOGOS.EMAIL); correo ajeno firma «KAPTUS».
+//   5. Controles a KAPTUS_CONTROLES, eventos a KAPTUS_EVENTOS; reenviar no duplica.
+//   6. Ni nombre ni RUT; no toca EVOLUCIONES ni CAMAS_ESTADO; el historial trae los eventos.
+// Fechas RELATIVAS a hoy. Uso: node build/checks/kaptus_enlace.js
+const { api, DB, SIM, CONFIG } = require('../sim/sim_srv.js');
+
+const fails = [];
+const eq = (l, g, w) => { const okk = String(g) === String(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g)); if (!okk) { fails.push(l); console.log('   esperado: ' + JSON.stringify(w)); } };
+const si = (l, c, d) => { console.log((c ? '✅' : '❌') + ' ' + l + (d !== undefined ? ': ' + JSON.stringify(d) : '')); if (!c) fails.push(l); };
+
+const pad = n => String(n).padStart(2, '0');
+const _h = new Date();
+SIM.fecha = _h.getFullYear() + '-' + pad(_h.getMonth() + 1) + '-' + pad(_h.getDate());
+SIM.hora = '10:00:00';
+const hace = n => { const d = new Date(SIM.fecha + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
+global.Utilities.formatDate = (d, tz, f) => {
+  if (f !== 'yyyy-MM-dd') throw new Error('sim: formatDate ' + f);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+};
+const PROPS = global.PropertiesService.getScriptProperties();
+const P = c => global.pulseAtender(c);
+
+CONFIG.NUM_CAMAS = '18';
+CONFIG.PULSE_ACTIVO = 'FALSE';
+for (let i = DB.CAMAS_ESTADO.length + 1; i <= 18; i++) DB.CAMAS_ESTADO.push({ ID_CAMA: String(i), OCUPADA: false });
+const cama = id => DB.CAMAS_ESTADO.find(c => String(c.ID_CAMA) === String(id));
+Object.assign(cama(3), { OCUPADA: true, PATIENT_ID: 'pid-3', VIA_AEREA: 'TOT', SOPORTE: 'VM', FECHA_INGRESO: hace(2), TS_INGRESO: hace(2) + ' 15:00' });
+Object.assign(cama(4), { OCUPADA: false, PATIENT_ID: '' });
+DB.KINESIOLOGOS = DB.KINESIOLOGOS || [];
+DB.KINESIOLOGOS.push({ FIRMA: 'DMV', NOMBRE: 'Kine de prueba', EMAIL: 'kine.prueba@demo.cl', ACTIVO: true });
+
+const item = (id, extra) => Object.assign({ id, tipo: 'CONTROL', cama: 3, horaToma: SIM.fecha + ' 09:30', autor: 'kine.prueba@demo.cl',
+  datos: { VENT_SOPORTE: 'VM', VENT_MODO: 'CPAP/PS', VENT_PEEP: 6, KAP_FC: 98 } }, extra || {});
+const manda = (items, token) => P({ accion: 'desdeKaptus', token: token === undefined ? 'llave-enlace' : token, items });
+
+console.log('\n1 · Apagado por defecto');
+eq('sin llave no entra', manda([item('ctl-a0001')]).error, 'ENLACE_APAGADO');
+PROPS.setProperty('KAPTUS_SERVIDOR_TOKEN', 'llave-enlace');
+eq('con llave pero CONFIG en FALSE, tampoco', manda([item('ctl-a0001')]).error, 'ENLACE_APAGADO');
+CONFIG.KAPTUS_ENLACE_ACTIVO = 'TRUE';
+
+console.log('\n2 · La llave del enlace (y Pulse cerrado no lo frena)');
+eq('llave equivocada', manda([item('ctl-a0001')], 'otra').error, 'TOKEN_INVALIDO');
+eq('lista vacía = prueba del enlace', manda([]).enlace, 'listo');
+const evo0 = JSON.stringify(DB.EVOLUCIONES), cam0 = JSON.stringify(DB.CAMAS_ESTADO);
+let r = manda([item('ctl-a0001')]);
+eq('con la llave y Pulse cerrado, entra', r.recibidos, ['ctl-a0001']);
+
+console.log('\n3 · La cama decide el episodio');
+let f = (DB.KAPTUS_CONTROLES || []).find(x => x.ID_CONTROL === 'ctl-a0001') || {};
+eq('el control queda con el episodio de la cama', f.PATIENT_ID, 'pid-3');
+eq('…y su turno desde la hora de toma', f.TURNO_KEY, SIM.fecha + '-Dia');
+eq('cama vacía se rechaza', manda([item('ctl-a0002', { cama: 4 })]).rechazados[0].motivo, 'CAMA_VACIA');
+eq('antes del ingreso de quien está ahora, se rechaza', manda([item('ctl-a0003', { horaToma: hace(2) + ' 10:00' })]).rechazados[0].motivo, 'ANTES_DEL_INGRESO');
+eq('hora futura se rechaza', manda([item('ctl-a0004', { horaToma: SIM.fecha + ' 23:00' })]).rechazados[0].motivo, 'HORA_FUTURA');
+
+console.log('\n4 · Firma desde el correo');
+eq('correo de la dotación → su firma', f.FIRMA, 'DMV');
+manda([item('ctl-a0005', { autor: 'interno@uls.cl' })]);
+eq('correo ajeno → KAPTUS', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-a0005') || {}).FIRMA, 'KAPTUS');
+
+console.log('\n5 · Eventos y reenvío');
+r = manda([{ id: 'ev-a0001', tipo: 'EVENTO', evento: 'EXTUBACION', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: 'kine.prueba@demo.cl', datos: { dispositivo: 'CNAF', hora: '09:40', nombre: 'NOMBRE FICTICIO' } }]);
+eq('el evento entra', r.recibidos, ['ev-a0001']);
+const fe = (DB.KAPTUS_EVENTOS || []).find(x => x.ID_EVENTO === 'ev-a0001') || {};
+eq('…a KAPTUS_EVENTOS con su código', fe.CODIGO, 'EXTUBACION');
+eq('…sin la llave «nombre»', JSON.parse(fe.DATOS_JSON || '{}').nombre, undefined);
+eq('evento fuera del catálogo se rechaza', manda([{ id: 'ev-a0002', tipo: 'EVENTO', evento: 'CAMBIO_FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:41', autor: '' }]).rechazados[0].motivo, 'EVENTO_DESCONOCIDO');
+manda([item('ctl-a0001'), { id: 'ev-a0001', tipo: 'EVENTO', evento: 'EXTUBACION', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: '' }]);
+eq('reenviar no duplica controles', DB.KAPTUS_CONTROLES.filter(x => x.ID_CONTROL === 'ctl-a0001').length, 1);
+eq('reenviar no duplica eventos', DB.KAPTUS_EVENTOS.filter(x => x.ID_EVENTO === 'ev-a0001').length, 1);
+
+console.log('\n6 · Privacidad y alcance');
+si('ni nombre ni RUT en las hojas', !/NOMBRE FICTICIO|12\.345\.678/.test(JSON.stringify(DB.KAPTUS_CONTROLES) + JSON.stringify(DB.KAPTUS_EVENTOS)));
+si('no toca EVOLUCIONES', JSON.stringify(DB.EVOLUCIONES) === evo0);
+si('no toca CAMAS_ESTADO', JSON.stringify(DB.CAMAS_ESTADO) === cam0);
+const h = api('GET_HISTORIAL_PACIENTE', { patientId: 'pid-3' }, null);
+const hd = (h && h.data) || {};
+eq('el historial trae los eventos del teléfono', (hd.kaptusEventos || []).map(x => x.CODIGO), ['EXTUBACION']);
+manda([{ id: 'ev-a0003', tipo: 'EVENTO', evento: 'NOTA', cama: 3, horaToma: SIM.fecha + ' 08:15', autor: '', datos: { descripcion: 'Electroencefalograma', hora: '08:15' } }]);
+const h2 = (api('GET_HISTORIAL_PACIENTE', { patientId: 'pid-3' }, null).data || {}).kaptusEventos || [];
+eq('un evento libre se ve en la sábana con su texto', (h2.find(x => x.CODIGO === 'NOTA') || {}).NOMBRE, 'Electroencefalograma');
+
+console.log('\n7 · Cambio de cama desde el celular');
+Object.assign(cama(8), { OCUPADA: true, PATIENT_ID: 'pid-8', VIA_AEREA: 'TOT', TS_INGRESO: hace(1) + ' 08:00' });
+Object.assign(cama(9), { OCUPADA: false, PATIENT_ID: '' });
+const tras = id => ({ id, tipo: 'EVENTO', evento: 'TRASLADO', cama: 9, horaToma: SIM.fecha + ' 09:50', autor: 'kine.prueba@demo.cl', datos: { desde: 'UCI-08', hasta: 'UCI-09' } });
+r = manda([tras('ev-tr001'), item('ctl-tr001', { cama: 9, horaToma: SIM.fecha + ' 09:55' })]);
+eq('el traslado y el control que viene detrás entran', r.recibidos, ['ev-tr001', 'ctl-tr001']);
+eq('el paciente quedó en la cama 9', cama(9).PATIENT_ID, 'pid-8');
+eq('la cama 8 quedó libre', String(cama(8).OCUPADA), 'false');
+eq('el control quedó con su paciente', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-tr001') || {}).PATIENT_ID, 'pid-8');
+r = manda([tras('ev-tr001')]);
+eq('reenviar el mismo traslado no hace nada raro', r.recibidos, ['ev-tr001']);
+eq('…y el paciente sigue en la 9', cama(9).PATIENT_ID, 'pid-8');
+Object.assign(cama(10), { OCUPADA: true, PATIENT_ID: 'pid-10' });
+r = manda([{ ...tras('ev-tr002'), datos: { desde: 'UCI-09', hasta: 'UCI-10' } }]);
+eq('a una cama ocupada no se mueve', r.rechazados[0] && r.rechazados[0].motivo, 'TRASLADO_DESTINO_OCUPADA');
+eq('…y nadie se movió', [cama(9).PATIENT_ID, cama(10).PATIENT_ID], ['pid-8', 'pid-10']);
+
+console.log('\n8 · Camas de prueba (19 y 20 = «Cama de prueba 1/2» en Kaptus)');
+DB.CAMAS_ESTADO.push({ ID_CAMA: '19', OCUPADA: true, PATIENT_ID: 'pid-19' });
+r = manda([item('ctl-pr001', { cama: 19 })]);
+eq('un control de la cama de prueba 1 entra', r.recibidos, ['ctl-pr001']);
+eq('la cama 21 no existe: se rechaza', manda([item('ctl-pr002', { cama: 21 })]).rechazados[0].motivo, 'CAMA_INVALIDA');
+
+console.log('\n9 · Equipos de la sala: Kaptus alimenta, el RCE muestra');
+DB.VENTILADORES = DB.VENTILADORES || [];
+DB.MOVIMIENTOS_VM = DB.MOVIMIENTOS_VM || [];
+DB.VENTILADORES.push(
+  { ID_VM: 'vm-sav2', NOMBRE: 'Savina 2', MODELO: 'Savina', ACTIVO: true, UBIC_TIPO: 'BODEGA', UBIC_DETALLE: '', ESTADO: 'Operativo', EN_USO: false },
+  { ID_VM: 'vm-mek12', NOMBRE: 'Mek 12', ACTIVO: true, UBIC_TIPO: 'CAMA', UBIC_DETALLE: '3', ESTADO: 'Operativo', EN_USO: true },
+  { ID_VM: 'vm-v601', NOMBRE: 'V60 Nº1', MODELO: 'V60', ACTIVO: true, UBIC_TIPO: 'BODEGA', UBIC_DETALLE: '', ESTADO: 'Operativo', OBS: 'VNI', EN_USO: false });
+const vm = id => DB.VENTILADORES.find(x => x.ID_VM === id);
+r = manda([item('ctl-eq001', { horaToma: SIM.fecha + ' 09:58', equipos: [{ equipo: 'Savina 2', enUso: true }, { equipo: 'V60 1', enUso: false }, { equipo: 'Vela 99', enUso: false }] })]);
+eq('el control entra igual', r.recibidos, ['ctl-eq001']);
+eq('el Savina 2 queda en la cama 3, en uso', [vm('vm-sav2').UBIC_TIPO, vm('vm-sav2').UBIC_DETALLE, String(vm('vm-sav2').EN_USO)], ['CAMA', '3', 'true']);
+eq('el V60 «1» de Kaptus es el «V60 Nº1» del RCE, y queda en la sala sin uso', [vm('vm-v601').UBIC_TIPO, vm('vm-v601').UBIC_DETALLE], ['CAMA', '3']);
+eq('el Mek 12 que el RCE tenía en la cama 3 pasa al pasillo', vm('vm-mek12').UBIC_TIPO, 'PASILLO');
+si('avisa del equipo que no está en el inventario', (r.avisosEquipos || []).some(a => /Vela 99/.test(a)), r.avisosEquipos);
+const movs0 = DB.MOVIMIENTOS_VM.length;
+manda([item('ctl-eq002', { horaToma: SIM.fecha + ' 09:59', equipos: [{ equipo: 'Savina 2', enUso: true }, { equipo: 'V60 1', enUso: false }] })]);
+eq('si nada cambió, no se mueve nada', DB.MOVIMIENTOS_VM.length, movs0);
+manda([item('ctl-eq003', { horaToma: SIM.fecha + ' 10:00', equipos: [] })]);
+eq('una lista vacía no saca a nadie', vm('vm-sav2').UBIC_DETALLE, '3');
+
+console.log('\n10 · La ronda del celular: fecha de etiqueta y cama revisada');
+DB.CHECK_EQUIPOS = DB.CHECK_EQUIPOS || [];
+const ayer2 = hace(2);
+r = manda([
+  { id: 'ev-fi001', tipo: 'EVENTO', evento: 'FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:30', autor: 'kine.prueba@demo.cl', datos: { k: 'hme', fecha: ayer2 } },
+  { id: 'ev-ro001', tipo: 'EVENTO', evento: 'RONDA', cama: 3, horaToma: SIM.fecha + ' 09:31', autor: 'kine.prueba@demo.cl', datos: { hallazgos: 'Filtro HME vencido' } }]);
+eq('los dos entran', r.recibidos, ['ev-fi001', 'ev-ro001']);
+eq('la fecha de etiqueta del HME pasa a la cama', cama(3).DISP_HME_FECHA, ayer2);
+eq('…con procedencia Kaptus', JSON.parse(cama(3).DISP_EDIT_JSON || '{}').hme.o, 'kaptus');
+const chk = DB.CHECK_EQUIPOS.filter(x => String(x.ID_CAMA) === '3').pop() || {};
+eq('la cama queda revisada en el turno, con la firma de quien hizo la ronda', [chk.ESTADO, chk.FIRMA], ['ok', 'DMV']);
+
+console.log('\n11 · Lo que ya llegó, o el relleno de lo anterior, no vuelve a mover nada');
+const hmeAntes = cama(3).DISP_HME_FECHA;
+r = manda([{ id: 'ev-fi002', tipo: 'EVENTO', evento: 'FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: 'kine.prueba@demo.cl', relleno: true, datos: { k: 'hme', fecha: hace(9) } }]);
+eq('el relleno se guarda', r.recibidos, ['ev-fi002']);
+eq('…pero no pisa la fecha de etiqueta', cama(3).DISP_HME_FECHA, hmeAntes);
+cama(3).DISP_HME_FECHA = hace(1);
+r = manda([{ id: 'ev-fi001', tipo: 'EVENTO', evento: 'FILTRO', cama: 3, horaToma: SIM.fecha + ' 09:30', autor: 'kine.prueba@demo.cl', datos: { k: 'hme', fecha: hace(2) } }]);
+eq('un filtro que ya había llegado no se vuelve a aplicar', cama(3).DISP_HME_FECHA, hace(1));
+r = manda([{ ...tras('ev-tr003'), relleno: true, datos: { desde: 'UCI-09', hasta: 'UCI-11' } }]);
+eq('un traslado de relleno no mueve al paciente', cama(9).PATIENT_ID, 'pid-8');
+
+console.log('\n12 · Suspensión de sedación y de BNM (automáticas al guardar el control en Kaptus)');
+r = manda([
+  { id: 'ct-auto01-sed', tipo: 'EVENTO', evento: 'SUSPENSION_SEDACION', cama: 3, horaToma: SIM.fecha + ' 10:05', autor: 'kine.prueba@demo.cl', datos: { hora: '10:05', farmacos: 'Fentanilo, Propofol' } },
+  { id: 'ct-auto01-bnm', tipo: 'EVENTO', evento: 'FIN_BNM', cama: 3, horaToma: SIM.fecha + ' 10:05', autor: 'kine.prueba@demo.cl', datos: { hora: '10:05' } },
+  { id: 'ct-auto01-dva', tipo: 'EVENTO', evento: 'SUSPENSION_DVA', cama: 3, horaToma: SIM.fecha + ' 10:05', autor: 'kine.prueba@demo.cl', datos: { hora: '10:05', farmacos: 'Noradrenalina' } }]);
+eq('las tres entran (no son eventos desconocidos)', r.recibidos, ['ct-auto01-sed', 'ct-auto01-bnm', 'ct-auto01-dva']);
+eq('quedan en KAPTUS_EVENTOS con su código', DB.KAPTUS_EVENTOS.filter(x => /^ct-auto01/.test(x.ID_EVENTO)).map(x => x.CODIGO), ['SUSPENSION_SEDACION', 'FIN_BNM', 'SUSPENSION_DVA']);
+
+console.log('\n13 · Un valor imposible no entra a la sábana (Vt 26: era la FR)');
+r = manda([item('ctl-rg001', { datos: { VENT_VT: 26, VENT_FR: 22, VENT_FIO2: 35 } })]);
+eq('el control entra', r.recibidos, ['ctl-rg001']);
+const dRg = JSON.parse((DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-rg001') || {}).DATOS_JSON || '{}');
+eq('sin el Vt imposible, con el resto', [dRg.VENT_VT, dRg.VENT_FR, dRg.VENT_FIO2], [undefined, 22, 35]);
+
+if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
+console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

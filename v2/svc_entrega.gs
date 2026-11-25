@@ -597,7 +597,7 @@ function _entParams(e) {
   // Venturi (MMV) va SOLO con su FiO₂. En VM ninguno de los dos dice nada y
   // arrastrarlos ensuciaba la línea con restos del soporte anterior.
   const sop = String(e.VENT_SOPORTE || ''), modo = String(e.VENT_MODO || '');
-  const esCNAF = sop === 'CNAF' || /^(CNAF|OAF\/CTAF)$/i.test(modo);
+  const esCNAF = sop === 'CNAF' || /^(CNAF|OAF\/CTAF|CTAF)$/i.test(modo);
   // MR = mascarilla de reservorio (antes de ago-2026 se registraba «Mascarilla»)
   if (/^(NRC|Naricera(-NRC)?|MR|Mascarilla)$/i.test(modo)) push('L', 'VENT_LITROS');
   if (esCNAF) push('Flujo', 'VENT_FLUJO');

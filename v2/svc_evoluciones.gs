@@ -215,6 +215,14 @@ function guardarEvolucion(datos, ctx) {
       let patientId = datos.PATIENT_ID || cama.PATIENT_ID || '';
       if (!patientId) patientId = Utilities.getUuid();
       datos.PATIENT_ID = patientId;
+      // 📱 KTR (Diego, 23-nov-2026): cada control de Kaptus del turno cuenta como una KTR. Si el
+      // colega además anotó la KTR en el formulario (quien no usa Kaptus), manda el MAYOR de los dos:
+      // así no se cuenta doble ni se pierde lo anotado a mano.
+      if (typeof kaptusControlesDelTurno === 'function' && datos.PATIENT_ID) {
+        const nK = kaptusControlesDelTurno(String(datos.PATIENT_ID), turnoKey);
+        const nF = parseInt(datos.RESP_KTR_CANT, 10) || 0;
+        if (nK > nF) datos.RESP_KTR_CANT = nK;
+      }
 
       // COD_PACIENTE — de la cama; si falta, se genera desde el nombre.
       let cod = datos.PAC_COD || cama.COD_PACIENTE || '';
@@ -1248,7 +1256,27 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
     const previa = (_rp.ok && _rp.data) ? _rp.data : null;
     // La pronación abierta viaja SIEMPRE (también al re-editar un turno ya
     // guardado, donde la supinación puede agregarse recién ahora).
-    return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos) });
+    // 📱 RCE by Kaptus (23-nov-2026, Diego: «la evolución se alimenta del celular»): el ÚLTIMO
+    // control de Kaptus de este turno viaja con la evolución; el formulario carga sus valores.
+    let kaptus = null;
+    const _pidK = _pidCama || String((actual && actual.PATIENT_ID) || '');
+    if (_pidK && typeof kaptusControlesDeEpisodio === 'function') {
+      const delTurno = kaptusControlesDeEpisodio(_pidK).filter(function (k) { return k.TURNO_KEY === tk && k.ESTADO !== 'anulado'; });
+      const u = delTurno[delTurno.length - 1];   // ya vienen ordenados por hora
+      if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: u.datos || {} };
+      // Los eventos de vía aérea que el celular registró en este turno: el formulario los nombra
+      // cuando la vía aérea del celular no es la que trae el RCE.
+      if (typeof kaptusEventosDeEpisodio === 'function') {
+        const VA = ['INTUBACION', 'EXTUBACION', 'EXTUBACION_ACCIDENTAL', 'AUTOEXTUBACION', 'REINTUBACION', 'TQT', 'DECANULACION', 'FALLA_POST_EXTUB'];
+        // Todos los eventos del turno con su detalle: el formulario prellena cada bloque (PVE,
+        // extubación, reintubación…). Si hay dos del mismo tipo, el formulario toma el ÚLTIMO.
+        const todos = kaptusEventosDeEpisodio(_pidK).filter(function (x) { return x.TURNO_KEY === tk; })
+          .map(function (x) { return { codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16), datos: x.datos || {} }; });
+        const evs = todos.filter(function (x) { return VA.indexOf(x.codigo) !== -1; });
+        if (todos.length) kaptus = Object.assign(kaptus || { hora: '', firma: '', datos: {} }, { eventosVA: evs, eventos: todos });
+      }
+    }
+    return ok({ actual: actual, previa: previa, pronoAbierto: _pronoAbiertoTS(idCama, turnoKey, evos), kaptus: kaptus });
   } catch (e) { return err('obtenerEvoTurno: ' + e.message, ERR.INTERNO, e); }
 }
 
@@ -1348,6 +1376,52 @@ function obtenerEvosDelDia(fecha) {
 }
 
 /**
+ * ⚡ Historial de TODA LA UNIDAD en un solo viaje (v7.14, 23-nov-2026, Diego: «lo que más me
+ * importa es la velocidad»). El historial por paciente lee seis hojas por cada cambio de cama;
+ * esto lee cada hoja UNA vez para todos los pacientes en cama, y el navegador lo guarda: pasar
+ * de una sábana a otra ya no sale a Google (como Kaptus Estación).
+ * Las evoluciones viajan en columnas (nombres una vez + filas) para pesar menos.
+ * @return {{ok, data:{porPid:{pid:{hitos,evoluciones,gsa,kaptus,kaptusEventos}}, evoCols:[...], leidoEn}}}
+ */
+function obtenerHistorialUnidad() {
+  try {
+    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA) && c.PATIENT_ID; });
+    const pids = {};
+    camas.forEach(function (c) { pids[String(c.PATIENT_ID)] = true; });
+    const enPids = function (v) { return pids[String(v).trim()] === true; };
+    const porPid = {};
+    Object.keys(pids).forEach(function (p) { porPid[p] = { hitos: [], evoluciones: [], gsa: [], kaptus: [], kaptusEventos: [] }; });
+    if (!Object.keys(pids).length) return ok({ porPid: porPid, evoCols: [], leidoEn: _tsAhora() });
+    const meter = function (lista, campo) {
+      lista.forEach(function (f) { const b = porPid[String(f.PATIENT_ID).trim()]; if (b) b[campo].push(f); });
+    };
+    meter(repoLeerFiltrado('TIMELINE', 'PATIENT_ID', enPids), 'hitos');
+    meter(repoLeerFiltrado('EVOLUCIONES', 'PATIENT_ID', enPids), 'evoluciones');
+    // El archivo casi nunca tiene filas de un paciente en cama, pero mirarlo cuesta una sola columna.
+    meter(repoLeerFiltrado('EVOLUCIONES_ARCHIVO', 'PATIENT_ID', enPids), 'evoluciones');
+    try { meter(repoLeerFiltrado('GSA_IMPORTADAS', 'PATIENT_ID', enPids).filter(function (g) { return String(g.ESTADO) === 'ok'; }), 'gsa'); } catch (e) { /* sin hoja de gases */ }
+    let kc = [], ke = [];
+    try { kc = repoLeerFiltrado('KAPTUS_CONTROLES', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    try { ke = repoLeerFiltrado('KAPTUS_EVENTOS', 'PATIENT_ID', enPids); } catch (e) { /* sin enlace */ }
+    // Los nombres de columna salen de las propias filas (todas traen las mismas en producción).
+    const evoCols = [], visto = {};
+    Object.keys(porPid).forEach(function (pid) {
+      porPid[pid].evoluciones.forEach(function (e) { Object.keys(e).forEach(function (k) { if (!visto[k]) { visto[k] = true; evoCols.push(k); } }); });
+    });
+    Object.keys(porPid).forEach(function (pid) {
+      const b = porPid[pid];
+      b.hitos.sort(function (a, c) { return String(c.TIMESTAMP).localeCompare(String(a.TIMESTAMP)); });
+      b.evoluciones.sort(function (a, c) { return String(a.TURNO_KEY).localeCompare(String(c.TURNO_KEY)); });
+      b.evoluciones = b.evoluciones.map(function (e) { return evoCols.map(function (k) { return e[k] === undefined ? '' : e[k]; }); });
+      b.gsa.sort(function (a, c) { return (String(a.FECHA) + a.HORA).localeCompare(String(c.FECHA) + c.HORA); });
+      b.kaptus = (typeof _kaptusControlesDeFilas === 'function') ? _kaptusControlesDeFilas(kc.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+      b.kaptusEventos = (typeof _kaptusEventosDeFilas === 'function') ? _kaptusEventosDeFilas(ke.filter(function (f) { return String(f.PATIENT_ID).trim() === pid; })) : [];
+    });
+    return ok({ porPid: porPid, evoCols: evoCols, leidoEn: _tsAhora() });
+  } catch (e) { return err('obtenerHistorialUnidad: ' + e.message, ERR.INTERNO, e); }
+}
+
+/**
  * Historial de un episodio: hitos + evoluciones (activas y archivadas), por PATIENT_ID.
  */
 function obtenerHistorialPaciente(idCama, patientId) {
@@ -1373,7 +1447,11 @@ function obtenerHistorialPaciente(idCama, patientId) {
     // 🧪 Los gases importados del laboratorio (tanda 2b) viajan con el
     // historial: la hoja diaria los mezcla en su fila GSA.
     const gsa = (typeof gsaDeEpisodio === 'function') ? gsaDeEpisodio(patientId) : [];
-    return ok({ hitos, evoluciones: evos, gsa: gsa });
+    // 📱 Los controles que subió Kaptus (enlace RCE Kaptus): llenan la sábana.
+    const kaptus = (typeof kaptusControlesDeEpisodio === 'function') ? kaptusControlesDeEpisodio(patientId) : [];
+    // 📱 RCE by Kaptus: los eventos que anotó el teléfono (se ven en la sábana).
+    const kaptusEventos = (typeof kaptusEventosDeEpisodio === 'function') ? kaptusEventosDeEpisodio(patientId) : [];
+    return ok({ hitos, evoluciones: evos, gsa: gsa, kaptus: kaptus, kaptusEventos: kaptusEventos });
   } catch (e) { return err('obtenerHistorialPaciente: ' + e.message, ERR.INTERNO, e); }
 }
 
