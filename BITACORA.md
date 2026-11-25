@@ -148,7 +148,24 @@ Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `proba
 - **7.15 · Valores imposibles fuera de la sábana (24-nov, Diego: «una colega puso el volumen
   corriente en la frecuencia… Vt 26»).** Kaptus ya no deja guardar un valor fuera de rango; el RCE
   (`_KAPTUS_RANGOS` en `_kaptusLimpiarDatos`) es la segunda red para un celular con versión vieja:
-  el dato imposible no entra, el resto del control sí. Guardia `kaptus_enlace.js` §13. Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+  el dato imposible no entra, el resto del control sí. Guardia `kaptus_enlace.js` §13.
+- **7.15 · Dos acuerdos de KINE-RCE-NEXT traídos al RCE (25-nov, Diego: «parte con eso»).**
+  ① **Razones de «PVE no realizada» = Protocolo de Destete, en dos niveles** (acuerdo 2.5 de NEXT):
+  «No aplica el protocolo» (AET · VMI menor a 24 horas · VM domiciliaria, vale el episodio) y
+  «Criterio de la evaluación diaria» (8 razones, vale hoy), más «Otra» con motivo. Misma lista y
+  mismos textos en Kaptus (`RAZONES_PVE_NO_REALIZADA_GRUPOS`). Las razones viejas quedan en las filas
+  guardadas y en la estadística (se agrupa por texto); el formulario no las recarga al reabrir.
+  Salieron de la pantalla: «Sin condiciones ventilatorias», «Sedación profunda / BNM», «Compromiso
+  de conciencia», «Secreciones abundantes», «Indicación médica de mantener soporte» y «Procedimiento
+  o pabellón programado» (van por «Otra» si hacen falta). Los motivos de extubación SIN PVE se
+  unificaron SUMANDO, sin quitar: el RCE ganó AET y VM domiciliaria; Kaptus ganó «Dependiente de
+  presión positiva» y «Post pabellón». Guardias `pve_otra_motivo`, `pve_otra_pantalla` y `v42`
+  actualizadas con la razón escrita.
+  ② **La hemodinamia se pide; ya no se afirma sola** (acuerdo 6.1 de NEXT): `fHEst` y `fDVA` nacen
+  vacíos, `guardar()` los exige como la firma y el aviso lleva al campo; los DOS motores de texto
+  dejaron de usar «Estable» por defecto (sin estado no hay línea de HDN). 16 guardias que guardaban
+  sin hemodinamia la llenan ahora junto a la firma. Guardia nueva `hemodinamia_se_pide.js` (vista
+  roja contra el código viejo). Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
 
 ## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
 

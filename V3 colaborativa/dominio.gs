@@ -476,7 +476,10 @@ function generarTextoEvolucion(d) {
   txt.push(sedStr);
 
   // 4. Hemodinamia
-  const hEst = v('HEMO_ESTADO') || 'Estable';
+  // 25-nov-2026 (acuerdo 6.1 de NEXT): sin estado hemodinámico NO hay línea de HDN. Antes se
+  // inventaba «estable» y una evolución que nadie revisó afirmaba que el paciente estaba estable.
+  // Espejo del cliente (genTexto) — mantener en paridad.
+  const hEst = v('HEMO_ESTADO');
   const dva  = v('HEMO_DVA');
   const mDVA = esVerdadero(d.HEMO_MULTI_DVA), nDVA = v('HEMO_NUM_DVA');
   const tend = esVerdadero(d.HEMO_TENDENCIA), tendT = v('HEMO_TEND_TIPO');
@@ -491,7 +494,7 @@ function generarTextoEvolucion(d) {
   }
   if (esVerdadero(d.HEMO_META_PAM) && v('HEMO_PAM')) hemoStr += ` para meta PAM ${v('HEMO_PAM')} mmHg`;
   if (tend && tendT) hemoStr += `, con tendencia a ${tendT}`;
-  txt.push(hemoStr + '.');
+  if (hEst) txt.push(hemoStr + '.');
   const pic = vn('HEMO_PIC'), ppc = vn('HEMO_PPC');
   if (pic > 0 || ppc > 0) {
     const nm = [];

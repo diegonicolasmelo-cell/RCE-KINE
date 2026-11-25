@@ -278,6 +278,8 @@ const si = (l, g) => eq(l, !!g, 'true');
     // Lo mínimo que guardar() exige antes de llegar a la regla del SBC: firma
     // vía aérea y la PVE declarada.
     const ff = document.getElementById('fFirma');
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     let of = Array.from(ff.options).find(o => o.value);
     if (!of) { of = document.createElement('option'); of.value = 'ARM'; of.textContent = 'ARM'; ff.appendChild(of); }
     ff.value = of.value;

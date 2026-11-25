@@ -3749,9 +3749,13 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
           <div class="fcard-hdr"><span class="fcard-title">❤️ Hemodinamia</span></div>
           <div class="fcard-body">
             <div class="row">
-              <div class="col wa"><label>Estado</label><select id="fHEst"><option>Estable</option><option>Inestable</option></select></div>
+              <div class="col wa"><label>Estado</label><select id="fHEst"><option value="">— elegir —</option><option>Estable</option><option>Inestable</option></select></div>
               <div class="col wa"><label>DVA</label>
                 <select id="fDVA" onchange="hMultiDVA()">
+                  <!-- 25-nov-2026 (acuerdo 6.1 de NEXT, Diego: «HDN pedir antes de avanzar»): la hemodinamia
+                       nace VACÍA y se pide al guardar; antes nacía «Estable / Sin requerimientos» y la evolución
+                       afirmaba «HDN estable s/DVA» aunque nadie la hubiera mirado. -->
+                  <option value="">— elegir —</option>
                   <option>Sin requerimientos</option><option>DVA dosis baja</option><option>DVA dosis media</option><option>DVA dosis alta</option>
                 </select></div>
               <div id="wMultiDVA" class="hidden" style="display:flex;align-items:center;gap:8px;">
@@ -4293,14 +4297,23 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
                     <div style="display:flex;gap:6px;flex-wrap:wrap;">
                       <select id="fPveSCraz" onchange="hPveSCraz()" style="height:28px;font-size:.78rem;border:1px solid #fecaca;border-radius:5px;padding:0 6px;flex:1;min-width:200px;background:#fff;">
                         <option value="">-- Seleccionar razón --</option>
-                        <option>Sin condiciones ventilatorias</option>
-                        <option>Inestabilidad hemodinámica</option>
-                        <option>Sedación profunda / BNM</option>
-                        <option>Compromiso de conciencia</option>
-                        <option>Secreciones abundantes</option>
-                        <option>Menos de 24 h de VM</option>
-                        <option>Indicación médica de mantener soporte</option>
-                        <option>Procedimiento o pabellón programado</option>
+                        <!-- Protocolo de Destete y Extubación de la unidad, en DOS niveles que no se mezclan
+                             (Diego, 19-sep-2026, acuerdo 2.5 de NEXT; programado el 25-nov en el RCE y en Kaptus). -->
+                        <optgroup label="No aplica el protocolo (vale para el episodio)">
+                          <option>Adecuación del esfuerzo terapéutico</option>
+                          <option>VMI menor a 24 horas</option>
+                          <option>VM domiciliaria</option>
+                        </optgroup>
+                        <optgroup label="Criterio de la evaluación diaria (vale para hoy)">
+                          <option>Cuadro clínico no resuelto</option>
+                          <option>Inestabilidad hemodinámica</option>
+                          <option>Parámetros de oxigenación / ventilación alterados</option>
+                          <option>Infección activa</option>
+                          <option>Conciencia o sedación que no permita SAS 3-4</option>
+                          <option>Ausencia de esfuerzo respiratorio</option>
+                          <option>Inestabilidad metabólica</option>
+                          <option>Anemia</option>
+                        </optgroup>
                         <option>Otra</option>
                       </select>
                       <input type="text" id="fPveSCdet" oninput="hPveSCraz()" placeholder="Detalle (opcional)" style="height:28px;border:1px solid #fecaca;border-radius:6px;padding:0 10px;flex:1;min-width:160px;font-size:.78rem;background:#fff;">
@@ -4337,6 +4350,10 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
                     <select id="fExtMotivoCat" style="height:28px;font-size:.78rem;border:1px solid #fecaca;border-radius:5px;padding:0 6px;flex:1;min-width:190px;">
                       <option value="">-- Motivo (estadística) --</option>
                       <option>≤ 24 h de VM</option>
+                      <!-- 25-nov-2026: las otras dos del «No aplica el protocolo» (Protocolo de Destete);
+                           así calzan con lo que el celular registra. Ninguna de las de antes se quitó. -->
+                      <option>Adecuación del esfuerzo terapéutico</option>
+                      <option>VM domiciliaria</option>
                       <option>Agitación psicomotora</option>
                       <option>Dependiente de presión positiva</option>
                       <option>Post pabellón</option>
@@ -6875,8 +6892,11 @@ function _kaptusViaAerea(k){
    (3) se aplica DESPUÉS de la foto de llegada, como si el colega hiciera los clics, así que todo
    queda editable y el guardado sigue exigiendo lo que el celular no sabe (modo de la PE, etc.);
    (4) la reintubación se marca sin el cuadro de confirmación: la confirmó quien la registró. */
-const _KAP_SIN_PVE_A_RCE={MENOS_24H_VM:'≤ 24 h de VM',AGITACION_PSICOMOTORA:'Agitación psicomotora',CRITERIO_CLINICO:'Indicación médica'};
-const _KAP_SIN_PVE_TXT={AET:'Adecuación del esfuerzo terapéutico',VENTILACION_DOMICILIARIA:'Ventilación mecánica domiciliaria',OTRO:'Otro motivo'};
+// Motivos de extubación sin PVE: desde el 25-nov la MISMA lista en el celular y en el RCE.
+const _KAP_SIN_PVE_A_RCE={MENOS_24H_VM:'≤ 24 h de VM',AET:'Adecuación del esfuerzo terapéutico',VENTILACION_DOMICILIARIA:'VM domiciliaria',
+  AGITACION_PSICOMOTORA:'Agitación psicomotora',DEPENDIENTE_PRESION_POSITIVA:'Dependiente de presión positiva',POST_PABELLON:'Post pabellón',
+  CRITERIO_CLINICO:'Indicación médica',OTRO:'Otro'};
+const _KAP_SIN_PVE_TXT={};
 function _kaptusEventosAlFormulario(k){
   const evs=(k&&k.eventos)||[]; if(!evs.length) return [];
   const ult=cods=>evs.filter(e=>cods.indexOf(e.codigo)!==-1).pop()||null;
@@ -8067,6 +8087,15 @@ function guardar() {
     toast('⚠️ Debes seleccionar la firma del kinesiólogo antes de guardar');
     const sel=$('fFirma');
     if(sel){ sel.focus(); sel.style.outline='2px solid var(--danger)'; setTimeout(()=>{sel.style.outline='';},2500); }
+    return;
+  }
+  // ★ Hemodinamia OBLIGATORIA (25-nov-2026, acuerdo 6.1 de NEXT: «HDN pedir antes de avanzar») ★
+  // Nace vacía: el formulario ya no afirma «estable s/DVA» por su cuenta. El aviso lleva al campo.
+  for(const [id,txt] of [['fHEst','Falta el estado hemodinámico (estable o inestable)'],['fDVA','Faltan las DVA (o «Sin requerimientos»)']]){
+    if(String(v(id)||'').trim()) continue;
+    toast('⚠️ '+txt+' en Hemodinamia');
+    const el=$(id);
+    if(el){ const d=el.closest('details'); if(d) d.open=true; el.scrollIntoView({behavior:'smooth',block:'center'}); el.focus(); el.style.outline='2px solid var(--danger)'; setTimeout(()=>{el.style.outline='';},2500); }
     return;
   }
   // ★ Vía aérea OBLIGATORIA — el select parte en "-" (sin estado) ★
@@ -11253,14 +11282,19 @@ function genTexto() {
   else if(camicu==='ne') s+=', CAM-ICU no evaluable';
   s+='.';
   _B('sed'); L.push(s);
-  const hEst=gv('fHEst')||'Estable', dva=gv('fDVA')||'Sin requerimientos';
+  // 25-nov-2026: sin estado hemodinámico NO hay línea de HDN (antes se inventaba «estable»).
+  // Espejo en dominio_texto.gs — mantener en paridad.
+  const hEst=gv('fHEst'), dva=gv('fDVA');
   // Formato de Diego (ago-2026): «HDN estable c/DVA en dosis bajas para meta
   // PAM 65 mmHg» — la meta PAM (que JAMÁS llegaba al texto, reporte de
   // Álvaro) va INMEDIATAMENTE después de la HDN.
+  if(hEst){
   let h=`HDN ${hEst==='Estable'?'estable':'inestable'}`;
-  h+=dva==='Sin requerimientos'?' s/DVA':' c/DVA en '+dva.replace(/^DVA\s*/i,'').toLowerCase().replace(/dosis (baja|media|alta)/,'dosis $1s');
+  if(!dva || dva==='Sin requerimientos') h+=' s/DVA';
+  else h+=' c/DVA en '+dva.replace(/^DVA\s*/i,'').toLowerCase().replace(/dosis (baja|media|alta)/,'dosis $1s');
   if($('cMetaPAM')?.checked && v('fPAM')) h+=` para meta PAM ${v('fPAM')} mmHg`;
   if($('cHTrend')?.checked){ const tt=gv('fHTT')||''; h+=`, con tendencia a la ${tt}`; } _B('hdn'); L.push(h+'.');
+  } else _B('hdn');
   const _pic=gv('fPIC'), _ppc=gv('fPPC');
   _B('neuro');
   if(_pic||_ppc) L.push(`Neuromonitoreo: ${[_pic?`PIC ${_pic} mmHg`:null,_ppc?`PPC ${_ppc} mmHg`:null].filter(Boolean).join(', ')}.`);

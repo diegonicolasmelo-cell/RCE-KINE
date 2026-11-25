@@ -54,6 +54,8 @@ const { chromium } = require('playwright-core');
       if (![...e.options].some(o => o.value === val)) e.add(new Option(val, val));
       e.value = val; };
     setSel('fFirma', 'DMV'); setSel('fVA', 'Natural');
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     // Volver visible el bloque de la suspensión (offsetParent decide).
     let n = $('cKTMalert');
     while (n && n !== document.body) { if (n.classList) n.classList.remove('hidden'); n = n.parentElement; }

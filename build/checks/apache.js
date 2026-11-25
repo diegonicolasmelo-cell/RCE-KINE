@@ -135,6 +135,8 @@ const { chromium } = require('playwright-core');
     // firma y VA obligatorias del guardado + saltar el aviso de transición
     const opt = document.createElement('option'); opt.value = 'Klgo. Test'; opt.textContent = 'Klgo. Test';
     $('fFirma').appendChild(opt); $('fFirma').value = 'Klgo. Test';
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     $('fVA').value = 'Natural'; _transAvisoOk = true;
     window._ll.length = 0;
     $('fApache').value = '99'; guardar();

@@ -90,9 +90,12 @@ eq('razón de solo espacios cuenta como vacía',
 
 /* ══ 2 · LO QUE NO SE LE COBRA AL TURNO ════════════════════════════════ */
 console.log('\n2 · Las razones que se explican solas no piden nada más');
-['Sin condiciones ventilatorias', 'Inestabilidad hemodinámica', 'Sedación profunda / BNM',
- 'Compromiso de conciencia', 'Secreciones abundantes', 'Menos de 24 h de VM',
- 'Indicación médica de mantener soporte', 'Procedimiento o pabellón programado'].forEach(r => {
+// 25-nov-2026: las razones son las del Protocolo de Destete, en dos niveles (acuerdo 2.5 de NEXT).
+// Las de antes siguen valiendo en las filas guardadas; aquí se prueban las que ofrece la pantalla hoy.
+['Adecuación del esfuerzo terapéutico', 'VMI menor a 24 horas', 'VM domiciliaria',
+ 'Cuadro clínico no resuelto', 'Inestabilidad hemodinámica', 'Parámetros de oxigenación / ventilación alterados',
+ 'Infección activa', 'Conciencia o sedación que no permita SAS 3-4', 'Ausencia de esfuerzo respiratorio',
+ 'Inestabilidad metabólica', 'Anemia'].forEach(r => {
   eq('«' + r + '» sin detalle pasa', hayPVE(val({ PVE_VAL: 'no', PVE_SC_RAZON: r, PVE_SC_DET: '' })), []);
 });
 
@@ -227,7 +230,8 @@ eq('y la regla es solo «Otra»', enFront, ['Otra']);
 const bloquePVE = idx.slice(idx.indexOf('id="fPveSCraz"'), idx.indexOf('id="fPveSCdet"'));
 const opcPVE = (bloquePVE.match(/<option>([^<]+)<\/option>/g) || []).map(o => o.replace(/<\/?option>/g, ''));
 si('el desplegable de PVE ofrece «Otra»', opcPVE.indexOf('Otra') !== -1);
-eq('las nueve razones siguen en el catálogo', opcPVE.length, 9);
+// 25-nov-2026: once del Protocolo de Destete (3 + 8, en dos niveles) más «Otra».
+eq('las doce razones del protocolo están en el catálogo', opcPVE.length, 12);
 // El campo dejó de anunciarse como opcional, que era la mitad del problema.
 si('el detalle ya no se llama «(opcional)» a secas',
   /id="fPveSCdet"[^>]*oninput="hPveSCraz\(\)"/.test(idx));

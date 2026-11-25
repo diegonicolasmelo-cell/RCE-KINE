@@ -132,6 +132,8 @@ const v2 = path.resolve(__dirname, '..', '..', 'v2');
     $('cBed').value = '3'; DB = [{ ID_CAMA: '3' }];
     const opt = document.createElement('option'); opt.value = 'Klgo. Test'; opt.textContent = 'Klgo. Test';
     $('fFirma').appendChild(opt); $('fFirma').value = 'Klgo. Test';
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     $('fVA').value = 'Natural'; $('fDx').value = 'HSA'; aplicarGatesNeuro();
     __chk('cDVE', true); __chk('cPICcaptor', true); __H();
     __set('fDVEalt', '15'); __set('fPIC', '12'); __set('fPPC', '70');

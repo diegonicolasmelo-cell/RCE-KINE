@@ -57,6 +57,8 @@ const MANUAL = 'EVOLUCION REDACTADA A MANO POR EL COLEGA - no debe perderse.';
     $('rarea').classList.remove('hidden');
     $('cBed').value = '4'; $('gDate').value = '2026-08-04';
     $('fFirma').innerHTML = '<option value="DMV">DMV</option>'; $('fFirma').value = 'DMV';
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     $('fVA').value = 'TOT';
     setKTMstate('s'); $('fKTMraz').value = 'inestabilidad hemodinámica';
     $('rtxt').value = genTexto(); _marcarTextoGenerado($('rtxt').value);

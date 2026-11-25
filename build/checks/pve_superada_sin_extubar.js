@@ -168,6 +168,8 @@ const { chromium } = require('playwright-core');
     window._toasts = []; const _t = window.toast; window.toast = m => { window._toasts.push(m); };
     window._llamadas = 0; const _gs = window.gs; window.gs = () => { window._llamadas++; };
     document.getElementById('fFirma').value = 'DMV';
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     try { guardar(); } catch (e) { window._toasts.push('ERR ' + e.message); }
     window.toast = _t; window.gs = _gs;
     return { toasts: window._toasts, llamadas: window._llamadas };
