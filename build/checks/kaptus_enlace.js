@@ -193,5 +193,18 @@ const inv = P({ accion: 'inventarioEquipos', token: 'llave-enlace' });
 eq('responde con los equipos activos y su ubicación', inv.ok && inv.equipos.length > 0 && inv.equipos.every(e => e.nombre && e.categoria && e.ubicacion), true);
 eq('sin datos de pacientes', /PATIENT|NOMBRE_PAC|RUT/i.test(JSON.stringify(inv)), false);
 
+console.log('\n17 · Mis camas de Kaptus pintan el reparto del turno del RCE (25-nov-2026)');
+const asig = k => JSON.parse(PROPS.getProperty('ASIG_TURNO_' + k) || '{}');
+const kTurno = global.turnoLogicoServidor(SIM.fecha, '10:00').turnoKey;
+eq('sin llave no', P({ accion: 'misCamas', token: 'x', camas: [1] }).error, 'TOKEN_INVALIDO');
+eq('una firma que no existe no pinta nada', P({ accion: 'misCamas', token: 'llave-enlace', autor: 'nadie@demo.cl', firma: 'ZZZ', camas: [1] }).error, 'FIRMA_DESCONOCIDA');
+PROPS.setProperty('ASIG_TURNO_' + kTurno, JSON.stringify({ team: ['MCC'], assign: { '2': 'MCC', '9': 'MCC' } }));
+r = P({ accion: 'misCamas', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', camas: [1, 2, 3, 99] });
+eq('pinta sus camas en el turno en curso (y la 99 no existe)', [r.ok, r.firma, r.turno, JSON.stringify(r.camas)], [true, 'DMV', kTurno, '[1,2,3]']);
+eq('…suma la firma al equipo y la cama 2 cambia de dueño; la 9 de MCC queda', [asig(kTurno).team.join(','), asig(kTurno).assign['2'], asig(kTurno).assign['9']], ['MCC,DMV', 'DMV', 'MCC']);
+P({ accion: 'misCamas', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', camas: [3, 4] });
+eq('elegir de nuevo le quita las que soltó', JSON.stringify(Object.keys(asig(kTurno).assign).filter(c => asig(kTurno).assign[c] === 'DMV').sort()), '["3","4"]');
+eq('la dotación de la hoja viaja sin correos', /@/.test(JSON.stringify(global.equipoDeLaHoja())) || !global.equipoDeLaHoja().some(k => k.f === 'DMV'), false);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

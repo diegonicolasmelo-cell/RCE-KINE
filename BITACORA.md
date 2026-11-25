@@ -19,6 +19,23 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · séptimo ajuste del 25-nov-2026 — la dotación sale de la hoja y «mis camas» de Kaptus pinta el reparto
+
+- **Escarlett no aparecía** («ya agregué el correo y su nombre a usuarios»). Dos causas: «usuarios» es la hoja
+  de KAPTUS, no la del RCE; y aunque la hubiera puesto en KINESIOLOGOS, **la lista de firmas del RCE vivía escrita
+  en el index** (`Turnos.ROSTER`) y la hoja no la tocaba. Ahora GET_BOOT trae `equipo` (`equipoDeLaHoja()`: firma,
+  nombre, tratamiento, apoyo, activo — sin correos ni cumpleaños) y `Turnos.rosterAplicar` lo suma a la lista
+  del index: la hoja manda en nombre, ACTIVO=FALSE saca, sin dotación queda la lista de siempre.
+  🔴 Para que alguien aparezca: fila en **KINESIOLOGOS del RCE** con FIRMA y ACTIVO=TRUE (y EMAIL, para que lo que
+  anote en Kaptus salga con su firma).
+- **Mis camas** (Diego: «si yo selecciono mis camas en Kaptus, debería seleccionar mis camas en RCE»). Al elegir
+  camas (y al ingresar una desde el celular) Kaptus avisa `misCamas` → RCE `kaptusMisCamas`: en el turno lógico en
+  curso suma la firma al equipo, le quita las que soltó y le da las elegidas (manda la última elección; tope 6
+  firmas). El tablero del RCE relee el reparto cada minuto sin pisar lo que se acaba de pintar a mano (15 s).
+  Firma por correo y, si no, por iniciales; una firma que no existe no pinta nada.
+- Guardias: `dotacion_hoja.js` (nueva) y `kaptus_enlace.js` §17. El simulador aprendió `getKeys`.
+- Sin esquema. Se pegan **index, servicios y api** del RCE y los dos de Kaptus.
+
 ## 7.15 · sexto ajuste del 25-nov-2026 — modal en el orden de Diego, bombas y eventos al costado
 
 - **Orden** (Diego): arriba **Fase + AET**; Neuro y sedación | Hemodinamia; **Vía aérea | Ventilación**

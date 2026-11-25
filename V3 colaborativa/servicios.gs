@@ -7921,6 +7921,51 @@ function kaptusUbicarEquipos(cuerpo) {
   return { ok: true, movidos: movs.length + usos.length, avisos: avisos };
 }
 
+/**
+ * accion 'misCamas' (servidor de Kaptus → RCE, 25-nov-2026). Diego: «si yo selecciono mis camas en
+ * Kaptus, debería seleccionar mis camas en RCE de forma automática».
+ * cuerpo: { token, autor (correo), firma (iniciales), camas: [n] }
+ * Pinta esas camas a su firma en el reparto del turno EN CURSO (el mismo que pinta 🎨 Asignar turno):
+ * suma la firma al equipo del turno, le quita las camas que ya no eligió y le da las elegidas (si otra
+ * firma tenía una de esas camas, la pierde: manda la última elección). Una firma que no existe en
+ * KINESIOLOGOS no pinta nada (respondería «KAPTUS», que no es una persona).
+ */
+function kaptusMisCamas(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var firma = _kaptusFirmaDe({ autor: cuerpo.autor, firma: cuerpo.firma }, _kaptusFirmasPorCorreo());
+  if (!firma || firma === 'KAPTUS') return { ok: false, error: 'FIRMA_DESCONOCIDA' };
+  var tope = (parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18) + 2;   // + las 2 camas de prueba
+  var camas = [];
+  (Array.isArray(cuerpo.camas) ? cuerpo.camas : []).forEach(function (c) {
+    var n = parseInt(c, 10);
+    if (n > 0 && n <= tope && camas.indexOf(n) === -1) camas.push(n);
+  });
+  var t = turnoLogicoServidor(hoyISO(), _horaAhora());
+  return conLock(function () {
+    var props = PropertiesService.getScriptProperties();
+    var data = { team: [], assign: {} };
+    try { data = JSON.parse(props.getProperty(_ASIG_PREFIX + t.turnoKey) || '{}') || data; } catch (e) { /* se parte en blanco */ }
+    var team = Array.isArray(data.team) ? data.team.map(String) : [];
+    var assign = (data.assign && typeof data.assign === 'object') ? data.assign : {};
+    if (team.indexOf(firma) === -1) {
+      if (team.length >= 6) return { ok: false, error: 'TURNO_LLENO' };
+      team.push(firma);
+    }
+    Object.keys(assign).forEach(function (k) { if (assign[k] === firma) delete assign[k]; });
+    var quitadas = 0;
+    camas.forEach(function (n) {
+      if (assign[String(n)] && assign[String(n)] !== firma) quitadas++;
+      assign[String(n)] = firma;
+    });
+    props.setProperty(_ASIG_PREFIX + t.turnoKey, JSON.stringify({ team: team, assign: assign }));
+    _asigPodarViejas(props);
+    _pulseAuditar('KAPTUS', 'KAPTUS_MIS_CAMAS', firma + ' · ' + t.turnoKey + ' · camas ' + (camas.join(',') || 'ninguna') + (quitadas ? ' · ' + quitadas + ' cambiaron de firma' : ''));
+    return { ok: true, firma: firma, turno: t.turnoKey, camas: camas };
+  });
+}
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_notificaciones.gs ──
@@ -8940,6 +8985,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'historiasEntrega') return kaptusHistoriasEntrega(cuerpo);
     if (cuerpo && cuerpo.accion === 'inventarioEquipos') return kaptusInventarioEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
+    if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
     if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
     const props = PropertiesService.getScriptProperties();
     const tokApp = props.getProperty('PULSE_APP_TOKEN');
