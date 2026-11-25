@@ -64,6 +64,11 @@ console.log('\n4 · Firma desde el correo');
 eq('correo de la dotación → su firma', f.FIRMA, 'DMV');
 manda([item('ctl-a0005', { autor: 'interno@uls.cl' })]);
 eq('correo ajeno → KAPTUS', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-a0005') || {}).FIRMA, 'KAPTUS');
+// 25-nov-2026: sin correo en KINESIOLOGOS, manda la firma por iniciales que trae Kaptus… si existe en el RCE.
+manda([item('ctl-a0005b', { autor: 'sin.correo@demo.cl', firma: 'dmv' })]);
+eq('correo sin cargar pero iniciales de la dotación → esa firma', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-a0005b') || {}).FIRMA, 'DMV');
+manda([item('ctl-a0005c', { autor: 'sin.correo@demo.cl', firma: 'ZZZ' })]);
+eq('iniciales que no existen en el RCE → KAPTUS', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-a0005c') || {}).FIRMA, 'KAPTUS');
 
 console.log('\n5 · Eventos y reenvío');
 r = manda([{ id: 'ev-a0001', tipo: 'EVENTO', evento: 'EXTUBACION', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: 'kine.prueba@demo.cl', datos: { dispositivo: 'CNAF', hora: '09:40', nombre: 'NOMBRE FICTICIO' } }]);

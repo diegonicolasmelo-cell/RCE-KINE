@@ -242,10 +242,22 @@ function _kaptusFirmasPorCorreo() {
   try {
     repoLeerTodos('KINESIOLOGOS').forEach(function (k) {
       const c = String(k.EMAIL || '').trim().toLowerCase();
+      if (k.FIRMA) m['@firma:' + _pulseFirmaNorm(k.FIRMA)] = _pulseFirmaNorm(k.FIRMA);
       if (c && k.FIRMA) m[c] = _pulseFirmaNorm(k.FIRMA);
     });
   } catch (e) { /* sin dotación: firma genérica */ }
   return m;
+}
+/**
+ * La firma de un item del celular. 1º el correo en KINESIOLOGOS.EMAIL; 2º (25-nov-2026, Diego:
+ * «¿por qué aparece KAPTUS y no mi nombre?») las iniciales que manda Kaptus desde su dotación
+ * («Diego Melo Villagrán» → DMV), solo si esa firma existe en KINESIOLOGOS; si no, «KAPTUS».
+ */
+function _kaptusFirmaDe(it, firmas) {
+  const porCorreo = firmas[String((it && it.autor) || '').trim().toLowerCase()];
+  if (porCorreo) return porCorreo;
+  const ini = _pulseFirmaNorm(String((it && it.firma) || ''));
+  return (ini && firmas['@firma:' + ini]) || 'KAPTUS';
 }
 
 /**
@@ -303,7 +315,7 @@ function kaptusDesdeServidor(cuerpo) {
     const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(c)) || {};
     if (!esVerdadero(camaEst.OCUPADA)) return;
     const u = ultEquipos[c];
-    const rr = _kaptusAplicarEquipos(String(c), u.equipos, firmas[String(u.autor || '').trim().toLowerCase()] || 'KAPTUS');
+    const rr = _kaptusAplicarEquipos(String(c), u.equipos, _kaptusFirmaDe(u, firmas));
     (rr.avisos || []).forEach(function (a) { avisosEquipos.push('Cama ' + c + ': ' + a); });
   });
   // 🔧 Ronda y filtros (23-nov-2026): la fecha que se VE en la etiqueta pasa a la cama del RCE (manda la
@@ -314,7 +326,7 @@ function kaptusDesdeServidor(cuerpo) {
       const c = String(parseInt(it.cama, 10));
       const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', c) || {};
       if (!esVerdadero(camaEst.OCUPADA)) return;
-      const ctxK = { firma: firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS', email: '' };
+      const ctxK = { firma: _kaptusFirmaDe(it, firmas), email: '' };
       const datos = it.datos || {};
       // Una cama de prueba fuera de NUM_CAMAS o un dato raro no puede tumbar el lote entero.
       try {
@@ -343,7 +355,7 @@ function kaptusDesdeServidor(cuerpo) {
       if (!pid || camaEst.OCUPADA === false || String(camaEst.OCUPADA).toUpperCase() === 'FALSE') return no('CAMA_VACIA');
       const ingreso = String(camaEst.TS_INGRESO || '').slice(0, 16);
       if (ingreso && _KAPTUS_RE_TS.test(ingreso) && ts < ingreso) return no('ANTES_DEL_INGRESO');
-      const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
+      const firma = _kaptusFirmaDe(it, firmas);
       const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
       if (it.tipo === 'CONTROL') {
         repoUpsert('KAPTUS_CONTROLES', 'ID_CONTROL', id, {
@@ -438,9 +450,8 @@ function kaptusGenerarLlaveEnlace() {
 //   · Al teléfono llega por el servidor de Kaptus, con la llave del enlace, y
 //     ninguno de los dos la guarda.
 
-// 24-nov-2026 (Diego: «600 caracteres se hace muy corto… que sea libre»): sin tope a la vista. Los
-// 6000 solo protegen la celda y el celular de un pegado accidental de un documento entero.
-var HISTORIA_MAX = 6000;
+// 24-nov-2026 (Diego: «600 caracteres se hace muy corto»). 25-nov-2026: «a 1000 letras».
+var HISTORIA_MAX = 1000;
 var _RE_RUT_TEXTO = /\b\d{1,2}\.?\d{3}\.?\d{3}\s*-?\s*[\dkK]\b/g;
 
 /** Quita el nombre (completo y cada parte de 3+ letras) y cualquier RUT. */
@@ -470,11 +481,10 @@ function guardarHistoriaEntrega(datos, ctx) {
       var id = String((datos && datos.idCama) || '');
       var cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
       if (!cama || !esVerdadero(cama.OCUPADA)) return err('La cama no tiene paciente.', ERR.VALIDACION);
-      // La firma es la DECLARADA en el formulario (sin login, como el resto del RCE).
+      // La firma NO se pide (25-nov-2026): llega la del colega asignado a la cama o la última usada.
       var firma = String((datos && datos.firma) || '').trim().toUpperCase().slice(0, 8);
       var texto = _historiaAnonima(datos && datos.texto, cama);
       if (texto.length > HISTORIA_MAX) return err('La historia pasa de ' + HISTORIA_MAX + ' letras: acórtala.', ERR.VALIDACION);
-      if (texto && !firma) return err('Falta la firma de quien la escribe.', ERR.VALIDACION);
       repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, {
         HISTORIA_ENTREGA: texto, HISTORIA_FIRMA: texto ? firma : '', HISTORIA_FECHA: texto ? hoyISO() : '',
       });
@@ -561,7 +571,7 @@ function _kaptusAplicarTraslado(it, nCamas, firmas) {
   if (!ocupada(O) && ocupada(D)) return { ok: true, yaEstaba: true };
   if (!ocupada(O)) return { ok: false, motivo: 'TRASLADO_ORIGEN_VACIA' };
   if (ocupada(D)) return { ok: false, motivo: 'TRASLADO_DESTINO_OCUPADA' };
-  const firma = firmas[String(it.autor || '').trim().toLowerCase()] || 'KAPTUS';
+  const firma = _kaptusFirmaDe(it, firmas);
   const r = moverACamaVacia(String(desde), String(hasta), { firma: firma, email: '' });
   return r && r.ok ? { ok: true } : { ok: false, motivo: 'TRASLADO_FALLO' };
 }

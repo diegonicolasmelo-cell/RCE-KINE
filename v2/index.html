@@ -2954,13 +2954,13 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   </div>
   <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;">
     <div style="font-size:.78rem;color:#475569;">Pega el resumen de ALMA o escribe un punteo: quién es y por qué está en la UCI. Se ve en la Entrega del celular. Al guardar, el nombre y el RUT del paciente se cambian por «Paciente».</div>
-    <textarea id="histTxt" rows="10" maxlength="6000" style="width:100%;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
+    <textarea id="histTxt" rows="10" maxlength="1000" style="width:100%;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <span id="histCnt" style="font-size:.75rem;color:#64748b;">0 letras</span>
       <span id="histSello" style="font-size:.75rem;color:#64748b;"></span>
     </div>
     <div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
-      <select id="histFirma" style="height:34px;min-width:120px;" aria-label="Firma"></select>
+      <span id="histFirmaTxt" style="font-size:.78rem;color:#64748b;"></span>
       <button class="btn btn-p" style="width:auto;padding:7px 16px;" onclick="historiaGuardar()">Guardar</button>
     </div>
   </div>
@@ -19458,19 +19458,26 @@ function historiaAbrir(idCama){
   _HIST_CAMA=String(idCama);
   $('histTit').textContent='📝 Historia para la entrega · Cama '+idCama;
   $('histTxt').value=c.HISTORIA_ENTREGA||'';
-  $('histSello').textContent=c.HISTORIA_ENTREGA?('Guardada por '+(c.HISTORIA_FIRMA||'—')+' · '+(c.HISTORIA_FECHA||'')):'Sin historia guardada';
-  let ult=''; try{ ult=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
-  if(v('fFirma')) ult=v('fFirma');
-  _llenarFirmas($('histFirma'), ult);
+  $('histSello').textContent=c.HISTORIA_ENTREGA?('Guardada'+(c.HISTORIA_FIRMA?' por '+c.HISTORIA_FIRMA:'')+' · '+(c.HISTORIA_FECHA||'')):'Sin historia guardada';
+  const f=historiaFirma(); $('histFirmaTxt').textContent=f?('Queda firmada por '+f):'';
   historiaContar();
   $('histMod').classList.add('on'); $('ovl').classList.add('on');
   setTimeout(()=>$('histTxt').focus(),50);
 }
 function historiaCerrar(){ $('histMod').classList.remove('on'); $('ovl').classList.remove('on'); }
+/** La firma de la historia (25-nov-2026, Diego: «no vamos a pedir firma; si el paciente ya está
+ *  asignado a un colega, la firma del momento de pegar la historia es la que queda»): la del colega
+ *  asignado a esa cama en el turno; si no hay, la última usada en este PC. Sin ninguna, queda sin firma. */
+function historiaFirma(){
+  let f=''; try{ f=(window.Turnos&&Turnos.firmaDeCama(_HIST_CAMA))||''; }catch(e){}
+  if(!f) f=v('fFirma')||'';
+  if(!f) try{ f=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
+  return String(f).trim();
+}
+const HIST_MAX=1000;   // 25-nov-2026 (Diego): «aumenta… a 1000 letras»
 function historiaContar(){
   const n=($('histTxt').value||'').trim().length, e=$('histCnt');
-  // Sin tope a la vista (24-nov-2026): solo avisa si alguien pega un documento entero.
-  e.textContent=n+' letras'+(n>6000?' · demasiado largo (máx. 6000)':''); e.style.color=n>6000?'#b91c1c':'#64748b';
+  e.textContent=n+' / '+HIST_MAX+' letras'; e.style.color=n>HIST_MAX?'#b91c1c':'#64748b';
 }
 /** Datos personales que no son clínicos (Diego, 22-nov-2026): la historia de la entrega debe ser
  *  clínica. No bloquea: avisa qué encontró y pregunta. El nombre y el RUT los quita el servidor. */
@@ -19485,9 +19492,8 @@ const _HIST_PERSONALES=[
 ];
 function historiaDatosPersonales(t){ return _HIST_PERSONALES.filter(([re])=>re.test(String(t||''))).map(([,q])=>q); }
 async function historiaGuardar(){
-  const texto=($('histTxt').value||'').trim(), firma=String(v('histFirma')||'').trim();
-  if(texto.length>600){ toast('⚠️ Pasa de 600 letras: deja lo relevante o haz un punteo.'); return; }
-  if(texto&&!firma){ toast('⚠️ Elige tu firma'); return; }
+  const texto=($('histTxt').value||'').trim(), firma=historiaFirma();
+  if(texto.length>HIST_MAX){ toast('⚠️ Pasa de '+HIST_MAX+' letras: deja lo relevante o haz un punteo.'); return; }
   const halla=historiaDatosPersonales(texto);
   if(halla.length){
     const seguir=await uiConfirm({ icono:'🔒', titulo:'¿Datos personales en la historia?',
@@ -19495,7 +19501,6 @@ async function historiaGuardar(){
       confirmar:'Guardar igual', cancelar:'Corregir' });
     if(!seguir) { $('histTxt').focus(); return; }
   }
-  try{ if(firma) localStorage.setItem('rce_firma_tarjeta',firma); }catch(e){}
   gs('GUARDAR_HISTORIA_ENTREGA',{ idCama:_HIST_CAMA, texto, firma }, d=>{
     const c=(DB||[]).find(x=>String(x.ID_CAMA)===_HIST_CAMA);
     if(c){ c.HISTORIA_ENTREGA=d.texto||''; c.HISTORIA_FIRMA=d.firma||''; c.HISTORIA_FECHA=d.fecha||''; }
