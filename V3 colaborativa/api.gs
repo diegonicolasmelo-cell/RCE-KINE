@@ -251,6 +251,8 @@ function _configUI() {
     // es el del motor, byte a byte, y el editor solo lo ve coordinación.
     // Encender es poner TRUE en CONFIG, no pegar nada.
     PLANTILLAS_ACTIVAS: leerConfig('PLANTILLAS_ACTIVAS', 'FALSE') === 'TRUE',
+    // 🧩 Modal de evolución en grilla (25-nov-2026, mockup aprobado por Diego). FALSE = el de antes.
+    EVOLUCION_GRILLA: String(leerConfig('EVOLUCION_GRILLA', 'TRUE')).toUpperCase() !== 'FALSE',
     EVAL_DIAS_ALERTA: parseInt(leerConfig('EVAL_DIAS_ALERTA', '5')) || 5,
     VM_POR_HORAS: vmPorHoras(),
     CUFF_MIN: parseInt(leerConfig('CUFF_MIN', '20')) || 20,
