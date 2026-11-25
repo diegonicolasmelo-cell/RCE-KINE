@@ -1000,24 +1000,34 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .spanel.on{opacity:1;pointer-events:auto;transform:translateY(0);}
 .sp-2col{display:grid;grid-template-columns:2fr 3fr;gap:14px;align-items:start;}
 .sp-col{display:flex;flex-direction:column;gap:0;}
-/* 🧩 Modal en grilla (25-nov-2026, CONFIG.EVOLUCION_GRILLA; mockup aprobado por Diego: «me gustó 2 columnas»).
-   Las dos columnas largas se deshacen y las tarjetas van en bloques de a dos; lo grande va a lo ancho.
-   Es solo presentación: cada campo sigue en el formulario y viaja igual. */
-#kf.evo-grilla .sp-2col{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:12px;}
-#kf.evo-grilla .sp-col{display:contents;}
-#kf.evo-grilla .sp-2col>.sp-col>.fcard{margin-bottom:0;min-width:0;}
-#kf.evo-grilla #fcGen{order:1;grid-column:1/-1;}
-#kf.evo-grilla #fcSed{order:2;}
-#kf.evo-grilla #fcHemo{order:3;}
-#kf.evo-grilla #fcUpot{order:4;}
-#kf.evo-grilla #fcNeuro{order:5;}
-#kf.evo-grilla #fcResp{order:6;grid-column:1/-1;}
-#kf.evo-grilla #fcEvTurno{order:7;grid-column:1/-1;}
-#kf.evo-grilla #fcKtmCard{order:8;grid-column:1/-1;}
-#kf.evo-grilla #fcImtBox{order:9;grid-column:1/-1;}
-#kf.evo-grilla #fcDisp{order:10;}
-/* Diego (25-nov): «elimina auscultación y deja solo secreciones y cantidad» (las secreciones están en Respiratorio). */
+/* 🧩 Modal de evolución REDISEÑADO (25-nov-2026, CONFIG.EVOLUCION_GRILLA; Diego: «no me gusta, rediséñalo más
+   que adaptar lo que está» + mockup de 2 columnas aprobado). Vista nueva #evo2: bloques propios en grilla, títulos
+   limpios y campos en cuadrícula pareja. Los controles son los de siempre (se mudan adentro con su id), así las
+   reglas, el prellenado del celular y el guardado no cambian. Solo en PC: el celular conserva su acordeón. */
+#sp.evo2-on #spRiel{display:none !important;}
+#kf.evo-grilla .sp-2col{display:none !important;}
 #kf.evo-grilla #fcAusc{display:none !important;}
+.evo2{--e2-borde:#dde3ea;--e2-tinta:#1c2733;--e2-gris:#5d6b7a;--e2-azul:#123a5c;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:12px;align-items:start;margin-bottom:12px;}
+.evo2>.fcard{margin:0 !important;min-width:0;background:#fff !important;border:1px solid var(--e2-borde) !important;border-top:1px solid var(--e2-borde) !important;border-radius:12px !important;box-shadow:0 1px 2px rgba(18,58,92,.05) !important;}
+.evo2>.fcard.e2-full{grid-column:1/-1;}
+.evo2>.fcard>.fcard-hdr{background:transparent !important;border-bottom:1px solid #eef2f5 !important;padding:10px 14px !important;min-height:0 !important;}
+.evo2 .fcard-title{color:var(--e2-azul) !important;font-size:.7rem !important;letter-spacing:.09em !important;}
+.evo2 .fcard-title::before{display:none !important;}
+.evo2>.fcard>.fcard-body{padding:12px 14px !important;}
+.evo2 .mega-card>.fcard-body{padding:12px 14px !important;}
+.evo2 .row{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;margin-bottom:8px;}
+.evo2 .col{flex:0 1 170px;min-width:0;width:auto !important;max-width:none !important;}
+#fcVent2 .sub-sec-title,#fcSecr2>.fcard-body>.sub-sec>.sub-sec-title{display:none !important;}
+.evo2 .col.ws{flex:0 1 96px;}
+.evo2 label{font-size:.64rem !important;font-weight:700 !important;letter-spacing:.05em;text-transform:uppercase;color:var(--e2-gris) !important;}
+.evo2 .check label,.evo2 label.check,.evo2 .ktm-state,.evo2 button{text-transform:none;letter-spacing:0;}
+.evo2 .col>select,.evo2 .col>input:not([type=checkbox]):not([type=radio]),.evo2 #paramsBox input:not([type=checkbox]),.evo2 #paramsBox select{width:100% !important;height:36px !important;border:1px solid var(--e2-borde) !important;border-radius:8px !important;font-size:.9rem !important;color:var(--e2-tinta);background:#fff;padding:0 9px !important;box-sizing:border-box;}
+.evo2 #fSop,.evo2 #fModo{height:34px !important;font-size:.86rem !important;border:1px solid var(--e2-borde) !important;border-radius:8px !important;min-width:150px;}
+.evo2 .sub-sec{border:0 !important;background:transparent !important;padding:0 !important;margin:0 0 10px !important;}
+.evo2 .sub-sec-title{font-size:.66rem !important;color:var(--e2-gris) !important;letter-spacing:.06em;text-transform:uppercase;margin:6px 0 6px !important;}
+.evo2 .desde-kaptus{background:#e8f5ec !important;border-color:#9fd3b2 !important;}
+.evo2 textarea{border:1px solid var(--e2-borde) !important;border-radius:8px !important;}
+@media (max-width:1100px){ .evo2{grid-template-columns:1fr;} }
 @media(max-width:820px){
   .sp-2col{grid-template-columns:1fr;}
   .fcard-body{padding:10px 13px 12px;}
@@ -6048,10 +6058,40 @@ document.addEventListener('wheel', ()=>{
 /** 🧩 Grilla del modal (CONFIG.EVOLUCION_GRILLA, por defecto encendida). En un turno NUEVO la
  *  auscultación no se arrastra del turno anterior: con la tarjeta fuera, nadie la miró hoy. */
 function _evoGrilla(){ return !(window.CFG && CFG.EVOLUCION_GRILLA===false); }
+/** Arma la vista nueva una sola vez: crea los bloques y muda adentro los controles de siempre. */
+function _evo2Armar(){
+  if($('evo2')) return true;
+  const grid=document.querySelector('#kf .sp-2col'); if(!grid) return false;
+  const evo=document.createElement('div'); evo.id='evo2'; evo.className='evo2';
+  grid.parentNode.insertBefore(evo, grid);
+  const nueva=(id,t)=>{ const c=document.createElement('div'); c.className='fcard'; c.id=id;
+    c.innerHTML='<div class="fcard-hdr"><span class="fcard-title"></span></div><div class="fcard-body"></div>';
+    c.querySelector('.fcard-title').textContent=t; return c; };
+  const vent=nueva('fcVent2','Ventilación'), secr=nueva('fcSecr2','Secreciones y kinesiterapia respiratoria');
+  if($('dVentBloque')) vent.lastElementChild.appendChild($('dVentBloque'));
+  const gsa=$('cGSA') && $('cGSA').closest('label') && $('cGSA').closest('label').parentElement;
+  if(gsa) vent.lastElementChild.appendChild(gsa);
+  const man=$('fKTRcnt') && $('fKTRcnt').closest('.sub-sec');
+  if(man) secr.lastElementChild.appendChild(man);
+  const planes=$('fFirma') && $('fFirma').closest('.fcard');
+  const orden=[['fcGen','Paciente y vía aérea',1],['fcSed','Neuro y sedación',0],['fcHemo','Hemodinamia',0],
+    ['fcUpot','UPOT',0],['fcNeuro','Neurología',0],
+    // Los eventos de vía aérea (TQT, decanulación, PVE…) ANTES de la ventilación: regla clínica de la v5.1.
+    ['fcResp','Eventos y procedimientos de vía aérea',1],[vent,null,1],[secr,null,0],['fcImtBox','IMT y EMS',0],
+    ['fcKtmCard','Rehabilitación',1],['fcEvTurno','Eventos del turno',1],[planes,'Cierre del turno',1]];
+  orden.forEach(([x,t,full])=>{
+    const c=typeof x==='string'?$(x):x; if(!c) return;
+    if(t){ const tt=c.querySelector(':scope > .fcard-hdr .fcard-title'); if(tt) tt.textContent=t; }
+    c.classList.toggle('e2-full', !!full);
+    evo.appendChild(c);
+  });
+  return true;
+}
 function _grillaAplicar(turnoNuevo){
   const kf=$('kf'); if(!kf) return;
-  kf.classList.toggle('evo-grilla', _evoGrilla());
-  if(_evoGrilla() && turnoNuevo){
+  const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
+  kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
+  if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
     if(typeof setRuidosExtra==='function') setRuidosExtra('');
   }
