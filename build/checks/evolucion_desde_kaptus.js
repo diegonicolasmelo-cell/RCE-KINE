@@ -30,13 +30,14 @@ const { chromium } = require('playwright-core');
     global._pronoAbiertoTS = () => '';
     global.kaptusControlesDeEpisodio = () => [
       { TURNO_KEY: '2026-08-08-Noche', HORA_TOMA: '2026-08-08 22:00', ESTADO: 'vigente', FIRMA: 'X', datos: { VENT_PEEP: 99 } },
+      { TURNO_KEY: '2026-08-09-Dia', HORA_TOMA: '2026-08-09 08:00', ESTADO: 'vigente', FIRMA: 'ABC', datos: { VENT_PEEP: 5, RESP_SECR_QTY: 'moderada' } },
       { TURNO_KEY: '2026-08-09-Dia', HORA_TOMA: '2026-08-09 10:40', ESTADO: 'vigente', FIRMA: 'ABC', datos: { VENT_PEEP: 7 } },
       { TURNO_KEY: '2026-08-09-Dia', HORA_TOMA: '2026-08-09 13:00', ESTADO: 'anulado', FIRMA: 'ABC', datos: { VENT_PEEP: 50 } }];
     const src = fs.readFileSync(path.join(v2, 'svc_evoluciones.gs'), 'utf8');
     eval(src.replace(/^[\s\S]*?function obtenerEvoTurno/, 'function obtenerEvoTurno').replace(/function obtenerEvolucionesRecientes[\s\S]*$/, ''));
     eval(src.match(/function obtenerEvolucionPrevia[\s\S]*?\n}\n/)[0]);
     const r = obtenerEvoTurno('4', '2026-08-09-Dia', 'p4');
-    eq('trae el control vigente más reciente DE ESTE turno', r.data.kaptus, { hora: '10:40', firma: 'ABC', datos: { VENT_PEEP: 7 } });
+    eq('de cada dato, el último anotado EN ESTE turno (la secreción de las 08:00 sigue)', r.data.kaptus, { hora: '10:40', firma: 'ABC', datos: { VENT_PEEP: 7, RESP_SECR_QTY: 'moderada' } });
     eq('sin controles en el turno, no trae nada', obtenerEvoTurno('4', '2026-08-10-Dia', 'p4').data.kaptus, null);
   }
 
@@ -115,6 +116,21 @@ const { chromium } = require('playwright-core');
   const R5d = await p.evaluate(() => ({ cb: $('cReintub').checked, hora: v('fReintubHoraN1'), raz: v('fReintubRaz'), va: v('fVA'), dialogo: !!document.querySelector('.uiconfirm.on, #uiConfirm.on') }));
   eq('reintubación 14:00 con su motivo, sin cuadro de confirmación', [R5d.cb, R5d.hora, R5d.raz, R5d.dialogo], [true, '14:00', 'Edema laríngeo post extubación', false]);
   eq('…y la vía aérea vuelve a TOT', R5d.va, 'TOT');
+
+  console.log('\n6 · Sedación, presión, FC, secreción, KTM con EMS, IMT y CAM-ICU (25-nov-2026)');
+  await abrir({ actual: null, previa, kaptus: { hora: '10:40', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', SED_TIPO: 'Escalón 3', SED_FARMACOS: 'Fentanyl, Propofol',
+    KAP_PAS: 118, KAP_PAD: 66, KAP_PAM: 83.3, KAP_FC: 112, RESP_SECR_QTY: 'abundante' }, eventos: [
+    { codigo: 'KTM', hora: '11:00', datos: { realizada: true, nivel: 3, ems: true } }, { codigo: 'IMT', hora: '11:30', datos: {} },
+    { codigo: 'EVALUACION', hora: '12:00', datos: { escala: 'CAM_ICU', total: 1 } }] } });
+  const R6 = await p.evaluate(() => ({ sed: v('fSed'), farm: _sedFarmLista(), pa: v('fPA'), fc: v('fFC'), qty: v('fSecrQty'), niv: v('fKTMniv'),
+    ems: $('cEMS').checked, imt: $('cIMT').checked, cam: v('fCAMICU'), txt: genTexto() }));
+  eq('sedación con escalón y fármacos', [R6.sed, R6.farm], ['Escalón 3', ['Fentanyl', 'Propofol']]);
+  eq('PA «PAS/PAD (PAM)» y FC como la pide el formulario', [R6.pa, R6.fc], ['118/66 (83)', 'Taquicárdico']);
+  eq('cantidad de secreción abundante = +++', R6.qty, '+++');
+  eq('KTM nivel 3 con EMS, e IMT', [R6.niv, R6.ems, R6.imt], ['3', true, true]);
+  eq('CAM-ICU positivo', R6.cam, 'pos');
+  await p.evaluate(() => { $('fHEst').value = 'Estable'; $('fDVA').value = 'Sin requerimientos'; });
+  eq('el texto narra la presión', /PA 118\/66 \(PAM 83\) mmHg/.test(await p.evaluate(() => genTexto())), true);
 
   console.log('\n4 · Turno ya guardado: no se pisa; se ofrece el botón');
   await abrir({ actual: Object.assign({}, previa, { TURNO_KEY: '2026-08-09-Dia' }), previa, kaptus });

@@ -3784,6 +3784,9 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
                   <option>Taquicárdico</option>
                   <option>Bradicárdico</option>
                 </select></div>
+              <!-- 25-nov-2026 (Diego: «PAM, FC y presión deberían mandarse y recibirse en RCE»): la presión del
+                   control del celular, «PAS/PAD (PAM)». Va en la columna HEMO_PA, que estaba sin uso. -->
+              <div class="col wa"><label>PA (PAM)</label><input type="text" id="fPA" maxlength="20" placeholder="120/70 (83)" style="width:100px;"></div>
               <div class="check cr wa"><input type="checkbox" id="cArritmia" onchange="hArritmia()"><label for="cArritmia">Arritmia</label></div>
               <div class="col wa hidden" id="gArritmiaTipo"><label>Tipo</label><input type="text" id="fArritmiaTipo" placeholder="FA, extrasístoles..."></div>
               <div class="check cr wa"><input type="checkbox" id="cMetaPAM" onchange="hMetaPAM()"><label for="cMetaPAM">Meta PAM</label></div>
@@ -6847,6 +6850,18 @@ function _kaptusAlFormulario(k){
   if(opcion('fSecrReol',d.RESP_SECR_REOL)) marca('fSecrReol');
   // DVA: el celular sabe si hay o no, no la dosis. Sin DVA en el celular ⇒ «Sin requerimientos».
   if(!d.HEMO_DVA && $('fDVA') && v('fDVA')!=='Sin requerimientos'){ $('fDVA').value='Sin requerimientos'; if(typeof hMultiDVA==='function') hMultiDVA(); marca('fDVA'); }
+  // 25-nov-2026 · Sedación: tipo/escalón y fármacos (Diego: «que pase fármacos y escalón»).
+  if(d.SED_TIPO && opcion('fSed',d.SED_TIPO)){
+    if(typeof hSed==='function') hSed(); marca('fSed');
+    if(d.SED_FARMACOS && typeof _sedFarmSet==='function'){ _sedFarmSet(String(d.SED_FARMACOS).split(/\s*,\s*/)); marca('sedFarmacos'); }
+  }
+  // Presión y FC del monitoreo: «PAS/PAD (PAM)» en PA, y la FC como la pide el formulario.
+  const pas=Number(d.KAP_PAS), pad=Number(d.KAP_PAD), pam=Number(d.KAP_PAM), fc=Number(d.KAP_FC);
+  if(pas>0 && pad>0 && $('fPA')){ $('fPA').value=pas+'/'+pad+(pam>0?' ('+Math.round(pam)+')':''); marca('fPA'); }
+  if(fc>0 && opcion('fFC', fc<60?'Bradicárdico':fc>100?'Taquicárdico':'Eucárdico')){ marca('fFC'); $('fFC').title=tip+' · FC '+fc+' lpm'; }
+  // Cantidad de secreción: escasa/moderada/abundante del celular = +/++/+++ del RCE.
+  const _q={escasa:'+',moderada:'++',abundante:'+++'}[String(d.RESP_SECR_QTY||'').toLowerCase()];
+  if(_q && typeof hSecrQty==='function'){ if(_secrQty!==_q) hSecrQty(_q); marca('secrQtyRow'); }
   _kaptusTurno=k;
   _kaptusAviso(k, n, false);
   return n;
@@ -6953,6 +6968,21 @@ function _kaptusEventosAlFormulario(k){
       marca(rama[0]); hecho.push('Reintubación '+reint.hora);
     }
   }
+  // 25-nov-2026 · Rehabilitación y delirio desde el celular (Diego: «CAM-ICU como evaluación, IMT como
+  // evento, EMS como evento dentro de KTM»). Lo ya marcado en el PC manda.
+  const ktm=ult(['KTM']), imt=ult(['IMT']);
+  const cam=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='CAM_ICU').pop();
+  if(ktm && !v('fKTMniv')){
+    const kd=ktm.datos||{};
+    if(kd.realizada===false || kd.realizada==='false'){ setKTMstate('n'); marca('bKTMn'); hecho.push('KTM no realizada'); }
+    else if(kd.nivel){ setKTMstate('r'); setKTMniv(String(kd.nivel)); marca('bKTMr'); hecho.push('KTM nivel '+kd.nivel); }
+    if(kd.ems===true || kd.ems==='true'){ const c=$('cEMS'); if(c && !c.checked){ c.checked=true; show('dEMS'); marca('cEMS'); hecho.push('EMS'); } }
+  }
+  if(imt){ const c=$('cIMT'); if(c && !c.checked){ c.checked=true; show('dIMT'); marca('cIMT'); hecho.push('IMT'); } }
+  if(cam && !v('fCAMICU')){
+    const t=(cam.datos||{}).total, val=(t===1||t==='1')?'pos':(t===0||t==='0')?'neg':'ne';
+    if(opcion('fCAMICU',val)){ marca('fCAMICU'); hecho.push('CAM-ICU '+(val==='pos'?'(+)':val==='neg'?'(−)':'no evaluable')); }
+  }
   if(hecho.length){ try{ _lineaFinaVA(); _pintarFilaEventoVA(); }catch(e){} _formDirty=true; if(typeof _rtxtLive==='function') _rtxtLive(); }
   return hecho;
 }
@@ -7007,7 +7037,7 @@ function fillForm(s) {
   if(s.PAC_SEXO){ $('fSexo').value=s.PAC_SEXO; calcPI(); }
   set('fDx',s.PAC_DIAGNOSTICO); set('fRem',s.PAC_DIAG_REM);
   set('fCharlson',s.PAC_CHARLSON); set('fIngTipo',s.PAC_INGRESO_TIPO);
-  set('fFC',s.HEMO_FC); set('fPIC',s.HEMO_PIC); set('fPPC',s.HEMO_PPC);
+  set('fFC',s.HEMO_FC); set('fPA',s.HEMO_PA); set('fPIC',s.HEMO_PIC); set('fPPC',s.HEMO_PPC);
   // Neuromonitoreo: los dispositivos primero, y `false` para que un valor
   // guardado sin su casilla (evoluciones anteriores a 5.72) siga viéndose.
   chk('cDVE',s.NEURO_DVE); set('fDVEalt',s.NEURO_DVE_ALTURA); chk('cPICcaptor',s.NEURO_PIC_CAPTOR);
@@ -8318,7 +8348,7 @@ function guardar() {
     SED_GCS_TOT:$('lblGCS')?.textContent||'', SED_BNM:bv('cBNM'),
     HEMO_ESTADO:v('fHEst'), HEMO_DVA:v('fDVA'), HEMO_MULTI_DVA:bv('cMultiDVA'),
     HEMO_NUM_DVA:v('fDVAcnt'), HEMO_TENDENCIA:bv('cHTrend'), HEMO_TEND_TIPO:v('fHTT'),
-    HEMO_FC:v('fFC'), HEMO_PIC:n0(v('fPIC')), HEMO_PPC:n0(v('fPPC')),
+    HEMO_FC:v('fFC'), HEMO_PA:v('fPA'), HEMO_PIC:n0(v('fPIC')), HEMO_PPC:n0(v('fPPC')),
     NEURO_DVE:bv('cDVE'), NEURO_DVE_ALTURA:n0(v('fDVEalt')), NEURO_PIC_CAPTOR:bv('cPICcaptor'),
     HEMO_ARRITMIA:bv('cArritmia'), HEMO_ARRITMIA_TIPO:bv('cArritmia')?v('fArritmiaTipo'):'',
     HEMO_META_PAM:bv('cMetaPAM'), HEMO_PAM:bv('cMetaPAM')?n(v('fPAM')):'',
@@ -11293,6 +11323,7 @@ function genTexto() {
   if(!dva || dva==='Sin requerimientos') h+=' s/DVA';
   else h+=' c/DVA en '+dva.replace(/^DVA\s*/i,'').toLowerCase().replace(/dosis (baja|media|alta)/,'dosis $1s');
   if($('cMetaPAM')?.checked && v('fPAM')) h+=` para meta PAM ${v('fPAM')} mmHg`;
+  if(gv('fPA')) h+=`, PA ${String(gv('fPA')).replace(/\((\d+)\)/,'(PAM $1)')} mmHg`;
   if($('cHTrend')?.checked){ const tt=gv('fHTT')||''; h+=`, con tendencia a la ${tt}`; } _B('hdn'); L.push(h+'.');
   } else _B('hdn');
   const _pic=gv('fPIC'), _ppc=gv('fPPC');
