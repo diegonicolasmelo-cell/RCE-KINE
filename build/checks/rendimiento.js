@@ -54,7 +54,9 @@ const path = require('path');
     eq0('Día↔Noche no recarga el censo de camas', TOGGLE.filter(x => x === 'GET_TODAS_CAMAS').length, 0);
     eq0('Día↔Noche lee evos a lo sumo una vez (fechas nuevas)', TOGGLE.filter(x => x === 'GET_EVOS_DEL_DIA').length <= 1, true);
     eq0('el resto son solo asignaciones de turno en 2º plano',
-        TOGGLE.every(x => ['GET_ASIGNACION_TURNO', 'GET_EVOS_DEL_DIA'].indexOf(x) > -1), true);
+        TOGGLE.every(x => ['GET_ASIGNACION_TURNO', 'GET_EVOS_DEL_DIA', 'GET_HISTORIAL_UNIDAD'].indexOf(x) > -1), true);
+    // ⚡ v7.14: la sábana de la unidad se precarga UNA vez después del arranque (no por cada cambio).
+    eq0('la sábana de la unidad se precarga a lo sumo una vez', TOGGLE.filter(x => x === 'GET_HISTORIAL_UNIDAD').length <= 1, true);
   }
   // instrumentar renderGrid
   await p.evaluate(() => { window.__n.grid = 0; const o = window.renderGrid;

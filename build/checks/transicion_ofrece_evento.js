@@ -151,6 +151,8 @@ const RUT_SEMILLA = '11.111.111-1';
     $('sp').classList.add('on'); $('cBed').value = '6';
     // La firma es obligatoria y es un <select>: hay que sembrarle la opción.
     const sf = $('fFirma');
+    // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+    document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
     if (sf) { const o = document.createElement('option'); o.value = 'KTST'; o.textContent = 'KTST'; sf.appendChild(o); sf.value = 'KTST'; }
     guardar();                                   // 1.º intento: sale el aviso, no guarda
     await new Promise(r => setTimeout(r, 120));

@@ -19,6 +19,175 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## v7.12 → v7.15 (22/23-nov-2026) — RCE by Kaptus: enlace inmediato, historia para la entrega, sábana rápida y RCE más sobrio
+
+Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `probarEnlaceRce()` → «listo».
+
+- **7.12 · Enlace inmediato.** `desdeKaptus` (svc_kaptus): el servidor de Kaptus reenvía cada control y evento al
+  guardarse. Llave `KAPTUS_SERVIDOR_TOKEN` (la genera `kaptusGenerarLlaveEnlace()`), interruptor
+  `CONFIG.KAPTUS_ENLACE_ACTIVO`. La cama decide el episodio; firma por `KINESIOLOGOS.EMAIL`. Hoja `KAPTUS_EVENTOS`.
+  Eventos libres de Kaptus llegan como `NOTA`.
+- **7.13 · Historia para la entrega.** CAMAS_ESTADO suma `HISTORIA_ENTREGA/FIRMA/FECHA` (al final). Botón 📝 en la
+  tarjeta; ≤600 letras; el servidor cambia nombre y RUT por «Paciente»; aviso si trae dirección, teléfono, familiar,
+  previsión o ficha. Viaja con el traslado y se borra al egreso. Puerta `historiasEntrega` para Kaptus (que no la
+  guarda). Diego descartó guardarla en un PC del hospital: no se alcanza desde Google ni es más anónimo.
+- **7.14 · Sábana rápida.** 🔑 Por qué Kaptus Estación vuela: baja los datos una vez y no vuelve a preguntar. El RCE
+  hacía 6 lecturas de hoja por cada cambio de cama. `GET_HISTORIAL_UNIDAD` trae a todos los pacientes en cama en un
+  viaje (evoluciones en columnas) y el navegador lo guarda en memoria (`_HU`): cambiar de cama no sale a Google.
+  `medirHistorial()` para medir en la planilla real. 🪤 CTAF mostraba solo FR/SpO₂/UMA: el modo pasó de «OAF/CTAF» a
+  «CTAF» en ago-2026 y nadie actualizó las listas — guardia `ctaf_campos.js`. Evento `TRASLADO` de Kaptus mueve al
+  paciente en el RCE antes de procesar los controles que vienen detrás.
+- **7.15 · RCE sobrio (pedido de Diego del 23-nov).** Historial = solo Sábana (24 h por defecto · Estadía · Por turno),
+  barra arriba y abajo, arrastre con el mouse, ⚠ fuera de rango (rangos de Diego: FC<50/>120, PAM<65, SpO₂<90,
+  FR>30, FiO₂>60, PEEP>12, Pplat>30, ΔP>15, Tobin>105), Imprimir = 24 h + eventos de la estadía. Registro: Documentos,
+  Listado de pacientes (censo fresco) y Hojas del día. Entrega sin selección, con el turno LÓGICO. Ventiladores solo
+  tablero. Tarjeta sin ECF/Barthel/Charlson. Fuera mascota, festividades y tutorial (CSS + funciones en no-op; el
+  código queda). Formulario: fase como lista desplegable, pendiente en texto libre (viaja al celular con el plan), sin
+  Nota del turno, «Eventos del turno», KTR = mayor entre controles de Kaptus del turno y lo anotado. ✏️ de la tarjeta
+  abre solo la identificación (`GUARDAR_IDENTIFICACION`). Camas de prueba 19/20 = «Cama de prueba 1/2».
+  Archivados se queda como pestaña (Diego lo consulta con el equipo).
+- Guardias retiradas con razón: `equipos_lista_ui` (la lista/ronda pasa al celular), `fiestas_patrias` y `tutorial`
+  (funciones apagadas). Ajustadas: `sabana`, `hoja_uci` (pinta la hoja directo: sus lectores HJ_F siguen vivos en la
+  Sábana), `episodio_turno`, `lista_y_filtros`, `nota_synapse_cumple`, `reporte_colega`, `rendimiento`,
+  `regresion_ui`, `ficha_y_antes`. Batería: 146 verdes, las mismas 6 rojas previas.
+- **7.15 · Ronda de equipos desde el celular (23-nov).** Kaptus manda dos eventos nuevos: `FILTRO` (la fecha
+  que se VE en la etiqueta: `{k:'hme'|'tc'|'hepa', fecha}`) y `RONDA` (cama revisada, con los hallazgos). El RCE los
+  aplica ANTES del candado de Pulse, como los traslados y los equipos: `equipoFiltroFecha` con `origen:'kaptus'`
+  (manda la última edición, el sello `DISP_EDIT_JSON` dice de dónde vino) y `equipoCheck` (la cama queda revisada en
+  `CHECK_EQUIPOS` con la firma de quien pasó la ronda). Cada uno va en su `try`: una cama de prueba fuera de
+  `NUM_CAMAS` o un dato raro no tumba el lote. Guardia `kaptus_enlace.js` §10. Solo cambia `servicios`.
+- **7.15 · Sin navegar fechas ni turnos (23-nov, Diego: «al ver la sábana entendemos cuánto tiempo ha
+  pasado… si queremos ver qué paciente estaba tal fecha está Registro»).** La barra muestra el turno
+  vigente (`#turnoTxt`) y cambia sola con el reloj. ◀ ▶, la fecha y el interruptor Día/Noche quedan
+  ESCONDIDOS en la página, no borrados: medio index lee `gDate` y `SHIFT`. 🪤 Costo dicho a Diego: ya
+  no se puede escribir a mano la evolución de un turno ya cerrado (el «registro atrasado» del
+  interruptor). Se devuelve quitando la clase `hidden`. Guardia `movil.js` adaptada.
+- **7.15 · Lo que Kaptus registró ANTES del enlace no llegaba a la sábana (23-nov).** El servidor de
+  Kaptus reenvía solo lo que se sube después de encender el enlace. Ahora cada celular manda, una
+  sola vez, los controles y eventos de los pacientes en cama marcados `relleno:true`. El RCE los
+  GUARDA y no los APLICA: lo marcado como relleno, o un id que ya está en `KAPTUS_CONTROLES` o
+  `KAPTUS_EVENTOS`, no mueve camas, equipos ni filtros (repetir un traslado viejo movería al paciente
+  de nuevo). Traslados, equipos, filtros y rondas viejos ni siquiera viajan en el relleno. Guardia
+  `kaptus_enlace.js` §11.
+- **7.15 · Caché de la sábana en el navegador (23-nov).** `medirHistorial()` en la unidad: 18 camas,
+  4,8 s promedio por paciente (casi 4 s aunque tenga 2 evoluciones: lo caro es abrir las hojas),
+  unidad completa 7 s y 2 MB, pagados en CADA apertura porque `_HU` vivía en la memoria de la
+  pestaña. Se ofreció la caché en Google (CacheService, nada en el PC); Diego eligió el navegador.
+  La respuesta de `GET_HISTORIAL_UNIDAD` se guarda tal cual en IndexedDB (`rce-cache`/`historial`)
+  con el día calendario; al arrancar se usa si es del MISMO día y por detrás llega la fresca. 🔒 Dura UN
+  DÍA y vence a las 00:00 (Diego, 23-nov: «de noche los computadores con internet corren más
+  rápido»; primero había quedado hasta el cambio de turno): otro día ⇒ se borra sin usarse, y con el
+  RCE abierto un reloj de un minuto la borra al pasar la medianoche.
+- **7.15 · Suspensión de sedación y de BNM, automáticas (23-nov, Diego: «que sea automático cuando
+  se guarda el control»).** Las decide Kaptus al guardar: compara el control con el VIGENTE anterior
+  del episodio (los corregidos los reemplaza su corrección); si antes había sedantes y ahora
+  ninguno ⇒ `SUSPENSION_SEDACION` (con los fármacos), si antes había BNM y ahora no ⇒ `FIN_BNM`.
+  Bajar la dosis o cambiar de sedante no es suspensión, y una corrección no genera nada. El RCE solo
+  tenía que conocer los dos códigos (`KAPTUS_EVENTOS` y `_SAB_EV_KAPTUS`): sin eso los rechazaba
+  como `EVENTO_DESCONOCIDO`. Guardia `kaptus_enlace.js` §12.
+  · Mismo día, Diego: «puede ser lo mismo con las DVA» ⇒ `SUSPENSION_DVA` con vasopresores E inótropos
+  (como ya los agrupa `dvaDe` del texto de Kaptus). En el texto de la evolución NO se narra como
+  evento: la línea de hemodinamia ya dice «se suspende noradrenalina durante el turno».
+- **7.15 · La evolución del RCE se alimenta del celular (23-nov, Diego: «en la evolución deberían
+  cambiarse igual los valores para que el texto esté actualizado»; eligió «automático»).** Hasta
+  aquí los controles de Kaptus solo llenaban la sábana: el formulario replicaba el turno anterior y
+  el texto salía con esos valores. Ahora `GET_EVO_TURNO` manda `kaptus` = el ÚLTIMO control vigente
+  de Kaptus del turno, y `_kaptusAlFormulario` lo carga encima de la réplica: parámetros, FiO2,
+  SpO2, GCS, SAS, secreciones (si el valor existe tal cual en la lista) y «Sin requerimientos» de
+  DVA cuando el celular no trae ninguna (la dosis no la sabe). Cada campo queda `.desde-kaptus`
+  (verde, con la hora). 🔒 Vía aérea y soporte NO (cambian solo con su evento); el modo solo con la
+  misma vía aérea y soporte. Turno ya guardado: no se pisa, aparece «📱 Actualizar con el celular».
+  🪤 Los parámetros son `type=number`: el decimal va con PUNTO aunque la planilla guarde coma.
+  Se carga ANTES de `_snapIniEstado`, para que las cascadas no lo tomen como cambio. Guardia
+  `evolucion_desde_kaptus.js`.
+  · Mismo día, Diego: «debe sincronizar a la vía aérea actual… generalmente irá adelante siempre
+  [Kaptus]… hay que dar la opción de modificarlo en el RCE». Se dio vuelta el 🔒 de arriba: la vía
+  aérea y el soporte del celular MANDAN, pero se aplican DESPUÉS de la foto de llegada y por la
+  puerta de la 7.00 — el evento de vía aérea que el celular registró en el turno (`kaptus.eventosVA`,
+  con su código) se ANUNCIA en «¿Qué pasó hoy con la vía aérea?» (`setEventoVA`), que desbloquea
+  la vía aérea y abre su bloque. El RCE sigue exigiendo el detalle (PVE o tipo de extubación) antes
+  de guardar: así `EXT_OCURRIO` y los relojes no se pierden. Sin evento en el celular la vía aérea
+  NO se mueve (línea fina 7.00) y el encabezado lo avisa. 🪤 El CNAF del RCE es soporte
+  «Oxigenoterapia/OAF» + modo «CNAF», no soporte «CNAF».
+- **7.15 · Nombre y edad al celular, y perfil «Médico UCI» (24-nov).** Diego: «dejemos que todos vean
+  el nombre por mientras… luego lo adaptamos a privacidad porque no está funcionando como debería»;
+  el médico ve nombre y edad. `kaptusHistoriasEntrega` devuelve además `pacientes:[{cama, nombre,
+  edad}]` de las camas ocupadas pedidas. NUNCA el RUT; la historia sigue anonimizada aparte. El
+  servidor de Kaptus los pasa sin guardarlos y el teléfono los tiene solo en memoria. Interruptor
+  `CONFIG.KAPTUS_NOMBRES_CELULAR` (TRUE por defecto en el código; FALSE = solo cama, sin pegar
+  nada). El perfil médico vive en Kaptus (rol MEDICO en la hoja `usuarios`); el RCE no cambia por
+  él. 🔴 A los médicos NO se les pasa el enlace del RCE: no pide clave. Guardia
+  `historia_entrega.js` §3 adaptada.
+- **7.15 · Historia de la entrega sin tope de 600 (24-nov, Diego: «se hace muy corto»).**
+  `HISTORIA_MAX` = 6000, solo como resguardo ante un documento pegado entero; el contador ya no
+  muestra un límite. En el celular, una historia larga se desplaza dentro de su recuadro.
+- **Reglas de filtros dictadas por Diego (24-nov), ANOTADAS y SIN programar (está leyendo la
+  propuesta):** HEPA es del VENTILADOR (rama espiratoria): sin ventilador en uso, o desvinculado,
+  no hay HEPA. PB 840, PB 980 y AVEA usan uno por estadía (`HEPA_FIJO_EQUIPOS`); el resto, 72 h.
+  HME = humidificación pasiva, 48 h, con TOT o TQT ventilado o no; con humidificación activa (MR850,
+  o CTAF = Airvo 2 por TQT) no hay HME. TrachCare 72 h siempre con vía aérea artificial. Día 0 al
+  ingresar o al instalar la vía aérea; botón «Cambiar» con fecha ESCRITA A MANO. 🔑 La fecha de la
+  etiqueta corta a las 20:00 (de 20:00 a 19:59 va la fecha del día siguiente); el turno del RCE
+  sigue a las 21:00 a propósito (margen para terminar de evolucionar) — son dos relojes distintos.
+- **7.15 · Prellenado de los eventos del celular en la evolución (24-nov, Diego: «completo el registro
+  y los eventos en mi celular, voy al RCE, abro la evolución y ya va a estar completado»).**
+  `GET_EVO_TURNO` manda `kaptus.eventos` = TODOS los eventos de Kaptus del turno con su detalle.
+  `_kaptusEventosAlFormulario` llena el bloque PVE · extubación · reintubación como si el colega
+  hiciera los clics: PVE sí/no, superada/fracasada, superada sin extubar con su razón, extubación con
+  su hora, sin PVE con su tipo (sin protocolo / autoextubación / accidental) y su motivo, PVE no
+  realizada con su razón, y reintubación con hora y motivo (sin el cuadro de confirmación: ya la
+  confirmó quien la registró). Reglas: si hay dos del mismo tipo manda el ÚLTIMO (Diego: «difícil
+  que pase, pero se tomaría lo último»); NADA se pisa (con la PVE ya declarada, el celular no toca el
+  bloque); se aplica DESPUÉS de `_snapIniEstado`, así que el guardado sigue exigiendo lo que el
+  celular no sabe (modo de la PE, detalle de «Otra»…). 🪤 Los motivos de extubación sin PVE no
+  calzan: Kaptus tiene AET y ventilación domiciliaria, que el RCE no tiene (van como «Otro» con el
+  texto) y el RCE tiene «Post pabellón» y «Dependiente de presión positiva», que Kaptus no tiene.
+  🔑 Sin duplicados: la extubación cuenta UNA vez, por la evolución del RCE (`EXT_OCURRIO`); la de
+  `KAPTUS_EVENTOS` no suma a cifras mientras `KAPTUS_EVENTOS_OFICIALES` sea FALSE. Si algún día se
+  enciende, hay que deduplicar antes. Guardia `evolucion_desde_kaptus.js` §5.
+- **7.15 · Valores imposibles fuera de la sábana (24-nov, Diego: «una colega puso el volumen
+  corriente en la frecuencia… Vt 26»).** Kaptus ya no deja guardar un valor fuera de rango; el RCE
+  (`_KAPTUS_RANGOS` en `_kaptusLimpiarDatos`) es la segunda red para un celular con versión vieja:
+  el dato imposible no entra, el resto del control sí. Guardia `kaptus_enlace.js` §13.
+- **7.15 · Dos acuerdos de KINE-RCE-NEXT traídos al RCE (25-nov, Diego: «parte con eso»).**
+  ① **Razones de «PVE no realizada» = Protocolo de Destete, en dos niveles** (acuerdo 2.5 de NEXT):
+  «No aplica el protocolo» (AET · VMI menor a 24 horas · VM domiciliaria, vale el episodio) y
+  «Criterio de la evaluación diaria» (8 razones, vale hoy), más «Otra» con motivo. Misma lista y
+  mismos textos en Kaptus (`RAZONES_PVE_NO_REALIZADA_GRUPOS`). Las razones viejas quedan en las filas
+  guardadas y en la estadística (se agrupa por texto); el formulario no las recarga al reabrir.
+  Salieron de la pantalla: «Sin condiciones ventilatorias», «Sedación profunda / BNM», «Compromiso
+  de conciencia», «Secreciones abundantes», «Indicación médica de mantener soporte» y «Procedimiento
+  o pabellón programado» (van por «Otra» si hacen falta). Los motivos de extubación SIN PVE se
+  unificaron SUMANDO, sin quitar: el RCE ganó AET y VM domiciliaria; Kaptus ganó «Dependiente de
+  presión positiva» y «Post pabellón». Guardias `pve_otra_motivo`, `pve_otra_pantalla` y `v42`
+  actualizadas con la razón escrita.
+  ② **La hemodinamia se pide; ya no se afirma sola** (acuerdo 6.1 de NEXT): `fHEst` y `fDVA` nacen
+  vacíos, `guardar()` los exige como la firma y el aviso lleva al campo; los DOS motores de texto
+  dejaron de usar «Estable» por defecto (sin estado no hay línea de HDN). 16 guardias que guardaban
+  sin hemodinamia la llenan ahora junto a la firma. Guardia nueva `hemodinamia_se_pide.js` (vista
+  roja contra el código viejo). Si el navegador no deja guardar, todo sigue como antes. Guardia `historial_cache.js`.
+
+## v7.11-sabana-kaptus (18-nov-2026) — enlace RCE Kaptus: la puerta de Manuel, la subida de controles y la Sábana
+
+Rama `enlace-kaptus`, salida de `modal-sin-filtros` (trae la 7.10). Sin publicar: Diego la prueba primero.
+
+- **Etapa 1 de Manuel, traída de `rce-kine-unificado`** sin cambios: `svc_pulse.gs` (puerta `doPost`: login con PIN por funcionario, lectura de camas), `COORD_PIN_RESTABLECER`, columnas `PIN_*` al final de KINESIOLOGOS y `CONFIG.PULSE_ACTIVO` (nace FALSE: la puerta responde «PUERTA_CERRADA» y el RCE queda igual). Guardia `pulse_lectura.js` (de Manuel).
+- **Etapa 2: `subirControles`** (`svc_kaptus.gs`). Hoja nueva `KAPTUS_CONTROLES`, una fila por control con el ID del teléfono (reintentar no duplica; solo el autor reemplaza). El turno sale de la HORA DE TOMA. Una hora de gracia tras el corte, solo para lo tomado antes del corte (Diego, 17-nov). Lista cerrada de datos con los nombres de EVOLUCIONES (+ `KAP_FC`, `KAP_PAS/PAD/PAM`, que el RCE no guarda como valor); un RUT se vacía. Episodio distinto al de la cama ⇒ `ESTADO='revisar'`. No toca EVOLUCIONES ni CAMAS_ESTADO ni ninguna cifra. Guardia `kaptus_subida.js`.
+- **La Sábana** (pestaña del Historial + botón 🗒️ en la tarjeta de la cama). Decisiones de Diego del 18-nov: flechas ← → por TODAS las camas ocupadas; la evolución del RCE se muestra SIEMPRE, con «editar» que la abre (un turno pasado viaja la vista a ese día, como el ◀ ▶); rango Turno / 24 h / Estadía. Las filas usan los lectores de `HJ_F` (Hoja UCI): un dato, una regla. Sin Kaptus, una columna por evolución. Guardia `sabana.js`.
+- 🪤 `localeCompare` ordena la puntuación ANTES de los dígitos: la evolución («~») quedaba primera. Se compara por código.
+- 🪤 `hoja_uci.js` fijaba «Resumen es la primera pestaña»; ahora la primera es la Sábana y ⏱️ sigue abriendo en Resumen.
+- **Pendiente**: la franja dentro del modal («Traer último control» / «Traer resumen del turno») y, del lado de Kaptus, mandar los controles con este contrato.
+- Se pegan: index (cohete) + servicios + api + esquema + webapp + mantenimiento, y `crearORepararEstructura()`.
+
+## v7.10-modal-sin-filtros (18-nov-2026) — la tarjeta de filtros sale del modal y queda reservada
+
+**Pedido de Diego:** «saca la hoja de filtros completa… déjala reservada; después la agregamos en otro lado». La tarjeta 🧰 Dispositivos (HME, HEPA, Trach Care y humidificación activa) ya no se ve en el modal de evolución.
+
+- **Solo pantalla.** La clase `reservada` (`display:none!important`) la esconde siempre; la lógica de «aplica / no aplica» sigue corriendo y las casillas siguen en el HTML, así que el guardado manda las mismas fechas, el fechado automático al conectar a VM sigue y la hoja impresa, la campana y «Cambios de esta noche» no cambian. Las fechas se editan en Ventiladores → lista.
+- 🪤 **La humidificación activa queda sin puerta en pantalla**: conserva el valor heredado de la cama, pero nadie puede marcarla ni desmarcarla hasta que la tarjeta vuelva a algún lado. Se le avisó a Diego.
+- Devolverla = quitar `reservada` del `div#fcDisp`. Guardia `filtros_reservados.js`.
+- Solo index (cohete). Sin esquema.
+
 ## Publicación 7.09 (4-nov-2026) — Versión 66 en la implementación que usa el equipo
 
 Manuel: «haz el deploy en appscript, quiero verlo». Desde `main` (bd88b6c, PR #12):

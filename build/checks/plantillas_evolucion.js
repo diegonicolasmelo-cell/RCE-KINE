@@ -138,6 +138,8 @@ const HACE3 = hace(3), HACE1 = hace(1);
       $('r_vt').value = '500'; $('r_fr').value = '20'; $('r_peep').value = '8'; $('r_fio2').value = '30'; $('r_spo2').value = '98';
       $('fDx').value = 'ACV isquémico'; $('fDias').value = '1'; $('fSed').value = 'Escalón 6'; hSed(); $('fSAS').value = '1'; $('fSASmeta').value = '1';
       document.getElementById('fFirma').innerHTML = '<option value="MCC">MCC</option><option value="DMV">DMV</option>';
+      // 25-nov-2026: la hemodinamia nace vacía y se pide al guardar (acuerdo 6.1 de NEXT), como la firma.
+      document.getElementById('fHEst').value = 'Estable'; document.getElementById('fDVA').value = 'Sin requerimientos';
       document.getElementById('fFirma').value = 'MCC';
       if (document.getElementById('fPVEval').value !== 'si') hPVEtoggle('si');
       const r = document.querySelector('input[name="pveRes"][value="frustra"]'); r.checked = true; hPVEres();

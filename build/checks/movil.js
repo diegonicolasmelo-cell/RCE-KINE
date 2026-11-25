@@ -47,12 +47,12 @@ const archivo = path.resolve(process.argv[2] || path.join(__dirname, '..', '..',
     const lg = document.querySelector('.hlogo'), ck = $('clk');
     r.logoChico = lg.getBoundingClientRect().height <= 32;
     r.logoConReloj = Math.abs(fila(lg) - fila(ck)) < 20;
+    // 7.15 (23-nov): ya no se navega entre fechas y turnos. La barra muestra el turno vigente
+    // y las flechas, la fecha y el interruptor quedan escondidos (el resto de la app los lee).
     const bts = [...document.querySelectorAll('.hnav .hbtn')];
-    const gd = $('gDate'), tg = $('sTgl');
-    r.flechasConFecha = bts.length === 2 && bts.every(x => Math.abs(fila(x) - fila(gd)) < 8);
-    r.turnoEnLaFila = Math.abs(fila(tg) - fila(gd)) < 8;
-    r.fechaAncha = gd.getBoundingClientRect().width > innerWidth * 0.35;
-    r.turnoSoloIconos = [...document.querySelectorAll('.stxt')].every(x => getComputedStyle(x).display === 'none');
+    const gd = $('turnoTxt'), tg = $('sTgl');
+    r.sinNavegacion = [$('gDate'), tg, ...bts].every(x => getComputedStyle(x).display === 'none');
+    r.turnoVisible = gd.getBoundingClientRect().width > 40 && /Día|Noche/.test(gd.textContent);
     r.filaFechaBajoMarca = fila(gd) > fila(lg);
     const bu = document.querySelector('.hsearch input');
     r.buscadorAbajoYAncho = fila(bu) > fila(gd) && bu.getBoundingClientRect().width > innerWidth * 0.5;
@@ -67,10 +67,8 @@ const archivo = path.resolve(process.argv[2] || path.join(__dirname, '..', '..',
   });
   eq('móvil: logo chico (≤32 px)', HDR.logoChico, true);
   eq('móvil: logo en línea con el reloj', HDR.logoConReloj, true);
-  eq('móvil: ◀ y ▶ flanquean la fecha en UNA fila', HDR.flechasConFecha, true);
-  eq('móvil: el turno acompaña esa fila', HDR.turnoEnLaFila, true);
-  eq('móvil: la fecha respira (>35% del ancho)', HDR.fechaAncha, true);
-  eq('móvil: turno solo con íconos ☀️/🌙', HDR.turnoSoloIconos, true);
+  eq('sin flechas, fecha ni interruptor de turno a la vista', HDR.sinNavegacion, true);
+  eq('se ve el turno vigente', HDR.turnoVisible, true);
   eq('móvil: la fila de fecha va bajo la marca', HDR.filaFechaBajoMarca, true);
   eq('móvil: buscador abajo, a todo el ancho', HDR.buscadorAbajoYAncho, true);
   eq('móvil: nada se desborda de la pantalla', HDR.sinDesborde, true);

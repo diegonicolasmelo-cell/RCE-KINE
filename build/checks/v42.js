@@ -281,7 +281,8 @@ const { chromium } = require('playwright-core');
     $('kf').reset(); $('cBed').value = '3'; $('fVA').value = 'TOT'; cascadeVA(); $('fSop').value = 'VM'; cascadeSop();
     $('fModo').value = 'CPAP/PS'; renderParams();
     $('fPVEval').value = '';   // hidden: form.reset() no lo limpia (lo hace abrirPanel)
-    hPVEtoggle('no'); $('fPveSCraz').value = 'Sedación profunda / BNM';
+    // 25-nov-2026: razón del Protocolo de Destete (la de antes, «Sedación profunda / BNM», ya no se ofrece).
+    hPVEtoggle('no'); $('fPveSCraz').value = 'Conciencia o sedación que no permita SAS 3-4';
     const t2 = genTexto();
     return { t1, t2 };
   });
@@ -291,7 +292,7 @@ const { chromium } = require('playwright-core');
      /Se instala válvula de fonación por 30 minutos, con tolerancia buena/.test(T.t1), true);
   eq('texto · GSA con sus valores', /GSA: pH 7,38, PaCO2 40 mmHg/.test(T.t1), true);
   eq('texto · no-PVE dice la razón y que mantiene soporte',
-     /No se realiza PVE en este turno por sedación profunda \/ BNM\. Mantiene soporte ventilatorio\./.test(T.t2), true);
+     /No se realiza PVE en este turno por conciencia o sedación que no permita SAS 3-4\. Mantiene soporte ventilatorio\./.test(T.t2), true);
   eq('texto · no-PVE NO narra ninguna extubación', /extub/i.test(T.t2), false);
 
   console.log(errs.length ? ('\nERRORES JS:\n' + errs.join('\n')) : '\nsin errores JS');

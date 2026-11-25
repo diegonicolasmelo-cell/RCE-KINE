@@ -62,7 +62,7 @@ const path = require('path');
     FASES=['Weaning','Rehabilitación','Neuroprotección'];
     $('kf').reset(); $('cBed').value='3';
     fillFormReplica({FASE_JSON:'["Weaning"]',VENT_VIA_AEREA:'TQT',VENT_SOPORTE:'VM'});
-    const her=_faseHeredada, amber=!!document.querySelector('#faseChips .fase-chip.her'),
+    const her=_faseHeredada, amber=document.getElementById('faseChips').classList.contains('fase-heredada') && (document.getElementById('faseSel')||{}).value==='Weaning',   // v7.15: lista desplegable
       conf=!!document.querySelector('#faseChips .fase-chip-conf');
     return {her,amber,conf};
   });

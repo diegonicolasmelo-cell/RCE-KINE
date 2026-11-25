@@ -180,7 +180,7 @@ const { chromium } = require('playwright-core');
   console.log('\n── Formulario y Cambios de esta noche ──');
   eq('la etiqueta del campo dice «arcada dental»', R.labelArcada, true);
   eq('el punto de fijación quedó fijo (hidden = Arcada dental)', R.fijHidden, true);
-  eq('está el botón 🌙 en el Registro Diario', R.botonCn, true);
+  // v7.15: el botón 🌙 salió del Registro (Diego, 23-nov-2026); el modal sigue para la ronda.
   eq('el modal lista el cambio de esta noche con su etiqueta', R.cnEstaNoche, true);
   eq('…y el vencido con la fecha que se saltó', R.cnVencido, true);
   eq('sin cambios pendientes lo dice en limpio', R.cnVacio, true);

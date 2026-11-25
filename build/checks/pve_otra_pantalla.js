@@ -78,7 +78,8 @@ const v2 = path.resolve(__dirname, '..', '..', 'v2');
     return [...sel.options].map(o => o.value).filter(Boolean);
   });
   si('«Otra» está en el desplegable, con esa grafía', cat.indexOf('Otra') !== -1);
-  eq('y son nueve razones', cat.length, 9);
+  // 25-nov-2026: once del Protocolo de Destete (3 + 8) más «Otra».
+  eq('y son doce razones', cat.length, 12);
 
   /* ══ 2 · LA RUTA REAL ══════════════════════════════════════════════════ */
   // 🪤 El color se mide DESPUÉS de la transición: leer `getComputedStyle` en el
@@ -199,11 +200,12 @@ const v2 = path.resolve(__dirname, '..', '..', 'v2');
   eq('pero NO reclama el motivo (no hay «Otra» elegida)', sinRaz.faltaMotivo, false);
 
   /* ══ 5 · EL LADO SIMÉTRICO ═════════════════════════════════════════════ */
-  console.log('\n5 · Las otras ocho razones no piden nada más');
-  for (const r of ['Sin condiciones ventilatorias', 'Inestabilidad hemodinámica',
-                   'Sedación profunda / BNM', 'Compromiso de conciencia',
-                   'Secreciones abundantes', 'Menos de 24 h de VM',
-                   'Indicación médica de mantener soporte', 'Procedimiento o pabellón programado']) {
+  console.log('\n5 · Las otras once razones no piden nada más');
+  // 25-nov-2026: las once del Protocolo de Destete, en dos niveles (acuerdo 2.5 de NEXT).
+  for (const r of ['Adecuación del esfuerzo terapéutico', 'VMI menor a 24 horas', 'VM domiciliaria',
+                    'Cuadro clínico no resuelto', 'Inestabilidad hemodinámica', 'Parámetros de oxigenación / ventilación alterados',
+                    'Infección activa', 'Conciencia o sedación que no permita SAS 3-4', 'Ausencia de esfuerzo respiratorio',
+                    'Inestabilidad metabólica', 'Anemia']) {
     const st = await poner(r, '');
     conBloqueALaVista(r, st);
     eq('«' + r + '» no exige motivo', st.faltaMotivo, false);

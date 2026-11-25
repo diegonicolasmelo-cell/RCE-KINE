@@ -388,6 +388,12 @@ const ESQUEMA = {
     // EDICIÓN» del guardado de la evolución (svc_evoluciones, _dispRespetaEdicion).
     // — SIEMPRE AL FINAL
     ['DISP_EDIT_JSON','json'],
+    // 📝 Historia para la entrega (RCE by Kaptus, 22-nov-2026, Diego): el
+    // resumen que se copia de ALMA para contar el contexto al entregar. Hasta
+    // 600 letras, SIN nombre ni RUT (el servicio los reemplaza antes de
+    // guardar). Es del EPISODIO: viaja con los traslados y se borra al egreso.
+    // El teléfono la ve en la Entrega y no la guarda. — SIEMPRE AL FINAL
+    ['HISTORIA_ENTREGA','texto'],['HISTORIA_FIRMA','texto'],['HISTORIA_FECHA','texto'],
   ]},
   EVOLUCIONES:         { headerRows: 3, cols: _COLS_EVOLUCIONES },
   EVOLUCIONES_ARCHIVO: { headerRows: 3, cols: _COLS_EVOLUCIONES },
@@ -499,6 +505,14 @@ const ESQUEMA = {
     // Va AL FINAL de la lista: la reparación reescribe encabezados y meterla
     // al medio desalinearía las filas que ya están cargadas.
     ['CUMPLE','texto'],
+    // 📱 PIN de Pulse (etapa 1 de la fusión, R13 del PRD padre, nov-2026): sal
+    // por persona, huella (sal + pimienta en las propiedades del script +
+    // iteraciones, la misma de Pulse), fallos seguidos y bloqueo hasta
+    // 'yyyy-MM-dd HH:mm'. La pimienta NUNCA va en una hoja. — AL FINAL
+    ['PIN_SAL','texto'],['PIN_HUELLA','texto'],['PIN_FALLIDOS','entero'],['PIN_BLOQUEO_HASTA','texto'],
+    // PIN temporal entregado por coordinación (9-nov-2026): con TRUE el login
+    // no da sesión hasta que la persona lo cambie en definirPin. — AL FINAL
+    ['PIN_TEMPORAL','bool'],
   ]},
   ESTADISTICAS_REM: { headerRows: 1, cols: [
     ['MES','texto'],['INGRESOS','entero'],['DIAS_CAMA','entero'],['TURNOS_VM','entero'],['TURNOS_KTM','entero'],
@@ -612,6 +626,29 @@ const ESQUEMA = {
     ['ESTADO','texto'],        // ok | anulado
     ['DETALLE_JSON','json'],   // foto de lo confirmado: {idVm, nombre, enUso, tc, hepa, hme}
     ['TIMESTAMP','ts'],
+  ]},
+  // 📱 Controles que sube Kaptus desde el teléfono (enlace «RCE Kaptus»,
+  // nov-2026). UNA fila por control, identificada por el ID que puso el
+  // teléfono: subir dos veces el mismo control lo REEMPLAZA, no lo duplica
+  // (la cola sin señal reintenta). No cuentan para ninguna cifra: llenan la
+  // sábana y prellenan el formulario; lo oficial sigue siendo la evolución.
+  // Sin nombre ni RUT: cama, episodio, hora de toma, firma y el JSON de datos
+  // con los MISMOS nombres de columna de EVOLUCIONES (lista cerrada en
+  // svc_kaptus.gs). ESTADO: vigente | revisar (la cama ya tenía otro episodio).
+  KAPTUS_CONTROLES: { headerRows: 1, cols: [
+    ['ID_CONTROL','texto'],['ID_CAMA','texto'],['PATIENT_ID','texto'],
+    ['FECHA','texto'],['TURNO','texto'],['TURNO_KEY','texto'],['HORA_TOMA','texto'],
+    ['FIRMA','texto'],['ESTADO','texto'],['DATOS_JSON','json'],['EVENTOS_JSON','json'],
+    ['RECIBIDO_EN','ts'],
+  ]},
+  // 📱 RCE by Kaptus (22-nov-2026): eventos que llegan del teléfono, al tiro.
+  // Se ven en la sábana; mientras CONFIG.KAPTUS_EVENTOS_OFICIALES sea FALSE
+  // no cuentan para cifras. ESTADO: vigente | anulado. Sin nombre ni RUT.
+  KAPTUS_EVENTOS: { headerRows: 1, cols: [
+    ['ID_EVENTO','texto'],['ID_CAMA','texto'],['PATIENT_ID','texto'],
+    ['FECHA','texto'],['TURNO','texto'],['TURNO_KEY','texto'],['HORA','texto'],
+    ['CODIGO','texto'],['FIRMA','texto'],['ESTADO','texto'],['DATOS_JSON','json'],
+    ['RECIBIDO_EN','ts'],
   ]},
 };
 
@@ -844,6 +881,14 @@ function _sembrar(ss) {
     // poner TRUE aquí, no programar. Antes de encenderlo hay que llenar la
     // columna EMAIL de las tres firmas en KINESIOLOGOS.
     ['COORD_RECUPERA_CORREO', 'FALSE'],
+    // 📱 Puerta de Pulse (etapa 1 de la fusión, nov-2026). FALSE = la puerta
+    // responde «PUERTA_CERRADA» y RCE-KINE sigue exactamente como hoy. Además
+    // de TRUE aquí, hacen falta PULSE_APP_TOKEN y PULSE_PIN_PEPPER en las
+    // propiedades del script (los carga Manuel o Diego, nunca una hoja).
+    ['PULSE_ACTIVO', 'FALSE'],
+    ['KAPTUS_ENLACE_ACTIVO', 'FALSE'],     // RCE by Kaptus: el servidor de Kaptus manda cada control y evento al tiro
+    ['KAPTUS_EVENTOS_OFICIALES', 'FALSE'], // los eventos del teléfono cuentan para cifras (todavía no)
+    ['KAPTUS_NOMBRES_CELULAR', 'TRUE'],    // nombre y edad viajan al celular (solo memoria; nunca el RUT). FALSE = solo cama
     // Ventanas de turno (hora en que PARTE cada turno; la madrugada previa al
     // inicio del día sigue contando como la noche del día anterior)
     ['TURNO_DIA_INICIO', '9'],
