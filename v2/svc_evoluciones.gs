@@ -1268,6 +1268,11 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
       // Lo que no se anotó en ningún control del turno, no viene.
       const datosTurno = {};
       delTurno.forEach(function (k) { const d = k.datos || {}; Object.keys(d).forEach(function (c) { if (d[c] !== '' && d[c] !== null && d[c] !== undefined) datosTurno[c] = d[c]; }); });
+      // Las infusiones NO se juntan: valen las del ÚLTIMO control (si allí ya no está, se suspendió).
+      ['HEMO_DVA', 'HEMO_NUM_DVA', 'KAP_DVA_DETALLE', 'KAP_DVA_NIVEL', 'SED_TIPO', 'SED_FARMACOS', 'KAP_SED_DETALLE'].forEach(function (c) {
+        const ud = (u && u.datos) || {};
+        if (ud[c] === '' || ud[c] === null || ud[c] === undefined) delete datosTurno[c]; else datosTurno[c] = ud[c];
+      });
       if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: datosTurno };
       // Los eventos de vía aérea que el celular registró en este turno: el formulario los nombra
       // cuando la vía aérea del celular no es la que trae el RCE.
