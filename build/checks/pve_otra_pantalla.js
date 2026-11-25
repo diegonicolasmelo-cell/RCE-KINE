@@ -65,6 +65,7 @@ const v2 = path.resolve(__dirname, '..', '..', 'v2');
   // La rama PVE además solo existe con vía aérea TOT.
   await p.evaluate(() => {
     abrirPanel('1', false, false);                                   // ruta real
+    if (typeof _e2VA === 'function') _e2VA(true);                    // modal rediseñado: el detalle de vía aérea se despliega
     const va = document.getElementById('fVA');
     va.value = 'TOT'; va.dispatchEvent(new Event('change'));
     if (typeof updateVAUI === 'function') updateVAUI();

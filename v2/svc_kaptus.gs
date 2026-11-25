@@ -677,3 +677,30 @@ function _kaptusAplicarEquipos(cama, lista, firma) {
   });
   return { ok: true, avisos: avisos };
 }
+
+/**
+ * accion 'inventarioEquipos' (servidor de Kaptus → RCE), 25-nov-2026. Diego: «no puedo guardar los VM…
+ * tiene que tener integración con el panel del RCE». La sala en 8 bits del celular elige de ESTE
+ * inventario, así el nombre que vuelve en CAMBIO_EQUIPOS es exactamente el del RCE (antes Kaptus usaba
+ * su propio catálogo —«PB 840 2»— y el RCE lo descartaba por no existir).
+ * Responde { ok, equipos:[{ nombre, categoria, ubicacion, cama, enUso, estado }] } — sin datos de pacientes.
+ */
+function kaptusInventarioEquipos(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var equipos = [];
+  try {
+    repoLeerTodos('VENTILADORES').forEach(function (v) {
+      if (!esVerdadero(v.ACTIVO) || !String(v.NOMBRE || '').trim()) return;
+      var est = String(v.ESTADO || 'Operativo');
+      if (/baja/i.test(est)) return;
+      var tipo = String(v.UBIC_TIPO || 'BODEGA').toUpperCase();
+      equipos.push({ nombre: String(v.NOMBRE).trim(), categoria: _vmCategoria(v), ubicacion: tipo,
+        cama: tipo === 'CAMA' ? parseInt(v.UBIC_DETALLE, 10) || null : null, enUso: esVerdadero(v.EN_USO), estado: est });
+    });
+  } catch (e) { return { ok: false, error: 'SIN_INVENTARIO' }; }
+  equipos.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es', { numeric: true }); });
+  _pulseAuditar('KAPTUS', 'KAPTUS_INVENTARIO', equipos.length + ' equipos leídos');
+  return { ok: true, equipos: equipos };
+}
