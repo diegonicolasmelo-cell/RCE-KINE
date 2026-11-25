@@ -19,6 +19,29 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · ajuste del 25-nov-2026 — la evolución toma del celular todo lo que se anotó en el turno
+
+Diego fijó la regla: **«todo debería venir del celular; si no viene es porque no se anotó»**, y el
+PC es el momento de completarlo. Se revisó qué faltaba en el puente y se cerró:
+
+- **De cada dato, el último anotado en el turno** (`obtenerEvoTurno`): antes viajaba solo el último
+  control. «Como parte del monitoreo basta con que se rellene 1 vez por turno»: la secreción de las
+  08:00 sigue valiendo aunque el control de las 10:40 no la traiga.
+- **Sedación**: el celular manda `SED_TIPO` («Sin sedación» / «Escalón N» con el más alto / «Fuera de
+  escalón» si hay dosis libre) y `SED_FARMACOS` con los nombres de los botones del RCE (lorazepam no
+  existe allá y no se manda). Le importa más el SAS actual que la meta: la meta no se pide.
+- **PA y FC**: `HEMO_PA` (columna que estaba sin uso desde la v2) guarda «PAS/PAD (PAM)»; campo nuevo
+  `fPA` junto a FC. La FC del celular elige Bradi/Eu/Taquicárdico. Los dos motores narran «PA 118/66
+  (PAM 83) mmHg» tras la HDN.
+- **Cantidad de secreción**: escasa/moderada/abundante = +/++/+++.
+- **KTM con EMS, IMT y CAM-ICU** desde los eventos: CAM-ICU pasó a ser **evaluación** en Kaptus (pestaña
+  «Delirio», los 4 rasgos), IMT es evento, EMS va dentro del evento KTM.
+- **DVA**: sin anotar en el celular = no tiene (decisión de Diego). Se queda como estaba.
+- **Auscultación**: Diego la saca del rediseño del modal (queda secreción y cantidad). No se tocó el
+  formulario actual: se aplica cuando se programe el modal nuevo.
+- Sin columnas nuevas (EVOLUCIONES sigue en 396). Guardias: `evolucion_desde_kaptus` §1 y §6,
+  `hemodinamia_se_pide`.
+
 ## v7.12 → v7.15 (22/23-nov-2026) — RCE by Kaptus: enlace inmediato, historia para la entrega, sábana rápida y RCE más sobrio
 
 Rama `enlace-kaptus`, sin publicar. Enlace probado por Diego en su copia: `probarEnlaceRce()` → «listo».
