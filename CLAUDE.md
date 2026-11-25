@@ -355,6 +355,24 @@ está allá.
   · RCE · editar la hora de un evento desde la lista de la izquierda del modal (`_e2Eventos`) — no hecho.
   · RCE · destildar un evento de esa lista no lo saca del texto ni de las cifras — no hecho.
   · ❓ Su mensaje empezaba con «la función…» cortado: preguntarle si había OTRA función para la canasta.
+- 🗣️ **DEVOLUCIÓN DE DIEGO AL MODAL EN GRILLA (25-nov-2026, voz) — esperando que elija, NO programado.**
+  · **Kinemotora «no sale»**: no es un olvido de la grilla. `aplicarGatesEval()` esconde `#fcKtmCard`
+    de NOCHE (regla de ago-2026: de noche la KTM no aplica) y con BNM o AET IIIC. En la grilla el
+    bloque «Rehabilitación» desaparece entero y parece que falta. Propuesto: que el bloque siempre
+    esté y diga por qué no se registra.
+  · **Vía aérea**: «no le vamos a dar mucha utilidad». Su visión: **el RCE es un complemento de Kaptus
+    que RESCATA lo anotado en el día, lo presenta ordenado y fácil de leer, y deja hacer pequeñas
+    correcciones** (el control fue a las 6 y a las 7 cambió algo; un cultivo de imprevisto que no se
+    anotó en el celular). Hoy la sábana de evolución lo enreda: no sabe qué lleva cada cosa, qué
+    modificar ni si se guardó lo que anotó. Esto pide una vista «resumen para confirmar».
+  · **Texto de la evolución**: más conciso, sin conectores de relleno. Su orden: condición y días
+    (crítico crónico, VM prolongada, N días UCI y VM / primer día, diagnóstico, contexto) → sedación
+    (SAS, neuroprotección) → ventilación (modo, adaptación, protección pulmonar) → parámetros → KTR+set y
+    secreciones → cultivo → rehabilitación y PVE en una frase («se realiza PVE, sin extubación por
+    indicación médica» / «se realiza PVE, procediendo a extubación a las HH:MM» / «no se realiza KTM ni
+    PVE por cuadro clínico no resuelto»). Fases: `_faseIntro` (dominio_texto.gs ~647 + espejo en el
+    index) cae en «En fase de …» para lo que no conoce («espera de pabellón» → debe ser «A la espera de
+    pabellón»); y la fase heredada choca con el evento del turno (consolidación de weaning + reintubación).
 - 🚀 **PUBLICADO 7.09 (4-nov-2026, Versión 66)**: publicado por Manuel (el clic de «Implementar» lo dio él; lo preparó Claude) sobre la implementación `AKfycbzVAFt…`. Sello `7.09-ventiladores-y-piel` verificado en el `/exec`. Se pegaron 5 archivos (index, servicios, api, esquema, mantenimiento), y se corrieron `crearORepararEstructura()` y `cuadrarEncabezados()` (`testEsquema: []`). Antes se corrió `backupDiario()`, que creó `RCE_KINE_backup_2026-11-04_16-12`. Avisó «ID de carpeta guardado inválido»: revisar si el respaldo automático estaba corriendo.
 - 🔗 **7.09 · Ventiladores + develop (4-nov-2026, rama `feature/fusion-ventiladores-con-develop`, PR a develop, sin publicar)**: une `ventiladores-por-cama` (lo que tiene pegado el editor) con 7.06 desegreso, 7.07 ceros y 7.08 piel. Sello único `7.09-ventiladores-y-piel`. Se pegan index + servicios + api + esquema + mantenimiento, luego `crearORepararEstructura()` y `cuadrarEncabezados()`. Detalle en BITACORA v7.09.
 - 🎨 **7.08 · Piel Kaironda «vidrio claro» (4-nov-2026, rama `feature/piel-kaironda-vidrio`, sin fusionar ni publicar)**: capa apagable `data-forma="kaironda"` sobre la piel inst, forma y paleta de Kaironda; solo index, sin esquema. Detalle en BITACORA v7.08; guardia `piel_kaironda.js`.
