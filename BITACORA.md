@@ -19,6 +19,19 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · cuarto ajuste del 25-nov-2026 — el modal REDISEÑADO (vista #evo2)
+
+Diego vio la grilla y dijo «no me gusta cómo se ve; rediséñalo más que adaptar lo que está; el tour del
+costado izquierdo sácalo». Ahora `_evo2Armar()` arma una vista nueva (`#evo2`, solo en PC) con bloques
+propios y títulos sin emoji: Paciente y vía aérea · Neuro y sedación | Hemodinamia · (UPOT | Neurología)
+· Eventos y procedimientos de vía aérea · Ventilación · Secreciones y KTR | IMT y EMS · Rehabilitación ·
+Eventos del turno · Cierre del turno. Los controles de siempre se MUDAN adentro con su id (así reglas,
+cascadas, prellenado del celular y guardado no cambian); el estilo los lleva a cuadrícula pareja.
+El riel «Secciones» se esconde. 🪤 La ventilación se mudó a su propio bloque y `via_aerea_previo` cazó
+que la TQT quedaba DESPUÉS del módulo ventilatorio (regla de la v5.1): los eventos de vía aérea van
+antes. En el celular (≤740 px) no se arma: queda su acordeón. `rendimiento.js` está rojo a esta hora
+también sin estos cambios (depende del reloj), anotado para revisarlo aparte.
+
 ## 7.15 · tercer ajuste del 25-nov-2026 — el modal de evolución en grilla
 
 Diego: «todavía no se ve en grilla». El modal ya tenía dos columnas largas (`.sp-2col`); con
