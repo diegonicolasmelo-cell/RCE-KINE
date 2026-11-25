@@ -20,6 +20,7 @@ global.esVerdadero = x => x === true || x === 'TRUE' || x === 'true';
 eval(fs.readFileSync(path.join(v2, 'dominio_texto.gs'), 'utf8'));
 eq('sin HEMO_ESTADO no dice «HDN»', /HDN/.test(generarTextoEvolucion({ HEMO_DVA: '' })), false);
 eq('una fila vieja con estado se narra igual', /HDN estable s\/DVA\./.test(generarTextoEvolucion({ HEMO_ESTADO: 'Estable', HEMO_DVA: 'Sin requerimientos' })), true);
+eq('la presión del celular se narra con su PAM', /HDN estable s\/DVA, PA 118\/66 \(PAM 83\) mmHg\./.test(generarTextoEvolucion({ HEMO_ESTADO: 'Estable', HEMO_DVA: 'Sin requerimientos', HEMO_PA: '118/66 (83)' })), true);
 eq('inestable con DVA, también', /HDN inestable c\/DVA en dosis medias/.test(generarTextoEvolucion({ HEMO_ESTADO: 'Inestable', HEMO_DVA: 'DVA dosis media' })), true);
 
 (async () => {

@@ -121,8 +121,8 @@ const _COLS_EVOLUCIONES = [
   ['EXT_VISAGE','entero'],['EXT_SCORE_VA','entero'],          // S7: VISAGE (≥3 éxito) y Score cuidados de VA (<6 adecuado) — neuro
   ['LAB_PH','decimal'],['LAB_PACO2','decimal'],['LAB_PAO2','decimal'],['LAB_HCO3','decimal'],['LAB_LACTATO','decimal'],['LAB_PAFI','decimal'], // S8: GSA
   // HEMO_FC: categórico (Eucárdico/Taquicárdico/Bradicárdico), ya no numérico.
-  // HEMO_PA: LEGACY — se dejó de capturar (columna sin uso, se conserva la
-  // posición). HEMO_PAM solo se pide si HEMO_META_PAM está marcado (S9).
+  // HEMO_PA: «PAS/PAD (PAM)» del control del celular (25-nov-2026, RCE by Kaptus); estuvo sin uso
+  // desde la v2 y se conservó la posición. HEMO_PAM solo se pide si HEMO_META_PAM está marcado (S9).
   ['HEMO_FC','texto'],['HEMO_PA','texto'],['HEMO_PAM','entero'],['HEMO_PIC','entero'],['HEMO_PPC','entero'],
   ['KTM_BORG','texto'],                                       // S12: percepción de esfuerzo (Borg 0-10)
   ['MUE_HORA_TOMA','texto'],['MUE_CON_ATB','bool'],           // S13: orden CCAET (hora de toma, con antibiótico)

@@ -1263,7 +1263,12 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
     if (_pidK && typeof kaptusControlesDeEpisodio === 'function') {
       const delTurno = kaptusControlesDeEpisodio(_pidK).filter(function (k) { return k.TURNO_KEY === tk && k.ESTADO !== 'anulado'; });
       const u = delTurno[delTurno.length - 1];   // ya vienen ordenados por hora
-      if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: u.datos || {} };
+      // 25-nov-2026 (Diego: «como parte del monitoreo basta con que se rellene 1 vez por turno»):
+      // de cada dato manda el ÚLTIMO que se anotó en el turno, no solo lo del último control.
+      // Lo que no se anotó en ningún control del turno, no viene.
+      const datosTurno = {};
+      delTurno.forEach(function (k) { const d = k.datos || {}; Object.keys(d).forEach(function (c) { if (d[c] !== '' && d[c] !== null && d[c] !== undefined) datosTurno[c] = d[c]; }); });
+      if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: datosTurno };
       // Los eventos de vía aérea que el celular registró en este turno: el formulario los nombra
       // cuando la vía aérea del celular no es la que trae el RCE.
       if (typeof kaptusEventosDeEpisodio === 'function') {
