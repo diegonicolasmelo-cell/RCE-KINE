@@ -19,6 +19,19 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · segundo ajuste del 25-nov-2026 — firma de Kaptus e historia
+
+- **«¿Por qué la sábana dice KAPTUS y no mi nombre?»**: el RCE busca el correo de Kaptus en
+  `KINESIOLOGOS.EMAIL`, que nació vacío en la semilla. Ahora el servidor de Kaptus manda además la
+  firma por iniciales de su dotación (nombre + dos apellidos: DMV) y el RCE la usa **solo si existe**
+  en KINESIOLOGOS (`_kaptusFirmaDe`). 🪤 Tres firmas del RCE no calzan con el nombre de Kaptus (MVA,
+  ACR, RC): para esas hay que escribir el correo en la planilla. Lo ya guardado como KAPTUS no se
+  corrige (la fila no guardó el correo).
+- **Historia**: tope a **1000 letras** (Diego). 🪤 El contador decía 6000 pero `historiaGuardar` seguía
+  cortando en 600: era lo que él veía. Y **la firma no se pide**: queda la del colega asignado a la
+  cama en el turno (`Turnos.firmaDeCama`), si no la del formulario o la última usada en ese PC.
+- Escarlett Tabilo entra al equipo: es una fila en KINESIOLOGOS (dato de la planilla, no del código).
+
 ## 7.15 · ajuste del 25-nov-2026 — la evolución toma del celular todo lo que se anotó en el turno
 
 Diego fijó la regla: **«todo debería venir del celular; si no viene es porque no se anotó»**, y el
