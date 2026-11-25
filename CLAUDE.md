@@ -347,6 +347,14 @@ está allá.
   vía aérea, PVE/extubación/reintubación), razones de la PVE del Protocolo de Destete en dos niveles,
   hemodinamia obligatoria, nombre y edad al celular, ronda y filtros. Detalle en BITACORA 7.12→7.15.
 
+- 🧺 **CANASTA «PARA HACER TODOS JUNTOS» (Diego, 25-nov-2026: «dejarlo en la memoria para que lo hagas
+  después todos juntos»).** No se programa suelto: se junta y se hace en una sola tanda cuando él lo pida.
+  · **Kaptus · quitar el tachado de la ficha para ALMA**: en `FichaAlma.tsx` tocar un parámetro del control
+  lo tacha (`tachar`, estado `hechos`, CSS `.fa-campos li.hecho` en `estilos.css`). Diego: «no me resulta
+  útil». Se saca el toque y el tachado; la ficha queda solo para mirar y copiar.
+  · RCE · editar la hora de un evento desde la lista de la izquierda del modal (`_e2Eventos`) — no hecho.
+  · RCE · destildar un evento de esa lista no lo saca del texto ni de las cifras — no hecho.
+  · ❓ Su mensaje empezaba con «la función…» cortado: preguntarle si había OTRA función para la canasta.
 - 🚀 **PUBLICADO 7.09 (4-nov-2026, Versión 66)**: publicado por Manuel (el clic de «Implementar» lo dio él; lo preparó Claude) sobre la implementación `AKfycbzVAFt…`. Sello `7.09-ventiladores-y-piel` verificado en el `/exec`. Se pegaron 5 archivos (index, servicios, api, esquema, mantenimiento), y se corrieron `crearORepararEstructura()` y `cuadrarEncabezados()` (`testEsquema: []`). Antes se corrió `backupDiario()`, que creó `RCE_KINE_backup_2026-11-04_16-12`. Avisó «ID de carpeta guardado inválido»: revisar si el respaldo automático estaba corriendo.
 - 🔗 **7.09 · Ventiladores + develop (4-nov-2026, rama `feature/fusion-ventiladores-con-develop`, PR a develop, sin publicar)**: une `ventiladores-por-cama` (lo que tiene pegado el editor) con 7.06 desegreso, 7.07 ceros y 7.08 piel. Sello único `7.09-ventiladores-y-piel`. Se pegan index + servicios + api + esquema + mantenimiento, luego `crearORepararEstructura()` y `cuadrarEncabezados()`. Detalle en BITACORA v7.09.
 - 🎨 **7.08 · Piel Kaironda «vidrio claro» (4-nov-2026, rama `feature/piel-kaironda-vidrio`, sin fusionar ni publicar)**: capa apagable `data-forma="kaironda"` sobre la piel inst, forma y paleta de Kaironda; solo index, sin esquema. Detalle en BITACORA v7.08; guardia `piel_kaironda.js`.
