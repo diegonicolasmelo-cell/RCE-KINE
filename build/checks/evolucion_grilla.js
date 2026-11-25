@@ -28,19 +28,33 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
     await p.waitForTimeout(400);
   };
   await abrir({});
-  const R = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(), g = $('kf').querySelector('.sp-2col').getBoundingClientRect();
+  const R = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(), g = $('evo2').getBoundingClientRect();
     return { clase: $('kf').classList.contains('evo-grilla'), mismaFila: Math.abs(r('fcSed').top - r('fcHemo').top) < 2 && r('fcSed').left < r('fcHemo').left,
       respAncho: r('fcResp').width > g.width * 0.95, ktmAncho: r('fcKtmCard').width > g.width * 0.95, ausc: getComputedStyle($('fcAusc')).display,
-      mp: v('fMPVal'), ruidos: v('fRuidosVal'), peep: v('r_peep') }; });
+      mp: v('fMPVal'), ruidos: v('fRuidosVal'), peep: v('r_peep'), riel: getComputedStyle($('spRiel')).display,
+      ventEnBloque: !!$('fcVent2').contains($('paramsBox')), secr: !!$('fcSecr2').contains($('fSecrQty')),
+      titulos: [...document.querySelectorAll('#evo2 > .fcard:not(.hidden) > .fcard-hdr .fcard-title')].map(t => t.textContent) }; });
   eq('la grilla está encendida por defecto', R.clase, true);
   eq('Sedación y Hemodinamia lado a lado', R.mismaFila, true);
-  eq('Respiratorio y Rehabilitación a lo ancho', [R.respAncho, R.ktmAncho], [true, true]);
+  eq('Eventos de vía aérea y Rehabilitación a lo ancho', [R.respAncho, R.ktmAncho], [true, true]);
+  eq('vista nueva: ventilación y secreciones en bloques propios', [R.ventEnBloque, R.secr], [true, true]);
+  eq('sin el índice «Secciones» del costado', R.riel, 'none');
+  eq('los bloques, en orden y sin emojis', R.titulos, ['Paciente y vía aérea', 'Neuro y sedación', 'Hemodinamia', 'Eventos y procedimientos de vía aérea', 'Ventilación', 'Secreciones y kinesiterapia respiratoria', 'IMT y EMS', 'Rehabilitación', 'Eventos del turno', 'Cierre del turno']);
   eq('la auscultación no se ve…', R.ausc, 'none');
   eq('…y en turno nuevo no se arrastra del anterior', [R.mp, R.ruidos], ['', '']);
   eq('lo del celular sigue llegando', R.peep, '6');
   if (process.argv[2]) await p.screenshot({ path: process.argv[2], fullPage: false });
-  await abrir({ EVOLUCION_GRILLA: false });
-  eq('con EVOLUCION_GRILLA=FALSE vuelve el modal de antes', await p.evaluate(() => [$('kf').classList.contains('evo-grilla'), getComputedStyle($('fcAusc')).display !== 'none']), [false, true]);
+  // Con FALSE no se arma (se prueba en una página nueva: la vista se arma una vez por carga).
+  const p2 = await b.newPage({ viewport: { width: 1400, height: 950 } });
+  await p2.addInitScript(() => { window.google = { script: { run: { withSuccessHandler(okF) { return { withFailureHandler() { return {
+    api(a) { setTimeout(() => okF({ ok: true, data: (a === 'GET_CONFIG_UI' ? { NUM_CAMAS: 12, BANNERS: {}, EVOLUCION_GRILLA: false } : a === 'GET_EVO_TURNO' ? { actual: null, previa: null } : null) }), 5); }
+  }; } }; } } } }; });
+  await p2.goto('file://' + path.resolve(__dirname, '..', '..', 'v2', 'index.html'));
+  await p2.waitForTimeout(500);
+  const R2 = await p2.evaluate(() => { window.CFG = Object.assign(window.CFG || {}, { EVOLUCION_GRILLA: false });
+    DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM' }]; abrirPanel('4', false);
+    return [!!$('evo2'), $('kf').classList.contains('evo-grilla')]; });
+  eq('con EVOLUCION_GRILLA=FALSE queda el modal de antes', R2, [false, false]);
   eq('sin errores de página', errs, []);
   await b.close();
   if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
