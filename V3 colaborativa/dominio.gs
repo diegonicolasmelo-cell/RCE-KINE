@@ -493,6 +493,7 @@ function generarTextoEvolucion(d) {
     if (mDVA && nDVA) hemoStr += ` (${nDVA} drogas en paralelo)`;
   }
   if (esVerdadero(d.HEMO_META_PAM) && v('HEMO_PAM')) hemoStr += ` para meta PAM ${v('HEMO_PAM')} mmHg`;
+  if (v('HEMO_PA')) hemoStr += `, PA ${String(v('HEMO_PA')).replace(/\((\d+)\)/, '(PAM $1)')} mmHg`;
   if (tend && tendT) hemoStr += `, con tendencia a ${tendT}`;
   if (hEst) txt.push(hemoStr + '.');
   const pic = vn('HEMO_PIC'), ppc = vn('HEMO_PPC');
