@@ -1036,6 +1036,24 @@ table.rhb2 .rl{width:128px;text-align:left;}
 #kf.evo-grilla:not(.evo-ing) #colReintub,#kf.evo-grilla:not(.evo-ing) #colDiasTOT,
 #kf.evo-grilla:not(.evo-ing) #colDiasTQT,#kf.evo-grilla:not(.evo-ing) #colDiasVNI{display:none !important;}
 .e2-relojes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.e2-wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;align-items:start}
+.e2-lado{position:sticky;top:8px;display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #dde3ea;border-radius:12px;padding:12px}
+.e2-lado-t{font-size:.7rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#123a5c}
+.e2-lado-s{margin:0;font-size:.74rem;color:#5d6b7a}
+.e2-evlista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.e2-evlista label{display:flex;gap:6px;align-items:flex-start;font-size:.82rem;cursor:pointer}
+.e2-ev-h{font-family:ui-monospace,Consolas,monospace;color:#123a5c;font-weight:700}
+.e2-ev-vacio{font-size:.78rem;color:#5d6b7a}
+.e2-lado>.fcard{margin:0 !important;border:1px dashed #dde3ea !important;box-shadow:none !important;border-radius:10px !important}
+.e2-lado>.fcard .fcard-body{padding:8px !important}
+.e2-bombas{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem}
+.e2-bombas span{background:#e8f5ec;border:1px solid #9fd3b2;border-radius:999px;padding:2px 9px;color:#1f5e3a}
+#kf.evo-grilla #wMultiDVA{display:none !important}
+#kf.evo-grilla #fcFase>.fcard-body{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
+#kf.evo-grilla #fcFase>.fcard-body>*{margin:0 !important}
+/* Diego (25-nov): «más que la meta me importa el SAS actual». */
+#kf.evo-grilla #gSASmeta{display:none !important}
+@media (max-width:1100px){ .e2-wrap{grid-template-columns:1fr} .e2-lado{position:static} }
 .e2-relojes span{font:500 12.5px/1 ui-monospace,Consolas,monospace;border:1px dashed #b9c4cf;border-radius:7px;padding:6px 9px;background:#fff;color:#5d6b7a}
 .e2-relojes b{color:#1c2733;font-weight:700}
 /* Detalle de vía aérea (PVE, extubación, TQT…): se despliega ENCIMA, sin correr nada (Diego, 25-nov). */
@@ -3823,21 +3841,19 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
             </div>
             <!-- Signos vitales (v2 — hoja de registro diaria) -->
             <div class="row" style="margin-top:4px;margin-bottom:0;align-items:flex-end;">
-              <div class="col wa"><label>FC</label>
-                <select id="fFC">
-                  <option value="">-</option>
-                  <option>Eucárdico</option>
-                  <option>Taquicárdico</option>
-                  <option>Bradicárdico</option>
-                </select></div>
-              <!-- 25-nov-2026 (Diego: «PAM, FC y presión deberían mandarse y recibirse en RCE»): la presión del
-                   control del celular, «PAS/PAD (PAM)». Va en la columna HEMO_PA, que estaba sin uso. -->
-              <div class="col wa"><label>PA (PAM)</label><input type="text" id="fPA" maxlength="20" placeholder="120/70 (83)" style="width:100px;"></div>
-              <div class="check cr wa"><input type="checkbox" id="cArritmia" onchange="hArritmia()"><label for="cArritmia">Arritmia</label></div>
-              <div class="col wa hidden" id="gArritmiaTipo"><label>Tipo</label><input type="text" id="fArritmiaTipo" placeholder="FA, extrasístoles..."></div>
-              <div class="check cr wa"><input type="checkbox" id="cMetaPAM" onchange="hMetaPAM()"><label for="cMetaPAM">Meta PAM</label></div>
-              <div class="col ws hidden" id="gPAM"><label>PAM</label><input type="number" id="fPAM" style="width:64px;"></div>
+              <!-- 25-nov-2026 (Diego): FC, PA y PAM como NÚMEROS (vienen del celular y se pueden corregir); la Meta PAM
+                   queda abierta (vacía = sin meta) y la arritmia se elige de una lista. La PA viaja como «PAS/PAD (PAM)»
+                   en la columna HEMO_PA; la FC en HEMO_FC (antes «Eucárdico…», que no leía nadie). -->
+              <div class="col wa"><label>FC (lpm)</label><input type="text" id="fFC" inputmode="numeric" maxlength="4" placeholder="lpm" style="width:70px;"></div>
+              <div class="col wa"><label>PA (PAS/PAD)</label><input type="text" id="fPA" maxlength="9" placeholder="120/70" style="width:92px;"></div>
+              <div class="col wa"><label>PAM</label><input type="text" id="fPAMv" inputmode="numeric" maxlength="4" placeholder="—" style="width:64px;"></div>
+              <div class="col wa"><label>Meta PAM</label><input type="text" id="fPAM" inputmode="numeric" maxlength="4" placeholder="sin meta" style="width:84px;"></div>
+              <div class="col wa"><label>Arritmia</label>
+                <select id="fArrSel" onchange="hArrSel()"><option value="">Sin arritmia</option><option>FA</option><option>Flutter auricular</option><option>Extrasístoles</option><option>TSV</option><option>Bradiarritmia</option><option value="Otra">Otra…</option></select></div>
+              <div class="col wa hidden" id="gArritmiaTipo"><label>¿Cuál?</label><input type="text" id="fArritmiaTipo" placeholder="describe la arritmia"></div>
+              <span style="display:none"><input type="checkbox" id="cArritmia"><input type="checkbox" id="cMetaPAM"><span id="gPAM"></span></span>
             </div>
+            <div id="e2Bombas" class="e2-bombas hidden"></div>
           </div>
         </div>
 
@@ -6092,11 +6108,26 @@ function _evo2Armar(){
   const man=$('fKTRcnt') && $('fKTRcnt').closest('.sub-sec');
   if(man) secr.lastElementChild.appendChild(man);
   const planes=$('fFirma') && $('fFirma').closest('.fcard');
-  const orden=[['fcGen','Paciente y vía aérea',1],['fcSed','Neuro y sedación',0],['fcHemo','Hemodinamia',0],
+  // 25-nov-2026 (Diego): arriba la FASE y la AET; luego Neuro | Hemodinamia, Vía aérea | Ventilación,
+  // Terapia respiratoria | Rehabilitación, y al final pendientes y plan. Los eventos del turno, a la izquierda.
+  const fase=nueva('fcFase','Fase');
+  const fc=$('faseChips')?.parentElement, aet=$('cAET')?.closest('.col');
+  if(fc) fase.lastElementChild.appendChild(fc);
+  if(aet) fase.lastElementChild.appendChild(aet);
+  const ktm=$('fcKtmCard'), imt=$('fcImtBox');
+  if(ktm && imt) ktm.querySelector(':scope > .fcard-body').appendChild(imt);   // IMT y EMS dentro de Rehabilitación
+  const orden=[[fase,null,1],['fcSed','Neuro y sedación',0],['fcHemo','Hemodinamia',0],
     ['fcUpot','UPOT',0],['fcNeuro','Neurología',0],
-    // Los eventos de vía aérea (TQT, decanulación, PVE…) ANTES de la ventilación: regla clínica de la v5.1.
-    ['fcResp','Eventos y procedimientos de vía aérea',1],[vent,null,1],[secr,null,0],['fcImtBox','IMT y EMS',0],
-    ['fcKtmCard','Rehabilitación',1],['fcEvTurno','Eventos del turno',1],[planes,'Cierre del turno',1]];
+    // El detalle de vía aérea (TQT, decanulación, PVE…) es el panel desplegable: va antes de la ventilación (v5.1).
+    ['fcResp','Eventos y procedimientos de vía aérea',1],['fcGen','Vía aérea',0],[vent,null,0],
+    [secr,'Terapia respiratoria',0],['fcKtmCard','Rehabilitación',0],[planes,'Pendientes y plan',1]];
+  // Los eventos del turno a la izquierda: los del celular para corroborar, y los que faltan para agregar.
+  const wrap=document.createElement('div'); wrap.id='e2Wrap'; wrap.className='e2-wrap';
+  evo.parentNode.insertBefore(wrap, evo);
+  const lado=document.createElement('aside'); lado.id='e2Lado'; lado.className='e2-lado';
+  lado.innerHTML='<div class="e2-lado-t">Eventos del turno</div><p class="e2-lado-s">Del celular: corrobora la hora y tilda. Si falta alguno, agrégalo abajo.</p><ul id="e2EvLista" class="e2-evlista"></ul>';
+  wrap.appendChild(lado); wrap.appendChild(evo);
+  const evT=$('fcEvTurno'); if(evT){ evT.classList.add('e2-en-lado'); const t=evT.querySelector('.fcard-title'); if(t) t.textContent='Agregar evento'; lado.appendChild(evT); }
   const rel=document.createElement('div'); rel.id='e2Relojes'; rel.className='e2-relojes'; evo.appendChild(rel);
   orden.forEach(([x,t,full])=>{
     const c=typeof x==='string'?$(x):x; if(!c) return;
@@ -6113,8 +6144,8 @@ function _evo2Armar(){
     b.innerHTML='<span>Detalle de vía aérea · PVE, extubación, TQT, decanulación, desvinculación, posición</span><span class="e2-va-hay" id="e2VAhay"></span>';
     b.onclick=()=>_e2VA(true);
     const anc=$('evVAfila'); (anc&&anc.parentNode ? anc.parentNode.insertBefore(b, anc.nextSibling) : gen.querySelector('.fcard-body').appendChild(b));
-    // La posición (prono/supino con sus horas) se ve sin abrir nada: va en el bloque de vía aérea, como el mockup.
-    const pos=$('dPronoStrip'); if(pos) b.parentNode.insertBefore(pos, b);
+    // La posición (prono/supino con sus horas) se ve sin abrir nada: va arriba en Ventilación (Diego, 25-nov).
+    const pos=$('dPronoStrip'), vb=$('fcVent2')?.querySelector(':scope > .fcard-body'); if(pos && vb) vb.insertBefore(pos, vb.firstChild);
     // Si el guardado lleva a un campo de adentro, el panel se abre solo.
     ['focus','scrollIntoView'].forEach(m=>{ const orig=HTMLElement.prototype[m];
       HTMLElement.prototype[m]=function(){ try{ if(resp.contains(this) && this!==resp) _e2VA(true); }catch(e){} return orig.apply(this, arguments); }; });
@@ -6137,12 +6168,24 @@ function _e2Relojes(){
   box.innerHTML=r.map(([t,x])=>'<span>'+_escSt(t)+' <b>'+_escSt(String(x))+'</b></span>').join('');
   const hay=$('e2VAhay'); if(hay){ const n=$('fcResp')?.querySelectorAll('input[type=checkbox]:checked').length||0; hay.textContent=n?n+' marcado(s)':''; }
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')) _e2Relojes(); }catch(e){} }, 1000);
+/** La lista de la izquierda: los eventos que el celular registró en este turno, con hora y casilla. */
+let _e2EvDe=undefined;
+function _e2Eventos(){
+  const ul=$('e2EvLista'); if(!ul) return;
+  const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
+  if(_e2EvDe===k) return; _e2EvDe=k;
+  const fuera=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION'];
+  const evs=((k&&k.eventos)||[]).filter(e=>fuera.indexOf(String(e.codigo))===-1).sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
+  ul.innerHTML=evs.length ? evs.map((e,i)=>'<li><label><input type="checkbox" data-nodirty id="e2ev'+i+'"> <span class="e2-ev-h">'+_escSt(e.hora||'')+'</span> '+
+    _escSt(e.nombre||e.codigo)+'</label></li>').join('') : '<li class="e2-ev-vacio">El celular no registró eventos en este turno.</li>';
+}
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
   kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
-  if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); }
+  if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); _e2EvDe=undefined;
+    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); }
   if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
     if(typeof setRuidosExtra==='function') setRuidosExtra('');
@@ -6972,8 +7015,14 @@ function _kaptusAlFormulario(k){
   // Secreciones: solo si el valor existe tal cual en la lista del RCE.
   if(opcion('fSecrCar',d.RESP_SECR_CAR)){ marca('fSecrCar'); if(typeof hSecrCond==='function') hSecrCond(); }
   if(opcion('fSecrReol',d.RESP_SECR_REOL)) marca('fSecrReol');
-  // DVA: el celular sabe si hay o no, no la dosis. Sin DVA en el celular ⇒ «Sin requerimientos».
+  // DVA: sin DVA en el celular ⇒ «Sin requerimientos» (Diego: «si no se anotó, no tiene»); con DVA, el nivel del semáforo.
   if(!d.HEMO_DVA && $('fDVA') && v('fDVA')!=='Sin requerimientos'){ $('fDVA').value='Sin requerimientos'; if(typeof hMultiDVA==='function') hMultiDVA(); marca('fDVA'); }
+  if(d.HEMO_DVA && $('fDVA')){
+    const niv={BAJA:'DVA dosis baja',MEDIA:'DVA dosis media',ALTA:'DVA dosis alta'}[String(d.KAP_DVA_NIVEL||'')]||'DVA dosis baja';
+    $('fDVA').value=niv; if(typeof hMultiDVA==='function') hMultiDVA(); marca('fDVA');
+    const nd=Number(d.HEMO_NUM_DVA)||0, cm=$('cMultiDVA'); if(cm){ cm.checked=nd>=2; if(nd>=2 && $('fDVAcnt')) $('fDVAcnt').value=String(nd); hMultiDVA(); }
+    if(String(d.KAP_DVA_NIVEL)==='ALTA' && !v('fHEst')){ $('fHEst').value='Inestable'; marca('fHEst'); }
+  }
   // 25-nov-2026 · Sedación: tipo/escalón y fármacos (Diego: «que pase fármacos y escalón»).
   if(d.SED_TIPO && opcion('fSed',d.SED_TIPO)){
     if(typeof hSed==='function') hSed(); marca('fSed');
@@ -6981,8 +7030,12 @@ function _kaptusAlFormulario(k){
   }
   // Presión y FC del monitoreo: «PAS/PAD (PAM)» en PA, y la FC como la pide el formulario.
   const pas=Number(d.KAP_PAS), pad=Number(d.KAP_PAD), pam=Number(d.KAP_PAM), fc=Number(d.KAP_FC);
-  if(pas>0 && pad>0 && $('fPA')){ $('fPA').value=pas+'/'+pad+(pam>0?' ('+Math.round(pam)+')':''); marca('fPA'); }
-  if(fc>0 && opcion('fFC', fc<60?'Bradicárdico':fc>100?'Taquicárdico':'Eucárdico')){ marca('fFC'); $('fFC').title=tip+' · FC '+fc+' lpm'; }
+  if(pas>0 && pad>0 && $('fPA')){ $('fPA').value=pas+'/'+pad; marca('fPA'); }
+  if(pam>0 && $('fPAMv')){ $('fPAMv').value=String(Math.round(pam)); marca('fPAMv'); }
+  if(fc>0 && $('fFC')){ $('fFC').value=String(Math.round(fc)); marca('fFC'); }
+  // Bombas del celular con su dosis (25-nov-2026): se ven tal cual; el nivel de DVA sale del semáforo
+  // y, con varias, se cuentan solas (sin «multi-DVA / cuántas»). Dosis alta sugiere «Inestable».
+  _kaptusBombas(d);
   // Cantidad de secreción: escasa/moderada/abundante del celular = +/++/+++ del RCE.
   const _q={escasa:'+',moderada:'++',abundante:'+++'}[String(d.RESP_SECR_QTY||'').toLowerCase()];
   if(_q && typeof hSecrQty==='function'){ if(_secrQty!==_q) hSecrQty(_q); marca('secrQtyRow'); }
@@ -7110,6 +7163,14 @@ function _kaptusEventosAlFormulario(k){
   if(hecho.length){ try{ _lineaFinaVA(); _pintarFilaEventoVA(); }catch(e){} _formDirty=true; if(typeof _rtxtLive==='function') _rtxtLive(); }
   return hecho;
 }
+/** Las bombas en curso según el último control del celular (DVA en Hemodinamia, sedantes en Sedación). */
+function _kaptusBombas(d){
+  const pinta=(id,ancla,tit,txt)=>{ let e=$(id); if(!e){ const a=$(ancla); if(!a) return; e=document.createElement('div'); e.id=id; e.className='e2-bombas'; a.appendChild(e); }
+    e.classList.toggle('hidden', !txt); e.innerHTML=txt?'<b>'+tit+'</b> '+String(txt).split(' · ').map(x=>'<span>'+_escSt(x)+'</span>').join(''):''; };
+  pinta('e2Bombas','fcHemo','📱 Bombas:', d.KAP_DVA_DETALLE||'');
+  const sb=$('fSed')?.closest('.fcard-body'); if(sb && !$('e2Sedantes')){ const e=document.createElement('div'); e.id='e2Sedantes'; e.className='e2-bombas hidden'; sb.insertBefore(e, sb.children[1]||null); }
+  pinta('e2Sedantes','fcSed','📱 Sedantes:', d.KAP_SED_DETALLE||'');
+}
 /** La línea del encabezado del panel: qué control del celular se cargó (o el botón para cargarlo). */
 function _kaptusAviso(k, n, conBoton){
   const ri=$('spRepInfo'); if(!ri||!k) return;
@@ -7161,7 +7222,7 @@ function fillForm(s) {
   if(s.PAC_SEXO){ $('fSexo').value=s.PAC_SEXO; calcPI(); }
   set('fDx',s.PAC_DIAGNOSTICO); set('fRem',s.PAC_DIAG_REM);
   set('fCharlson',s.PAC_CHARLSON); set('fIngTipo',s.PAC_INGRESO_TIPO);
-  set('fFC',s.HEMO_FC); set('fPA',s.HEMO_PA); set('fPIC',s.HEMO_PIC); set('fPPC',s.HEMO_PPC);
+  set('fFC', /^\d+$/.test(String(s.HEMO_FC||'').trim()) ? s.HEMO_FC : ''); _paCargar(s.HEMO_PA); set('fPIC',s.HEMO_PIC); set('fPPC',s.HEMO_PPC);
   // Neuromonitoreo: los dispositivos primero, y `false` para que un valor
   // guardado sin su casilla (evoluciones anteriores a 5.72) siga viéndose.
   chk('cDVE',s.NEURO_DVE); set('fDVEalt',s.NEURO_DVE_ALTURA); chk('cPICcaptor',s.NEURO_PIC_CAPTOR);
@@ -7169,7 +7230,8 @@ function fillForm(s) {
   chk('cArritmia',s.HEMO_ARRITMIA); if(s.HEMO_ARRITMIA===true||s.HEMO_ARRITMIA==='TRUE') show('gArritmiaTipo'); else hide('gArritmiaTipo');
   set('fArritmiaTipo',s.HEMO_ARRITMIA_TIPO);
   chk('cMetaPAM',s.HEMO_META_PAM);
-  if(s.HEMO_META_PAM===true||s.HEMO_META_PAM==='TRUE'){ show('gPAM'); set('fPAM',s.HEMO_PAM); } else hide('gPAM');
+  set('fPAM', (s.HEMO_META_PAM===true||s.HEMO_META_PAM==='TRUE') ? s.HEMO_PAM : '');
+  _arrDesdeCampos();
   // Fechas de dispositivos: la fila del turno manda; si no trae, arrastre desde
   // la cama (estado del episodio) — nunca desde la fecha que se está visualizando.
   const _cDisp=_camaPanel();
@@ -8472,10 +8534,10 @@ function guardar() {
     SED_GCS_TOT:$('lblGCS')?.textContent||'', SED_BNM:bv('cBNM'),
     HEMO_ESTADO:v('fHEst'), HEMO_DVA:v('fDVA'), HEMO_MULTI_DVA:bv('cMultiDVA'),
     HEMO_NUM_DVA:v('fDVAcnt'), HEMO_TENDENCIA:bv('cHTrend'), HEMO_TEND_TIPO:v('fHTT'),
-    HEMO_FC:v('fFC'), HEMO_PA:v('fPA'), HEMO_PIC:n0(v('fPIC')), HEMO_PPC:n0(v('fPPC')),
+    HEMO_FC:String(v('fFC')||'').trim(), HEMO_PA:_paCombinada(), HEMO_PIC:n0(v('fPIC')), HEMO_PPC:n0(v('fPPC')),
     NEURO_DVE:bv('cDVE'), NEURO_DVE_ALTURA:n0(v('fDVEalt')), NEURO_PIC_CAPTOR:bv('cPICcaptor'),
     HEMO_ARRITMIA:bv('cArritmia'), HEMO_ARRITMIA_TIPO:bv('cArritmia')?v('fArritmiaTipo'):'',
-    HEMO_META_PAM:bv('cMetaPAM'), HEMO_PAM:bv('cMetaPAM')?n(v('fPAM')):'',
+    HEMO_META_PAM:!!String(v('fPAM')||'').trim(), HEMO_PAM:String(v('fPAM')||'').trim()?n(v('fPAM')):'',
     EX_MP:     v('fMPVal'),
     EX_RUIDOS: v('fRuidosVal'), EX_RUIDOS_LOC: v('fRuidosLoc'),
     EX_CULT_RESULTADO: v('fCultVal'),
@@ -11446,8 +11508,9 @@ function genTexto() {
   let h=`HDN ${hEst==='Estable'?'estable':'inestable'}`;
   if(!dva || dva==='Sin requerimientos') h+=' s/DVA';
   else h+=' c/DVA en '+dva.replace(/^DVA\s*/i,'').toLowerCase().replace(/dosis (baja|media|alta)/,'dosis $1s');
-  if($('cMetaPAM')?.checked && v('fPAM')) h+=` para meta PAM ${v('fPAM')} mmHg`;
-  if(gv('fPA')) h+=`, PA ${String(gv('fPA')).replace(/\((\d+)\)/,'(PAM $1)')} mmHg`;
+  if(String(v('fPAM')||'').trim()) h+=` para meta PAM ${v('fPAM')} mmHg`;
+  if(_paCombinada()) h+=`, PA ${_paCombinada().replace(/\((\d+)\)/,'(PAM $1)')} mmHg`;
+  if(/^\d+$/.test(String(gv('fFC')||'').trim())) h+=`, FC ${String(gv('fFC')).trim()} lpm`;
   if($('cHTrend')?.checked){ const tt=gv('fHTT')||''; h+=`, con tendencia a la ${tt}`; } _B('hdn'); L.push(h+'.');
   } else _B('hdn');
   const _pic=gv('fPIC'), _ppc=gv('fPPC');
@@ -12589,6 +12652,17 @@ function hNeuroDisp(limpiar){
 }
 function hHTrend(){if($('cHTrend')?.checked)show('gHTT');else hide('gHTT');}
 function hArritmia(){ if($('cArritmia')?.checked) show('gArritmiaTipo'); else { hide('gArritmiaTipo'); const e=$('fArritmiaTipo'); if(e) e.value=''; } }
+/** «118/66» + PAM «83» → «118/66 (83)» (columna HEMO_PA); y al revés al cargar. */
+function _paCombinada(){ const pa=String(v('fPA')||'').replace(/\s*\(.*$/,'').trim(), pam=String(v('fPAMv')||'').trim(); return pa?(pa+(pam?' ('+pam+')':'')):''; }
+function _paCargar(x){ const m=String(x||'').match(/^\s*([^()]*?)\s*(?:\((\d+)\))?\s*$/); if($('fPA')) $('fPA').value=m?m[1]:''; if($('fPAMv')) $('fPAMv').value=m&&m[2]?m[2]:''; }
+/** Arritmia desde la lista: deja las casillas de siempre (HEMO_ARRITMIA y su tipo) en orden. */
+function hArrSel(){ const val=v('fArrSel'), c=$('cArritmia'), t=$('fArritmiaTipo'); if(c) c.checked=!!val;
+  if(val==='Otra'){ show('gArritmiaTipo'); if(t && $('fArrSel').options[$('fArrSel').selectedIndex].value==='Otra' && [...$('fArrSel').options].some(o=>o.value&&o.value!=='Otra'&&o.value===t.value)) t.value=''; }
+  else { hide('gArritmiaTipo'); if(t) t.value=val||''; }
+  _formDirty=true; if(typeof _rtxtLive==='function') _rtxtLive(); }
+function _arrDesdeCampos(){ const s=$('fArrSel'); if(!s) return; const on=$('cArritmia')?.checked, t=String(v('fArritmiaTipo')||'');
+  if(!on){ s.value=''; hide('gArritmiaTipo'); return; }
+  const op=[...s.options].find(o=>o.value&&o.value!=='Otra'&&o.value===t); if(op){ s.value=op.value; hide('gArritmiaTipo'); } else { s.value='Otra'; show('gArritmiaTipo'); } }
 function hMetaPAM(){ if($('cMetaPAM')?.checked) show('gPAM'); else { hide('gPAM'); const e=$('fPAM'); if(e) e.value=''; } }
 function loadMP(str){
   if($('fMPVal')) $('fMPVal').value=str||'';

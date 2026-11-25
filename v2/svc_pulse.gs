@@ -109,6 +109,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'desdeKaptus') return kaptusDesdeServidor(cuerpo);
     if (cuerpo && cuerpo.accion === 'historiasEntrega') return kaptusHistoriasEntrega(cuerpo);
     if (cuerpo && cuerpo.accion === 'inventarioEquipos') return kaptusInventarioEquipos(cuerpo);
+    if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
     if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
     const props = PropertiesService.getScriptProperties();
     const tokApp = props.getProperty('PULSE_APP_TOKEN');

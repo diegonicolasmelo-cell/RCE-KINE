@@ -19,6 +19,23 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · sexto ajuste del 25-nov-2026 — modal en el orden de Diego, bombas y eventos al costado
+
+- **Orden** (Diego): arriba **Fase + AET**; Neuro y sedación | Hemodinamia; **Vía aérea | Ventilación**
+  (la posición pasa a Ventilación); **Terapia respiratoria | Rehabilitación** (IMT/EMS adentro);
+  **Pendientes y plan**. A la **izquierda**, los **eventos del turno** del celular con hora y casilla para
+  corroborar, y debajo «Agregar evento» (los no derivables: imagen, pabellón, procedimiento, RCP, otro).
+- **Hemodinamia**: FC, PA (PAS/PAD) y PAM como **números** (HEMO_FC ya no es «Eucárdico…»: no lo leía
+  nadie; HEMO_PA guarda «PAS/PAD (PAM)»). Meta PAM abierta (vacía = sin meta). Arritmia en **lista**.
+  Sin «multi-DVA / cuántas»: el celular manda las **bombas con su dosis** (`KAP_DVA_DETALLE`,
+  `KAP_SED_DETALLE`) y el nivel del semáforo (`KAP_DVA_NIVEL`); dosis alta sugiere «Inestable».
+  🪤 Las infusiones **no se juntan** entre controles del turno: valen las del ÚLTIMO (si ahí ya no
+  está, se suspendió). Los dos motores narran «PA x/y (PAM z) mmHg, FC n lpm».
+- **Meta SAS** fuera de la vista (importa el SAS actual).
+- **Anular eventos del celular**: acción `ANULACION` marca el evento de KAPTUS_EVENTOS «anulado»
+  (la sábana y el prellenado ya los ignoraban). **Ubicar equipos sin paciente**: `ubicarEquipos`
+  (cama libre, bodega, EQUIPOS, préstamo). Guardia `kaptus_enlace` §15–16.
+
 ## 7.15 · quinto ajuste del 25-nov-2026 — ficha fuera, detalle de vía aérea desplegable, inventario para Kaptus
 
 - **Ficha fuera del formulario** (Diego: «déjalo solo en la tarjeta de la cama»): fuera de un ingreso se
