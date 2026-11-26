@@ -19,6 +19,20 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · octavo ajuste del 26-nov-2026 — la historia se escribe (o dicta) desde el celular
+
+- Diego: «no me refiero a escribir la evolución, me refiero a escribir el ingreso, la historia clínica» y
+  «se puede dictar en cualquier momento; de hecho es mejor después, porque uno está preocupado más de
+  controlar que de la historia».
+- Kaptus: en la Entrega, la cara de atrás de cada tarjeta trae «Escribir o dictar la historia» / «Editar
+  historia» (el médico no lo ve). El dictado es el micrófono del teclado del teléfono: no hay botón propio ni
+  audio que pase por nosotros. Tope 1000 letras.
+- Viaja `guardarHistoria` → Codigo.gs `historiaHaciaRce` (borra RUT, no guarda nada) → RCE
+  `kaptusGuardarHistoria`, que usa el MISMO `guardarHistoriaEntrega` del PC (candado, tope, limpieza de
+  nombre y RUT). Manda la última que se guarda, venga de donde venga; un texto vacío NO borra.
+- Guardias: `kaptus_enlace.js` §18 y e2e de Kaptus (escribir, no gira la tarjeta, médico sin botón).
+- Sin esquema. Se pega **servicios** del RCE y los dos de Kaptus.
+
 ## 7.15 · séptimo ajuste del 25-nov-2026 — la dotación sale de la hoja y «mis camas» de Kaptus pinta el reparto
 
 - **Escarlett no aparecía** («ya agregué el correo y su nombre a usuarios»). Dos causas: «usuarios» es la hoja

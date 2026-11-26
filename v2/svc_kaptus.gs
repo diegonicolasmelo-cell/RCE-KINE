@@ -505,6 +505,29 @@ function guardarHistoriaEntrega(datos, ctx) {
 }
 
 /**
+ * accion 'guardarHistoria' (servidor de Kaptus → RCE, 26-nov-2026). Diego: «la historia se puede dictar
+ * en cualquier momento; de hecho es mejor después, porque uno está preocupado más de controlar».
+ * cuerpo: { token, autor (correo), firma (iniciales), cama, texto }. Pasa por el MISMO guardado del PC
+ * (guardarHistoriaEntrega: candado, tope de letras y limpieza de nombre y RUT). Manda la última que se
+ * guarda, venga del PC o del celular. Un texto vacío NO borra: desde el celular no se borra una historia.
+ */
+function kaptusGuardarHistoria(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var n = parseInt(cuerpo && cuerpo.cama, 10);
+  if (!(n > 0)) return { ok: false, error: 'CAMA_INVALIDA' };
+  var texto = String((cuerpo && cuerpo.texto) || '').trim();
+  if (!texto) return { ok: false, error: 'HISTORIA_VACIA' };
+  if (texto.length > HISTORIA_MAX) return { ok: false, error: 'HISTORIA_LARGA' };
+  var firma = _kaptusFirmaDe({ autor: cuerpo.autor, firma: cuerpo.firma }, _kaptusFirmasPorCorreo());
+  var r = guardarHistoriaEntrega({ idCama: String(n), firma: firma, texto: texto }, {});
+  if (!r || r.ok === false) return { ok: false, error: /no tiene paciente/i.test(String((r && r.error) || '')) ? 'CAMA_VACIA' : 'NO_SE_GUARDO' };
+  _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIA', 'cama ' + n + ' · ' + firma + ' · ' + r.data.texto.length + ' letras');
+  return { ok: true, cama: n, texto: r.data.texto, firma: r.data.firma, fecha: r.data.fecha };
+}
+
+/**
  * accion 'historiasEntrega' (servidor de Kaptus → RCE): { token, camas:[n] }.
  * Responde { ok, historias:[{cama, texto, firma, fecha}] } solo de camas ocupadas
  * con historia. Misma llave e interruptor que el envío inmediato.
