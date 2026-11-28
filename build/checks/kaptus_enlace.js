@@ -323,12 +323,21 @@ console.log('\n25 · Lo del RCE se refleja en el celular y el alta del celular l
 r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11, 12] });
 const c11 = (r.censo || []).find(x => x.cama === 11) || {};
 eq('el censo trae la cama 11 ocupada con su episodio, vía aérea y hora de ingreso', [c11.ocupada, !!c11.pid, c11.va, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(c11.ingreso)], [true, true, 'TOT', true]);
+Object.assign(cama(11), { DISP_HME_FECHA: hace(1) });
+const c11f = ((P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11] }).censo || [])[0] || {}).filtros || {};
+eq('el censo trae la fecha de etiqueta del HME editada en el RCE', c11f.hme, hace(1));
 si('el censo no trae nombre ni RUT', !/Paciente Ficticia|11\.111/.test(JSON.stringify(r.censo)));
 eq('una cama libre va como libre', ((r.censo || []).find(x => x.cama === 12) || {}).ocupada, false);
 eq('el alta sin el episodio correcto no toca nada', P({ accion: 'egresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-999', destino: 'Medicina' }).estado, 'ya_estaba');
 eq('…y la cama sigue ocupada', String(cama(11).OCUPADA), 'true');
 r = P({ accion: 'egresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, pid: c11.pid, destino: 'Medicina' });
 eq('con el mismo episodio, el alta del celular egresa en el RCE', [r.ok, r.estado, String(cama(11).OCUPADA)], [true, 'egresado', 'false']);
+
+console.log('\n26 · Un evento se llama igual en los dos lados (28-nov-2026)');
+Object.assign(cama(12), { OCUPADA: true, PATIENT_ID: 'pid-12', VIA_AEREA: 'TOT', SOPORTE: 'VM', TS_INGRESO: hace(1) + ' 10:00' });
+manda([ev('ev-texto-1', 'PRONO', 12, '09:00', { texto: 'Inicio de ciclo de prono' }), ev('ev-texto-2', 'SUPINO', 12, '09:30')]);
+const evs12 = global.kaptusEventosDeEpisodio('pid-12');
+eq('con la frase del celular, el RCE la usa tal cual; sin ella, el mismo vocabulario', evs12.map(e => e.NOMBRE), ['Inicio de ciclo de prono', 'Supinación']);
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

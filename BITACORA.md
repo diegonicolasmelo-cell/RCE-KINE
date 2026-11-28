@@ -19,6 +19,23 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · vigésimo segundo ajuste del 28-nov-2026 — Ronda fija, mismos nombres y filtros de vuelta
+
+- **Ronda (Kaptus)**: los ventiladores primero y la pantalla fija (no se desplaza). Se desliza a los lados
+  para cambiar de sector: Adelante, Medio, Atrás, Bodega, Equipos médicos, Préstamos y Stock. «Vence hoy
+  en la unidad» queda debajo, SIEMPRE plegado; al abrirlo se desplaza por dentro. Solo se desplaza lo que
+  no cabe (bodega, stock).
+- **Un evento se llama igual en los dos lados**: Kaptus manda la frase que muestra (`datos.texto`, la de
+  `describirEvento`) y el RCE la usa tal cual en la lista de eventos y en la evolución. En el título de la
+  columna de la sábana va el nombre CORTO, igual que en la sábana del celular, y la frase completa al pasar
+  el mouse. La lista del RCE para eventos viejos usa el vocabulario del celular («Inicio de ciclo de
+  prono», «Supinación», «Traslado de cama», «Toma de cultivo»…).
+- **Filtros RCE → celular** (el hueco que quedaba del reflejo): el censo trae `DISP_HME/TC/HEPA_FECHA`.
+  Si la fecha del RCE es más nueva que la última del celular, se anota allá como cambio de filtro con
+  `origen: "RCE"`: no se devuelve, y el id es fijo por cama, elemento y fecha, así que no se duplica.
+- **Guardia `rendimiento` dependía de la hora**: cerca del cambio de turno la app pide la lista de fin
+  de turno (un segundo GET_BOOT). Ahora fija el reloj del navegador a media mañana (`p.clock.setFixedTime`).
+
 ## 7.15 · vigésimo primer ajuste del 28-nov-2026 — Limpieza («eliminar basura digital») y camas Tester
 
 Diego aprobó los cuatro puntos («Concedido»).

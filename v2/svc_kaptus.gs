@@ -55,22 +55,22 @@ var KAPTUS_CAMPOS = [
 /** Eventos que puede anotar el teléfono (solo se muestran en la sábana: el
     registro oficial del evento sigue siendo el de la evolución). */
 var KAPTUS_EVENTOS = {
-  INTUBACION: 'Intubación', EXTUBACION: 'Extubación', REINTUBACION: 'Reintubación',
-  AUTOEXTUBACION: 'Autoextubación', PVE: 'PVE', TQT: 'Traqueostomía', DECANULACION: 'Decanulación',
+  INTUBACION: 'Intubación', EXTUBACION: 'Extubación programada', REINTUBACION: 'Reintubación',
+  AUTOEXTUBACION: 'Autoextubación', PVE: 'Inicio de PVE', TQT: 'Traqueostomía', DECANULACION: 'Decanulación',
   // Automáticos al guardar el control en Kaptus (23-nov-2026): sedantes o BNM que se apagan.
-  SUSPENSION_SEDACION: 'Suspensión de sedación', FIN_BNM: 'Suspensión de BNM', SUSPENSION_DVA: 'Suspensión de DVA',
+  SUSPENSION_SEDACION: 'Suspensión de sedación', FIN_BNM: 'Suspensión de bloqueo neuromuscular', SUSPENSION_DVA: 'Suspensión de DVA',
   // Coordinación anula un evento del celular (25-nov-2026): marca, no se muestra.
   ANULACION: 'Evento anulado',
   // Coordinación corrige la hora de un evento, en el celular o en el RCE (26-nov-2026): marca, no se muestra.
   CORRECCION: 'Hora corregida',
-  PRONO: 'Prono', SUPINO: 'Supino', KTM: 'KTM', IMT: 'IMT', EDUCACION: 'Educación a la familia',
+  PRONO: 'Inicio de ciclo de prono', SUPINO: 'Supinación', KTM: 'Terapia física (KTM)', IMT: 'Entrenamiento muscular inspiratorio (IMT)', EDUCACION: 'Educación a la familia',
   // RCE by Kaptus (22-nov-2026): el resto de la primera tanda del PRD de eventos oficiales.
   EXTUBACION_ACCIDENTAL: 'Extubación accidental', FALLA_POST_EXTUB: 'Falla post extubación',
   PVE_FIN: 'Fin de PVE', PVE_NO_REALIZADA: 'PVE no realizada', PVE_SIN_EXTUBAR: 'PVE superada sin extubar',
   DESVINCULACION: 'Desvinculación', RECONEXION: 'Reconexión', CAMBIO_TUBO: 'Cambio de tubo',
-  CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de tubo', CULTIVO: 'Cultivo',
-  IMAGEN: 'Traslado a imagen', ASISTENCIA: 'Asistencia a procedimiento', EVALUACION: 'Evaluación',
-  TRASLADO: 'Cambio de cama', EQUIPOS: 'Cambio de equipo', FILTRO: 'Cambio de filtro', RONDA: 'Ronda de equipos',
+  CAMBIO_CANULA: 'Cambio de cánula', AJUSTE_TUBO: 'Ajuste de fijación del tubo', CULTIVO: 'Toma de cultivo',
+  IMAGEN: 'Traslado a imagenología', ASISTENCIA: 'Asistencia en procedimiento', EVALUACION: 'Evaluación',
+  TRASLADO: 'Traslado de cama', EQUIPOS: 'Cambio de equipos', FILTRO: 'Cambio de filtro', RONDA: 'Ronda de equipos',
   // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
   NOTA: 'Nota',
   // Pauta de cotejo APK firmada en el celular (28-nov-2026, Diego: «el APK en ambos»): la sábana la nombra
@@ -542,7 +542,7 @@ function _kaptusDatosEvento(datos) {
     const v = datos[k];
     if (typeof v === 'number' && isFinite(v)) out[k] = v;
     else if (typeof v === 'boolean') out[k] = v;
-    else if (typeof v === 'string') { const s = v.trim().slice(0, k === 'descripcion' ? 140 : 80); if (s && !_PULSE_RE_RUT.test(s)) out[k] = s; }
+    else if (typeof v === 'string') { const s = v.trim().slice(0, k === 'descripcion' || k === 'texto' ? 140 : 80); if (s && !_PULSE_RE_RUT.test(s)) out[k] = s; }
   });
   return out;
 }
@@ -560,8 +560,11 @@ function _kaptusEventosDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
   return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
     const datos = parse(f.DATOS_JSON);
+    // 28-nov-2026 («unificar»): el celular manda la MISMA frase que muestra (datos.texto); el RCE la usa tal
+    // cual, así un evento se llama igual en los dos lados. Los eventos viejos (sin texto) usan la lista.
     const nombre = String(f.CODIGO) === 'NOTA' && datos.descripcion ? String(datos.descripcion)
       : String(f.CODIGO) === 'APK' ? (datos.resultado === 'NO_CUMPLE' ? 'APK no cumple' : 'APK cumple')
+      : datos.texto ? String(datos.texto)
       : (KAPTUS_EVENTOS[String(f.CODIGO)] || String(f.CODIGO));
     return {
       ID_EVENTO: String(f.ID_EVENTO), CODIGO: String(f.CODIGO), NOMBRE: nombre,
@@ -747,12 +750,15 @@ function _kaptusCenso(camas) {
     var va = String(c.VIA_AEREA || 'Natural');
     var ts = function (x) { var t = String(x || '').slice(0, 16); return _KAPTUS_RE_TS.test(t) ? t : (/^\d{4}-\d{2}-\d{2}$/.test(String(x || '').slice(0, 10)) ? String(x).slice(0, 10) + ' 00:00' : ''); };
     var edad = parseInt(c.EDAD, 10);
+    var dia = function (x) { var d = _statISO(x) || String(x || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; };
     out.push({
       cama: Number(id), ocupada: true, pid: String(c.PATIENT_ID), ingreso: ts(c.TS_INGRESO) || ts(c.FECHA_INGRESO),
       va: va, calibre: String(va === 'TOT' ? (c.TOT_NUMERO || '') : va === 'TQT' ? (c.TQT_CALIBRE || '') : '').slice(0, 6),
       cm: String(va === 'TOT' ? (c.TOT_CM_LABIO || '') : '').slice(0, 6), vaDesde: ts(c.TS_INICIO_VA) || ts(c.FECHA_INICIO_VA),
       sexo: ['M', 'F'].indexOf(String(c.SEXO || '')) !== -1 ? String(c.SEXO) : '', talla: parseInt(c.TALLA_CM, 10) || null,
       edad: edad >= 0 && edad <= 120 ? edad : null,
+      // Fecha de etiqueta de cada filtro (28-nov-2026): editada en el RCE, vuelve al celular.
+      filtros: { hme: dia(c.DISP_HME_FECHA), tc: dia(c.DISP_TC_FECHA), hepa: dia(c.DISP_HEPA_FECHA) },
     });
   });
   return out;
