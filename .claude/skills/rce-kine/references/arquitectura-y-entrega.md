@@ -13,7 +13,7 @@ Para quien vaya a **modificar la plataforma** (no solo leer su base).
 | `build/checks/*.js` | 9 guardias automáticas |
 | `.claude/skills/` | skills del proyecto: `verificar`, `entrega-gas`, `rce-kine` |
 | `CLAUDE.md` | memoria del proyecto: convenciones, historia, pendientes |
-| `legacy/` | sistema v1 archivado, solo referencia |
+| `docs/archivo/` | planes, PRD ya programados e informes (legacy/ y scratchpad/ se borraron el 28-nov-2026; siguen en el historial de git) |
 
 En Apps Script todos los archivos comparten un mismo espacio global, así que la
 separación en archivos es organizativa: el proyecto de producción usa un layout

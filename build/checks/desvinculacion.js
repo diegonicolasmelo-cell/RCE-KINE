@@ -29,7 +29,7 @@
 // Uso: node build/checks/desvinculacion.js
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require(path.join(__dirname, '..', 'node_modules', 'playwright-core'));
+const { chromium } = require('playwright-core');
 const v2 = path.join(__dirname, '..', '..', 'v2');
 const fails = [];
 const eq = (l, g, w) => {
