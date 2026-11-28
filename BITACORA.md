@@ -19,6 +19,22 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · vigésimo tercer ajuste del 28-nov-2026 — El evento baja en vertical por la columna
+
+Diego: «los eventos anotados en la sábana escritos de forma vertical, atravesando las casillas y no en una
+sola, para que el horario no se desplace».
+
+- En las dos sábanas (RCE y Kaptus, también la vista del médico), el nombre del evento ya no se escribe
+  sobre la hora: baja en VERTICAL por una franja al borde izquierdo de su columna, junto a la línea roja,
+  atravesando las casillas. La columna mide lo mismo que las demás y la hora no se corre.
+- Kaptus (`SabanaVista`): la franja toma el alto del cuerpo de la tabla (`--alto-cuerpo`, medido después
+  de cada pintado). Se quitó una regla vieja que la cortaba en 140 px.
+- RCE (`.sab-t .sab-ev`): solo con estilos, con un tope del 60 % de la pantalla. Las bandas de grupo
+  («MONITORIZACIÓN»…) dejaron de ser celdas fijas a la izquierda: iban a todo el ancho y tapaban el evento.
+- Ronda (ajuste aparte): se retiró la pantalla fija porque «Vence hoy» quedaba montado sobre los
+  ventiladores. Volvió el diseño anterior; se queda el deslizamiento lateral entre sectores.
+- Prueba de punta a punta: la columna con evento mide lo mismo que las otras y el texto baja más de 100 px.
+
 ## 7.15 · vigésimo segundo ajuste del 28-nov-2026 — Ronda fija, mismos nombres y filtros de vuelta
 
 - **Ronda (Kaptus)**: los ventiladores primero y la pantalla fija (no se desplaza). Se desliza a los lados
