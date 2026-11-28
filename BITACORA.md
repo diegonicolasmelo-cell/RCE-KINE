@@ -19,6 +19,28 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · decimoctavo ajuste del 28-nov-2026 — El ingreso desde el celular abre la cama en el RCE
+
+Diego: «que haga el ingreso desde el celular y no tenga que depender de un computador… tengo que tener
+opciones para completar el ingreso desde cualquier dispositivo, desde cualquier lado» (punto 2, «sí»).
+
+- **Antes**: el ingreso del celular quedaba solo en Kaptus. El RCE rechazaba sus controles por
+  `CAMA_VACIA` hasta que alguien ingresara al paciente en el PC.
+- **Ahora**: al ingresar en el celular, Kaptus manda al RCE la hora real del ingreso, la vía aérea con su
+  tubo, el soporte del equipo EN USO, el sexo, la talla y la edad. Nombre, RUT y diagnóstico van si se
+  escribieron (son opcionales). Acción `ingresoKaptus` (`kaptusIngreso`):
+  · **cama libre** → `ingresarPaciente`, igual que el formulario del PC. Sin nombre queda «Sin nombre ·
+    cama N», y el primer nombre real lo reemplaza;
+  · **cama ocupada** → solo **completa** lo que falta. Un nombre o RUT real distinto **no se pisa** (puede
+    ser otro paciente): se avisa para corregirlo en el RCE.
+- En la tarjeta de la cama, «Completar en el RCE (nombre, RUT) ›» aparece mientras falte el nombre o el
+  RUT. Sirve también si el ingreso no llegó por falta de señal.
+- **Privacidad**: el servidor de Kaptus solo reenvía (`ingresoHaciaRce`). No guarda nada en hojas ni en el
+  registro, y valida la forma del RUT. El RCE valida el dígito verificador. El médico no puede ingresar
+  (`SOLO_LECTURA`). En el celular, el RUT vive solo en memoria.
+- Guardias: `kaptus_enlace.js` §23. En Kaptus: `reenvio-rce.test.ts` y la prueba de punta a punta del ingreso.
+- Sin cambio de esquema.
+
 ## 7.15 · decimoséptimo ajuste del 28-nov-2026 — Stock de equipos: cargar depósitos, ficha con n.º de serie y S/N
 
 Diego: «dame la posibilidad de cargar la bodega de VM de forma manual, los prestados, etc. … un botón de S/N

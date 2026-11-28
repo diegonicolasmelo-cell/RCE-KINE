@@ -292,5 +292,16 @@ eq('las marcas quedan guardadas tal cual', JSON.parse(fila('apk-r-001').DATOS_JS
 const apkSab = _kaptusEventosDeFilas([fila('apk-r-001')])[0] || {};
 eq('la sábana la nombra «APK no cumple»', apkSab.NOMBRE, 'APK no cumple');
 
+console.log('\n23 · Ingreso desde el celular (28-nov-2026): cama libre se ingresa; ocupada solo se completa');
+Object.assign(cama(11), { OCUPADA: false, PATIENT_ID: '', NOMBRE: '', RUT: '', EDAD: '', SEXO: '', DIAGNOSTICO: '' });
+eq('sin llave no', P({ accion: 'ingresoKaptus', token: 'x', cama: 11 }).error, 'TOKEN_INVALIDO');
+eq('un RUT con dígito verificador malo se rechaza', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, rut: '12.345.678-0' }).error, 'RUT_INVALIDO');
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, ts: SIM.fecha + ' 08:30', via: 'TOT', soporte: 'VM', modo: 'ACVC', sexo: 'F', talla: 160, edad: 64, calibre: '7.5', fijacionCm: '22' });
+eq('cama libre: queda ingresada, con nombre provisorio', [r.ok, r.estado, String(cama(11).OCUPADA), cama(11).NOMBRE, cama(11).VIA_AEREA, cama(11).SOPORTE, String(cama(11).EDAD)], [true, 'ingresado', 'true', 'Sin nombre · cama 11', 'TOT', 'VM', '64']);
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Paciente Ficticia', rut: '11.111.111-1', diagnostico: 'Neumonía' });
+eq('ocupada: completa el nombre provisorio, el RUT y el diagnóstico', [r.estado, cama(11).NOMBRE, cama(11).RUT, cama(11).DIAGNOSTICO], ['completado', 'Paciente Ficticia', '11.111.111-1', 'Neumonía']);
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Otro Nombre', rut: '22.222.222-2' });
+eq('un nombre o RUT real distinto NO se pisa: se avisa', [r.estado, cama(11).NOMBRE, cama(11).RUT, r.avisos.length], ['sin_cambios', 'Paciente Ficticia', '11.111.111-1', 2]);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
