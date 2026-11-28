@@ -5904,7 +5904,7 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
         // Todos los eventos del turno con su detalle: el formulario prellena cada bloque (PVE,
         // extubación, reintubación…). Si hay dos del mismo tipo, el formulario toma el ÚLTIMO.
         const todos = kaptusEventosDeEpisodio(_pidK).filter(function (x) { return x.TURNO_KEY === tk; })
-          .map(function (x) { return { codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16), datos: x.datos || {} }; });
+          .map(function (x) { return { id: x.ID_EVENTO, codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16), fecha: String(x.HORA).slice(0, 10), corregido: !!(x.datos && x.datos._corregido), datos: x.datos || {} }; });
         const evs = todos.filter(function (x) { return VA.indexOf(x.codigo) !== -1; });
         if (todos.length) kaptus = Object.assign(kaptus || { hora: '', firma: '', datos: {} }, { eventosVA: evs, eventos: todos });
       }
@@ -7226,6 +7226,8 @@ var KAPTUS_EVENTOS = {
   SUSPENSION_SEDACION: 'Suspensión de sedación', FIN_BNM: 'Suspensión de BNM', SUSPENSION_DVA: 'Suspensión de DVA',
   // Coordinación anula un evento del celular (25-nov-2026): marca, no se muestra.
   ANULACION: 'Evento anulado',
+  // Coordinación corrige la hora de un evento, en el celular o en el RCE (26-nov-2026): marca, no se muestra.
+  CORRECCION: 'Hora corregida',
   PRONO: 'Prono', SUPINO: 'Supino', KTM: 'KTM', IMT: 'IMT', EDUCACION: 'Educación a la familia',
   // RCE by Kaptus (22-nov-2026): el resto de la primera tanda del PRD de eventos oficiales.
   EXTUBACION_ACCIDENTAL: 'Extubación accidental', FALLA_POST_EXTUB: 'Falla post extubación',
@@ -7547,10 +7549,12 @@ function kaptusDesdeServidor(cuerpo) {
           const objetivo = String((it.datos && it.datos.anula) || '');
           if (objetivo && repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo)) repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo, { ESTADO: 'anulado' });
         }
+        // 26-nov-2026 · Coordinación corrigió la hora en el celular: la copia del RCE toma la hora nueva.
+        if (cod === 'CORRECCION') _kaptusAplicarCorreccion(String((it.datos && it.datos.corrige) || ''), String((it.datos && it.datos.en) || ''), String((it.datos && it.datos.motivo) || ''), firma);
         repoUpsert('KAPTUS_EVENTOS', 'ID_EVENTO', id, {
           ID_EVENTO: id, ID_CAMA: String(cama), PATIENT_ID: pid,
           FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA: ts,
-          CODIGO: cod, FIRMA: firma, ESTADO: cod === 'ANULACION' ? 'anulado' : 'vigente',   // la marca tampoco se muestra
+          CODIGO: cod, FIRMA: firma, ESTADO: (cod === 'ANULACION' || cod === 'CORRECCION') ? 'anulado' : 'vigente',   // la marca tampoco se muestra
           DATOS_JSON: JSON.stringify(_kaptusDatosEvento(it.datos)),
           RECIBIDO_EN: ahora,
         });
@@ -7563,6 +7567,83 @@ function kaptusDesdeServidor(cuerpo) {
   _pulseAuditar('KAPTUS', 'KAPTUS_ENLACE', recibidos.length + ' recibidos, ' + rechazados.length + ' rechazados' +
     (avisosEquipos.length ? ' · equipos: ' + avisosEquipos.join(' | ') : ''));
   return { ok: true, recibidos: recibidos, rechazados: rechazados, avisosEquipos: avisosEquipos };
+}
+
+/**
+ * Le pone a un evento del celular la hora que vale (26-nov-2026). El original queda escrito en
+ * DATOS_JSON._horaOriginal: se corrige, no se borra. Devuelve false si el evento no está en el RCE.
+ */
+function _kaptusAplicarCorreccion(idEvento, enTs, motivo, firma) {
+  if (!idEvento || !_KAPTUS_RE_TS.test(String(enTs || ''))) return false;
+  const fila = repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', idEvento);
+  if (!fila) return false;
+  let datos = {};
+  try { datos = JSON.parse(fila.DATOS_JSON || '{}') || {}; } catch (e) { datos = {}; }
+  if (!datos._horaOriginal) datos._horaOriginal = String(fila.HORA || '');
+  datos.hora = String(enTs).slice(11, 16);
+  datos._corregido = { en: String(enTs).slice(0, 16), motivo: String(motivo || '').slice(0, 200), firma: String(firma || '').slice(0, 8) };
+  const t = turnoLogicoServidor(String(enTs).slice(0, 10), String(enTs).slice(11, 16));
+  repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', idEvento, {
+    HORA: String(enTs).slice(0, 16), FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, DATOS_JSON: JSON.stringify(datos),
+  });
+  return true;
+}
+
+/**
+ * COORD_CORREGIR_EVENTO (PC, 26-nov-2026). Diego: «todos los eventos se pueden modificar por coordinación…
+ * un paciente que se supinó y no tenemos claro a qué hora». Exige la sesión de coordinación EN EL SERVIDOR.
+ * datos: { token, idEvento, fecha 'yyyy-MM-dd' (opcional: la del evento), hora 'HH:mm', motivo }.
+ * Corrige la copia del RCE y deja una marca que el servidor de Kaptus recoge (accion
+ * 'correccionesEventos'): los teléfonos la reciben como un evento más y recalculan con la hora nueva.
+ */
+function coordCorregirEventoKaptus(datos) {
+  return conLock(function () {
+    try {
+      const g = coordExigirSesion(datos && datos.token);
+      if (!g.ok) return g;
+      const id = String((datos && datos.idEvento) || '');
+      const fila = id ? repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', id) : null;
+      if (!fila) return err('Ese evento no está en el RCE.', ERR.NO_ENCONTRADO);
+      const hora = String((datos && datos.hora) || '');
+      const fecha = String((datos && datos.fecha) || String(fila.HORA || '').slice(0, 10));
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return err('Escribe la fecha y la hora (HH:mm).', ERR.VALIDACION);
+      const en = fecha + ' ' + hora;
+      if (en > _tsAhora()) return err('La hora corregida no puede quedar en el futuro.', ERR.VALIDACION);
+      const motivo = String((datos && datos.motivo) || '').trim();
+      if (motivo.length < 4) return err('Escribe por qué se corrige.', ERR.VALIDACION);
+      _kaptusAplicarCorreccion(id, en, motivo, g.firma);
+      const marca = 'corr' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+      repoInsertar('KAPTUS_EVENTOS', {
+        ID_EVENTO: marca, ID_CAMA: String(fila.ID_CAMA || ''), PATIENT_ID: String(fila.PATIENT_ID || ''),
+        FECHA: fila.FECHA, TURNO: fila.TURNO, TURNO_KEY: fila.TURNO_KEY, HORA: en,
+        CODIGO: 'CORRECCION', FIRMA: g.firma, ESTADO: 'anulado',
+        DATOS_JSON: JSON.stringify({ corrige: id, en: en, motivo: motivo.slice(0, 200), origen: 'RCE' }),
+        RECIBIDO_EN: ahoraTS(),
+      });
+      _pulseAuditar(g.firma, 'COORD_CORREGIR_EVENTO', id + ' · ' + String(fila.HORA || '').slice(0, 16) + ' → ' + en + ' · ' + motivo.slice(0, 80));
+      return ok({ idEvento: id, hora: en, firma: g.firma });
+    } catch (e) { return err('coordCorregirEventoKaptus: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/**
+ * accion 'correccionesEventos' (servidor de Kaptus → RCE): { token, desde }. Las correcciones hechas en el
+ * RCE después de `desde` (RECIBIDO_EN), para que Kaptus las reparta a los teléfonos. Solo ids, horas y motivo.
+ */
+function kaptusCorreccionesEventos(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var desde = String((cuerpo && cuerpo.desde) || '');
+  var out = [];
+  repoLeerTodos('KAPTUS_EVENTOS', 'CODIGO', 'CORRECCION').forEach(function (f) {
+    var d = {}; try { d = JSON.parse(f.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
+    var rec = String(f.RECIBIDO_EN || '');
+    if (d.origen !== 'RCE' || (desde && rec < desde)) return;   // «<»: dos en el mismo segundo no se pierden; Kaptus descarta por id
+    out.push({ id: String(f.ID_EVENTO), corrige: String(d.corrige || ''), en: String(d.en || ''), motivo: String(d.motivo || ''), firma: String(f.FIRMA || ''), recibido: rec });
+  });
+  out.sort(function (a, b) { return a.recibido.localeCompare(b.recibido); });
+  return { ok: true, correcciones: out.slice(0, 100) };
 }
 
 /** Datos de un evento: solo valores simples, cortos, nunca un RUT. */
@@ -9010,6 +9091,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
     if (cuerpo && cuerpo.accion === 'guardarHistoria') return kaptusGuardarHistoria(cuerpo);
+    if (cuerpo && cuerpo.accion === 'correccionesEventos') return kaptusCorreccionesEventos(cuerpo);
     if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
     const props = PropertiesService.getScriptProperties();
     const tokApp = props.getProperty('PULSE_APP_TOKEN');

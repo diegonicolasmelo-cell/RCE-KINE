@@ -19,6 +19,29 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · noveno ajuste del 26/28-nov-2026 — corregir la hora de eventos, notas al recibir, I:E y pendientes
+
+- **Ajuste del tubo ya no pide monitorización** (Kaptus `TIPOS_CON_CONTROL` / `CON_CONTROL`). HME, TrachCare y
+  HEPA ya no la pedían; queda probado.
+- **Coordinación corrige la HORA de cualquier evento**, en el RCE (✎ en la lista de eventos del modal, solo con
+  sesión 🔐; `COORD_CORREGIR_EVENTO` exige la sesión en el servidor) o en el celular («Corregir hora» junto a
+  «Anular»). Todo de solo agregar: evento `CORRECCION_EVENTO` en Kaptus y fila CORRECCION oculta en
+  KAPTUS_EVENTOS; la copia del RCE toma la hora nueva y guarda `_horaOriginal`. Kaptus aplica la última
+  corrección en `sinAnulados` → prono, VM y filtros recalculan. Lo corregido en el RCE lo recoge el servidor de
+  Kaptus en `leer()` (`traerCorreccionesRce_`, como mucho 1 vez/min, cursor `RCE_CORR_DESDE`) y entra como un
+  evento más; no se le devuelve al RCE (`origen: "RCE"`).
+- **Notas de quien recibe** en la tarjeta de la Entrega (`NOTA_ENTREGA`, últimas 14 h, sin cifras, no va al RCE;
+  el médico solo las lee).
+- **I:E**: «1 :» grande al lado de la casilla; se prellena del control anterior si FR, Vt, flujo, TI (y presión
+  en PCV) son los mismos (`ieDelAnterior`); si después cambian, el que puso la app se borra.
+- **Canasta**: sin tachado en la ficha para ALMA. **Rehabilitación** no desaparece de la grilla: de noche, con BNM
+  o AET IIIC dice el motivo (`_ktmMotivoVer`).
+- **Texto** (servidor y cliente): «A la espera de pabellón» (toda fase «Espera de …»), sin «(día ?)» cuando falta
+  el dato, y los fármacos entre paréntesis después del SAS (adiós «con SAS 3 con fentanilo»).
+- 🪤 El «control en grande» del e2e mide el alto de la ficha para ALMA: cambiar el botón por un div le sumó 2 px
+  en 360×640. Se arregló con `overflow:hidden` en `.fa-par`.
+- Sin esquema. RCE: index + servicios + api + dominio. Kaptus: los dos.
+
 ## 7.15 · octavo ajuste del 26-nov-2026 — la historia se escribe (o dicta) desde el celular
 
 - Diego: «no me refiero a escribir la evolución, me refiero a escribir el ingreso, la historia clínica» y

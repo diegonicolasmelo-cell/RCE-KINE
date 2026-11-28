@@ -459,7 +459,7 @@ function generarTextoEvolucion(d) {
   const vigilTxt = esVerdadero(d.SED_VIGIL) ? ' vigil (control de agitación)' : '';
   let farm = [];
   try { farm = JSON.parse(d.SED_FARMACOS || '[]') || []; } catch (e) { farm = []; }
-  const farmTxt = farm.length ? ` con ${farm.map(function (x) { return String(x).toLowerCase(); }).join(', ')}` : '';
+  const farmTxt = farm.length ? (sasTxt ? ` (${farm.map(function (x) { return String(x).toLowerCase(); }).join(', ')})` : ` con ${farm.map(function (x) { return String(x).toLowerCase(); }).join(', ')}`) : '';
   let sedStr = bnm ? `Sedado${escTxt ? ' ' + escTxt : ''}+BNM${sasTxt || ' para meta SAS 1'}${farmTxt}.`
              : (sed === 'Sin sedación') ? 'Sin sedoanalgesia.'
              : `Sedado${vigilTxt} ${escTxt}${sasTxt}${farmTxt}.`;
@@ -525,11 +525,11 @@ function generarTextoEvolucion(d) {
     // Redacción y norma estandarizadas (ago-2026, Diego): «a X cm de arcada
     // dental» — el punto de fijación es norma de la unidad, no una elección.
     const desc = (totN || totCm) ? ` N° ${totN || '?'} a ${totCm || '?'} cm de arcada dental` : '';
-    txt.push(`VAA mediante TOT${desc} (día ${diasVA || '?'})${esVerdadero(d.TOT_CAMBIO) ? ' (tubo nuevo)' : ''}.`);
+    txt.push(`VAA mediante TOT${desc}${diasVA ? ` (día ${diasVA})` : ''}${esVerdadero(d.TOT_CAMBIO) ? ' (tubo nuevo)' : ''}.`);
   } else if (va === 'TQT' && !esVerdadero(d.TQT_OCURRIO)) {
     const tqtN = v('VENT_TQT_CALIBRE');
     const desc = (tqtN ? ` N° ${tqtN}` : '') + (tqtT ? ` tipo ${tqtT}` : '');
-    txt.push(`VAA mediante TQT${desc} (día ${diasVA || '?'})${esVerdadero(d.TQT_CAMBIO) ? ' (cánula nueva)' : ''}.`);
+    txt.push(`VAA mediante TQT${desc}${diasVA ? ` (día ${diasVA})` : ''}${esVerdadero(d.TQT_CAMBIO) ? ' (cánula nueva)' : ''}.`);
   } else if (va === 'Full Face' || va === 'Oronasal') {
     txt.push(`Paciente con máscara ${va} de VNI.`);
   }
@@ -571,7 +571,7 @@ function generarTextoEvolucion(d) {
     // Intro + parámetros en 3 líneas: volúmenes/frecuencia · presiones/mecánica · oxigenación
     const pinsp = vn('VENT_PINSP'), pmedia = vn('VENT_PMEDIA'), ppl = vn('VENT_PPL');
     const autopeep = vn('VENT_AUTOPEEP'), cesr = vn('CALC_CESR'), ie = v('CALC_IE'), ti = vn('VENT_TI');
-    let intro = `En VMI, modo ${modo || '?'} (día ${diasSop || '?'} de VM)`;
+    let intro = `En VMI, modo ${modo || '?'}${diasSop ? ` (día ${diasSop} de VM)` : ''}`;
     if (d.VENT_ADAPTADO !== undefined && d.VENT_ADAPTADO !== null && d.VENT_ADAPTADO !== '') {
       intro += `, con ${esVerdadero(d.VENT_ADAPTADO) ? 'adecuada' : 'inadecuada'} interacción P-VM`;
     }
@@ -1020,6 +1020,8 @@ function generarTextoEvolucion(d) {
 function _faseIntro(fase) {
   const f = String(fase || '').toLowerCase();
   if (/second look/.test(f)) return 'A la espera de second look.';
+  // 26-nov-2026 (Diego): «no es en fase de espera de pabellón, es a la espera de pabellón». Espejo del cliente.
+  if (/^espera de /.test(f)) return `A la espera de ${f.replace(/^espera de /, '')}.`;
   if (/reanimaci|weaning|rehabilitaci/.test(f)) return `En proceso de ${f}.`;
   if (/protecci|neuroprotecci|postoperatorio|postparo/.test(f)) return `En ${f}.`;
   return `En fase de ${f}.`;

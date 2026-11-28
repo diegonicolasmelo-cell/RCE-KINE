@@ -349,13 +349,13 @@ está allá.
 
 - 🧺 **CANASTA «PARA HACER TODOS JUNTOS» (Diego, 25-nov-2026: «dejarlo en la memoria para que lo hagas
   después todos juntos»).** No se programa suelto: se junta y se hace en una sola tanda cuando él lo pida.
-  · **Kaptus · quitar el tachado de la ficha para ALMA**: en `FichaAlma.tsx` tocar un parámetro del control
-  lo tacha (`tachar`, estado `hechos`, CSS `.fa-campos li.hecho` en `estilos.css`). Diego: «no me resulta
-  útil». Se saca el toque y el tachado; la ficha queda solo para mirar y copiar.
-  · RCE · editar la hora de un evento desde la lista de la izquierda del modal (`_e2Eventos`) — no hecho.
+  · ✅ HECHO (28-nov): sin tachado en la ficha para ALMA; la hora de un evento la corrige COORDINACIÓN desde
+    la lista del modal (✎) o desde el celular — ver BITACORA «noveno ajuste».
   · RCE · destildar un evento de esa lista no lo saca del texto ni de las cifras — no hecho.
   · ❓ Su mensaje empezaba con «la función…» cortado: preguntarle si había OTRA función para la canasta.
 - 🗣️ **DEVOLUCIÓN DE DIEGO AL MODAL EN GRILLA (25-nov-2026, voz) — esperando que elija, NO programado.**
+  · ✅ (28-nov) Kinemotora: el bloque ya no desaparece, dice el motivo. Y del texto ya se arregló lo que no
+    esperaba respuesta («A la espera de…», sin «(día ?)», sin «con… con»); lo demás espera sus letras A-E.
   · **Kinemotora «no sale»**: no es un olvido de la grilla. `aplicarGatesEval()` esconde `#fcKtmCard`
     de NOCHE (regla de ago-2026: de noche la KTM no aplica) y con BNM o AET IIIC. En la grilla el
     bloque «Rehabilitación» desaparece entero y parece que falta. Propuesto: que el bloque siempre
