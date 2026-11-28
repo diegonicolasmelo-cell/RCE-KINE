@@ -19,6 +19,30 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · decimonoveno ajuste del 28-nov-2026 — El ventilador no se va de la cama sin que nadie lo mueva
+
+Diego: «hay 3 camas que aparecen sin ventilador… ¿se declaró, o egresaron y el ventilador se borró? Los
+pacientes egresan y no se llevan su ventilador… si el paciente egresa, el ventilador queda ahí y eso se
+declararía como sin uso».
+
+- **La falla**: cada control del celular trae la lista de equipos de la sala, y el RCE mandaba al
+  PASILLO todo VM de esa cama que no viniera en la lista. Un paciente con vía aérea natural no lleva el VM
+  en su lista, porque el celular lo filtra (`equiposParaVia`). Bastaba un paciente así en una cama con VM
+  para que el RCE lo sacara de la cama (motivo «Kaptus: ya no está en la sala»).
+- **Arreglo (`_kaptusAplicarEquipos`)**: un VM que no viene en la lista **queda en la cama, SIN USO**.
+  Solo sale al pasillo si entra OTRO VM a esa cama: se cambió, y el RCE admite uno solo por cama.
+  VNI y CNAF siguen igual: son del paciente, no de la cama.
+- **El alta** (`darAltaPaciente`) ya no movía equipos. Ahora además los deja **sin uso**.
+- **Kaptus**: la tarjeta de la sala suma el VM que el RCE tiene en la cama aunque el paciente no lo use
+  (`salaConVmDelRce`). Ya no dice «sin ventilador» si el ventilador está ahí.
+- **Cambio de cama**: el VM puede ir con el paciente (lo declarado en el celular). El intercambio
+  17 ↔ 7 se declara moviendo cada VM.
+- **Para saber qué pasó en la planilla real**: `ventiladoresSinCamaSIMULACRO()` (mantenimiento) dice
+  cama por cama qué VM tiene. Para las que no tienen, muestra el último movimiento que sacó un VM de ahí:
+  cuándo, hacia dónde, el motivo y la firma. Si el motivo es el de la falla y el VM sigue en el pasillo,
+  `ventiladoresSinCamaCONFIRMAR()` lo devuelve a su cama, sin uso. Lo declarado a mano no se toca.
+- Guardia: `kaptus_enlace.js` §24.
+
 ## 7.15 · decimoctavo ajuste del 28-nov-2026 — El ingreso desde el celular abre la cama en el RCE
 
 Diego: «que haga el ingreso desde el celular y no tenga que depender de un computador… tengo que tener
