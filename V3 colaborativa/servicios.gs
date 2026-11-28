@@ -620,6 +620,15 @@ function darAltaPaciente(datos, ctx) {
       repoInsertar('ARCHIVO_PACIENTES', filaArchivo);
 
       _limpiarCamaInterno(idCama);
+      // 🔧 28-nov-2026 (Diego): «si el paciente egresa, el ventilador queda ahí y eso se declararía como
+      // sin uso». Los equipos de la cama NO se mueven con el alta: solo dejan de estar en uso.
+      try {
+        repoLeerTodos('VENTILADORES').forEach(function (v) {
+          if (esVerdadero(v.ACTIVO) && v.UBIC_TIPO === 'CAMA' && String(v.UBIC_DETALLE) === String(idCama) && esVerdadero(v.EN_USO)) {
+            repoActualizar('VENTILADORES', 'ID_VM', v.ID_VM, { EN_USO: false });
+          }
+        });
+      } catch (eVm) { Logger.log('Alta: no se pudo dejar sin uso el equipo de la cama ' + idCama + ': ' + eVm); }
       SpreadsheetApp.flush();
       return ok({ idCama, accion: 'alta', fecha: fechaEgreso, patientId: pid, idArchivo: idArchivo, entidad: 'ARCHIVO_PACIENTES' });
     } catch (e) { return err('darAltaPaciente: ' + e.message, ERR.INTERNO, e); }
@@ -8009,12 +8018,21 @@ function _kaptusAplicarEquipos(cama, lista, firma) {
     const yaEsta = q.v.UBIC_TIPO === 'CAMA' && String(q.v.UBIC_DETALLE) === cama;
     if (!yaEsta) movs.push({ idVm: q.v.ID_VM, tipo: 'CAMA', detalle: cama, enUso: q.enUso, motivo: 'Kaptus' });
   });
+  // 🔧 28-nov-2026 (Diego): «los pacientes egresan y no se llevan su ventilador… el ventilador queda ahí».
+  // Un VM que no viene en la lista del celular NO sale de la cama: queda SIN USO. Solo se va al pasillo si
+  // a esa cama entra OTRO VM (se cambió: el RCE admite un solo VM por cama). Antes salía siempre, y un
+  // paciente con vía aérea natural (cuya lista no trae el VM) dejaba la cama «sin ventilador».
+  const entraOtroVm = quiero.some(function (q) { return _vmCategoria(q.v) === 'VM'; });
+  const quedanSinUso = [];
   vms.forEach(function (v) {
     if (v.UBIC_TIPO !== 'CAMA' || String(v.UBIC_DETALLE) !== cama) return;
-    if (['VM', 'VNI', 'CNAF'].indexOf(_vmCategoria(v)) === -1) return;
+    const cat = _vmCategoria(v);
+    if (['VM', 'VNI', 'CNAF'].indexOf(cat) === -1) return;
     if (quiero.some(function (q) { return q.v.ID_VM === v.ID_VM; })) return;
+    if (cat === 'VM' && !entraOtroVm) { if (esVerdadero(v.EN_USO)) quedanSinUso.push(v.ID_VM); return; }
     movs.push({ idVm: v.ID_VM, tipo: 'PASILLO', motivo: 'Kaptus: ya no está en la sala' });
   });
+  quedanSinUso.forEach(function (id) { repoActualizar('VENTILADORES', 'ID_VM', id, { EN_USO: false }); });
   if (movs.length) {
     const r = moverVentiladoresLote({ movimientos: movs }, { firma: firma, email: '' });
     if (!r || r.ok === false) { avisos.push('no se pudo mover: ' + String((r && r.error) || '')); return { ok: false, avisos: avisos }; }
