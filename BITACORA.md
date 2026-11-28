@@ -19,6 +19,25 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · decimosexto ajuste del 28-nov-2026 — Kaptus para el médico: escritorio en el PC y sábana en el celular
+
+Diego aprobó el mockup («con eso está perfecto»). Todo en Kaptus (RCE-ALMA); el RCE no cambia.
+
+- **Un solo enlace y una sola cuenta**: el médico entra con el enlace de los celulares y su correo. En
+  pantalla ancha (≥ 900 px) ve **Kaptus de escritorio** (`src/medico/MedicoPc.tsx`); en el teléfono, la app.
+  Las cuentas son filas de la hoja «usuarios» con rol MÉDICO (puede haber varias, p. ej.
+  medicos@ucihsp.cl). La contraseña la inventa cada uno en el primer ingreso, escribiéndola dos veces
+  (el login ya lo hacía así).
+- **PC**: la unidad en tarjetas (vía aérea, FC, SpO2, modo, FiO2, PEEP, APK, alertas) con filtros y
+  buscador; cada paciente con la lista de camas a la izquierda (↑ ↓ para cambiar), RUT, edad, fecha de
+  ingreso, Synapse y cobas (cobas solo responde en la red del hospital), la sábana completa
+  (`SabanaVista`) y la APK del episodio con impresión de la hoja oficial. Sin evoluciones.
+- **Celular del médico**: sin la pestaña Controles; «Sábana» como botón principal de cada tarjeta, con
+  Synapse arriba de la sábana; RUT, edad y fecha de ingreso en la tarjeta. cobas no va en el celular.
+- La lista del día y los resúmenes de cama viven en `src/celular/listaDia.ts` (los usan el celular y el PC).
+- Lo que no entra todavía: la clave de la unidad, el cifrado y los enlaces de la estación quedan para la
+  etapa de anonimización (Diego).
+
 ## 7.15 · decimoquinto ajuste del 28-nov-2026 — Synapse y cobas en el celular, con el RUT del RCE
 
 Diego, textual: «sí, cobas y Synapse copian el RUT que alimentamos al RCE». Es el sí explícito que
