@@ -6198,7 +6198,7 @@ function _e2Eventos(){
   const coord=(typeof COORD_TK!=='undefined'&&COORD_TK)||null;
   if(_e2EvDe===k && _e2EvCoord===coord) return; _e2EvDe=k; _e2EvCoord=coord;
   if(ul.querySelector('.e2-corr')) return;   // con una corrección a medio escribir no se repinta
-  const fuera=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION','CORRECCION'];
+  const fuera=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION','CORRECCION','APK'];
   const evs=((k&&k.eventos)||[]).filter(e=>fuera.indexOf(String(e.codigo))===-1).sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
   // 26-nov-2026 (Diego): coordinación corrige la HORA de cualquier evento del celular desde aquí (✎).
   ul.innerHTML=evs.length ? evs.map((e,i)=>'<li data-ev="'+_escSt(e.id||'')+'"><label><input type="checkbox" data-nodirty id="e2ev'+i+'"> <span class="e2-ev-h">'+_escSt(e.hora||'')+'</span> '+
@@ -20366,14 +20366,27 @@ const _APK_FILAS=[
   'Alimentación suspendida (*)',
   'Iniciales del profesional que ejecuta KTR',
 ];
-function apkHojaHTML(rut, nombre, cama){
+// 📱 28-nov-2026 (Diego: «el APK en ambos»): las pautas que se firmaron en el celular llegan como
+// evento APK y la hoja sale con sus columnas YA marcadas (fecha y hora, 1/0/N/A por fila, siglas). Sin
+// pautas del celular, la hoja sale en blanco como siempre. Más de 10 → otra hoja.
+function _apkColumnasKaptus(){
+  return (TL_KAPTUS_EV||[]).filter(x=>String(x.CODIGO)==='APK').map(x=>{
+    const d=x.datos||{}; const h=String(x.HORA||'');
+    const m=String(d.marcas||'').split(',').map(t=>t.trim());
+    return {ts:h, fecha:h.slice(8,10)+'-'+h.slice(5,7), hora:h.slice(11,16), marcas:m, siglas:String(d.siglas||x.FIRMA||'')};
+  }).sort((a,b)=>a.ts.localeCompare(b.ts));
+}
+function apkHojaHTML(rut, nombre, cama, cols){
   const raya=v=>v
     ? `<span style="border-bottom:1.2px solid #000;padding:0 14px 1px;font-weight:700;">${v}</span>`
     : `<span style="border-bottom:1.2px solid #000;display:inline-block;min-width:130px;">&nbsp;</span>`;
-  const tdF='border:1px solid #000;width:56px;height:20px;';
-  const fechas=n=>Array(10).fill(`<td style="${tdF}"></td>`).join('');
-  const filas=_APK_FILAS.map(t=>
-    `<tr><td style="border:1px solid #000;padding:3px 8px;font-size:10.5px;text-align:left;">${t}</td>${fechas()}</tr>`).join('');
+  const tdF='border:1px solid #000;width:56px;height:20px;text-align:center;font-size:10.5px;';
+  const cs=(cols||[]).slice(0,10);
+  const celda=txt=>`<td style="${tdF}${txt==='0'?'font-weight:800;':''}">${_escSt(txt||'')}</td>`;
+  const fechas=f=>Array.from({length:10},(_,i)=>celda(cs[i]?f(cs[i]):'')).join('');
+  const marcaTxt=x=>x==='NA'?'N/A':x;
+  const filas=_APK_FILAS.map((t,fi)=>
+    `<tr><td style="border:1px solid #000;padding:3px 8px;font-size:10.5px;text-align:left;">${t}</td>${fechas(c=>fi<8?marcaTxt(c.marcas[fi]||''):c.siglas)}</tr>`).join('');
   return `<div class="apk-hoja" style="font-family:Arial,Helvetica,sans-serif;color:#000;padding:6mm 4mm;">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;">
       <img src="${_APK_LOGO_GOB}" alt="Gobierno de Chile" style="width:64px;height:auto;">
@@ -20388,7 +20401,7 @@ function apkHojaHTML(rut, nombre, cama){
         <td style="border:1px solid #000;width:262px;font-weight:800;text-align:center;font-size:11.5px;padding:3px;">Actividad</td>
         ${Array(10).fill('<td style="border:1px solid #000;font-weight:800;text-align:center;font-size:11px;padding:3px;">Fecha</td>').join('')}
       </tr>
-      <tr><td style="border:1px solid #000;height:16px;"></td>${fechas()}</tr>
+      <tr><td style="border:1px solid #000;height:16px;"></td>${fechas(c=>c.fecha+' '+c.hora)}</tr>
       ${filas}
     </table>
     <div style="font-size:9.5px;margin-top:8px;">En cada atributo señale lo siguiente: 1= SI 0= NO o N/A según corresponda</div>
@@ -20398,7 +20411,9 @@ function apkHojaHTML(rut, nombre, cama){
 function imprimirHojaAPK(){
   if(!TLC){ toast('Abre el historial de un paciente primero.'); return; }
   const c=DB.find(x=>String(x.ID_CAMA)===String(TLC))||{};
-  $('apkPrint').innerHTML=apkHojaHTML(c.RUT||'', c.NOMBRE||'', String(TLC));
+  const cols=_apkColumnasKaptus(), hojas=[];
+  for(let i=0;i<Math.max(1,cols.length);i+=10) hojas.push(apkHojaHTML(c.RUT||'', c.NOMBRE||'', String(TLC), cols.slice(i,i+10)));
+  $('apkPrint').innerHTML=hojas.join('<div style="page-break-after:always;"></div>');
   document.body.classList.add('print-apk');
   const limpiar=()=>{ document.body.classList.remove('print-apk'); window.removeEventListener('afterprint',limpiar); };
   window.addEventListener('afterprint',limpiar);
