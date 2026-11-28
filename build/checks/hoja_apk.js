@@ -43,11 +43,31 @@ const { chromium } = require('playwright-core');
     r.f9 = _APK_FILAS[8] === 'Iniciales del profesional que ejecuta KTR';
     r.conAsterisco = _APK_FILAS.filter(f => f.indexOf('(*)') !== -1).length;
     // Grilla en blanco: ninguna celda de fecha trae contenido
-    const celdas = html.match(/<td style="border:1px solid #000;width:56px;height:20px;"><\/td>/g) || [];
+    const celdas = html.match(/<td style="border:1px solid #000;width:56px;height:20px;[^"]*"><\/td>/g) || [];
     r.celdasVacias = celdas.length;   // 10 del subencabezado + 9×10 de actividades = 100
     // Sin RUT: el campo queda como raya para llenar a mano
     const html2 = apkHojaHTML('', 'Sin Rut', '3');
     r.sinRutRaya = html2.indexOf('min-width:130px') !== -1;
+
+    // 📱 28-nov-2026: las pautas firmadas en el celular llenan sus columnas (fecha, marcas, siglas)
+    TL_KAPTUS_EV = [
+      { ID_EVENTO: 'apk2', CODIGO: 'APK', HORA: '2026-11-28 10:15', FIRMA: 'DM', datos: { marcas: '1,1,0,1,1,1,NA,NA', siglas: 'DM', resultado: 'NO_CUMPLE' } },
+      { ID_EVENTO: 'apk1', CODIGO: 'APK', HORA: '2026-11-27 09:40', FIRMA: 'MCC', datos: { marcas: '1,1,1,1,1,1,1,1', siglas: 'MCC', resultado: 'CUMPLE' } },
+      { ID_EVENTO: 'x', CODIGO: 'PVE', HORA: '2026-11-28 11:00', datos: {} },
+    ];
+    const cols = _apkColumnasKaptus();
+    r.colsK = cols.length; r.ordenK = cols.map(c => c.siglas).join(',');
+    const h3 = apkHojaHTML('', 'X', '7', cols);
+    r.fechaK = h3.indexOf('>27-11 09:40<') !== -1 && h3.indexOf('>28-11 10:15<') !== -1;
+    r.ceroNegrita = /font-weight:800;">0<\/td>/.test(h3);
+    r.naK = (h3.match(/>N\/A<\/td>/g) || []).length;
+    r.siglasK = h3.indexOf('>MCC</td>') !== -1 && h3.indexOf('>DM</td>') !== -1;
+    TL_KAPTUS_EV = Array.from({ length: 12 }, (_, i) => ({ ID_EVENTO: 'a' + i, CODIGO: 'APK', HORA: '2026-11-' + String(10 + i) + ' 10:00', datos: { marcas: '1,1,1,1,1,1,1,1', siglas: 'DM' } }));
+    TLC = '7'; DB = [{ ID_CAMA: '7', RUT: '', NOMBRE: '' }];
+    imprimirHojaAPK();
+    r.dosHojas = ($('apkPrint').innerHTML.match(/PAUTA DE COTEJO/g) || []).length;
+    window.dispatchEvent(new Event('afterprint')); window._PRINTS = 0;
+    TL_KAPTUS_EV = [];
 
     // Flujo de impresión desde el historial
     TLC = '7';
@@ -76,6 +96,14 @@ const { chromium } = require('playwright-core');
   eq('nota «1= SI 0= NO o N/A»', R.nota, true);
   eq('los dos logos van incrustados', R.logos, 2);
   eq('grilla EN BLANCO (100 celdas vacías)', R.celdasVacias, 100);
+
+  console.log('\n── Pautas del celular (28-nov-2026) ──');
+  eq('solo los eventos APK, en orden cronológico', R.colsK + ' ' + R.ordenK, '2 MCC,DM');
+  eq('la fecha y hora van en la fila de fecha', R.fechaK, true);
+  eq('el 0 (no cumple) sale en negrita', R.ceroNegrita, true);
+  eq('las N/A se escriben', R.naK, 2);
+  eq('las siglas van en la última fila', R.siglasK, true);
+  eq('más de 10 pautas → dos hojas', R.dosHojas, 2);
 
   console.log('\n── Prellenado ──');
   eq('el RUT llega al campo Ficha o RUN', R.rutPrellenado, true);
