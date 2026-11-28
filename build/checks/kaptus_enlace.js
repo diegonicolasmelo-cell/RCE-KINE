@@ -301,6 +301,8 @@ eq('cama libre: queda ingresada, con nombre provisorio', [r.ok, r.estado, String
 r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Paciente Ficticia', rut: '11.111.111-1', diagnostico: 'Neumonía' });
 eq('ocupada: completa el nombre provisorio, el RUT y el diagnóstico', [r.estado, cama(11).NOMBRE, cama(11).RUT, cama(11).DIAGNOSTICO], ['completado', 'Paciente Ficticia', '11.111.111-1', 'Neumonía']);
 r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Otro Nombre', rut: '22.222.222-2' });
+eq('con otro episodio (pid) la cama ocupada no se toca', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-123', nombre: 'X' }).error, 'OTRO_PACIENTE_EN_CAMA');
+eq('sin vínculo y con un ingreso de hace días: es otro paciente', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', rut: '22.222.222-2' }).error, 'OTRO_PACIENTE_EN_CAMA');
 eq('un nombre o RUT real distinto NO se pisa: se avisa', [r.estado, cama(11).NOMBRE, cama(11).RUT, r.avisos.length], ['sin_cambios', 'Paciente Ficticia', '11.111.111-1', 2]);
 
 console.log('\n24 · El ventilador no se va de la cama sin que nadie lo mueva (28-nov-2026)');
@@ -316,6 +318,17 @@ eq('si entra OTRO VM a la cama, el anterior sale (se cambió)', [vm('vm-sav7').U
   (0, eval)(src.slice(src.indexOf('function ventiladoresSinCamaSIMULACRO'))); }
 const repVm = global.ventiladoresSinCamaSIMULACRO();
 si('la rutina de revisión corre en simulacro y nombra las camas', /cama 6 \(ocupada\): Savina 7 en uso/.test(repVm), repVm.split('\n').slice(0, 8).join(' | '));
+
+console.log('\n25 · Lo del RCE se refleja en el celular y el alta del celular llega al RCE (28-nov-2026)');
+r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11, 12] });
+const c11 = (r.censo || []).find(x => x.cama === 11) || {};
+eq('el censo trae la cama 11 ocupada con su episodio, vía aérea y hora de ingreso', [c11.ocupada, !!c11.pid, c11.va, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(c11.ingreso)], [true, true, 'TOT', true]);
+si('el censo no trae nombre ni RUT', !/Paciente Ficticia|11\.111/.test(JSON.stringify(r.censo)));
+eq('una cama libre va como libre', ((r.censo || []).find(x => x.cama === 12) || {}).ocupada, false);
+eq('el alta sin el episodio correcto no toca nada', P({ accion: 'egresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-999', destino: 'Medicina' }).estado, 'ya_estaba');
+eq('…y la cama sigue ocupada', String(cama(11).OCUPADA), 'true');
+r = P({ accion: 'egresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, pid: c11.pid, destino: 'Medicina' });
+eq('con el mismo episodio, el alta del celular egresa en el RCE', [r.ok, r.estado, String(cama(11).OCUPADA)], [true, 'egresado', 'false']);
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

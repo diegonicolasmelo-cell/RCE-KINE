@@ -7902,9 +7902,73 @@ function kaptusHistoriasEntrega(cuerpo) {
     });
   }
   _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)' + (pacientes.length ? ' · ' + pacientes.length + ' nombres' : '') + (conRut ? ' · con RUT para Synapse/cobas' : ''));
-  var res = { ok: true, historias: historias, pacientes: pacientes };
+  var res = { ok: true, historias: historias, pacientes: pacientes, censo: _kaptusCenso(camas) };
   if (conRut) res.enlaces = enlaces;
   return res;
+}
+
+/**
+ * 🔁 Censo de camas para el celular (28-nov-2026, Diego: «todo lo que se haga en un lado se ve en el otro»).
+ * Por cada cama pedida: si está ocupada, el episodio (PATIENT_ID, un id al azar), la hora del ingreso, la
+ * vía aérea con su tubo y desde cuándo, y sexo, talla y edad. Con esto el celular refleja lo hecho en el
+ * RCE: un ingreso, un alta, un cambio de cama y un cambio de vía aérea. Sin nombre ni RUT (van aparte).
+ */
+function _kaptusCenso(camas) {
+  var out = [];
+  (camas || []).forEach(function (n) {
+    var id = String(parseInt(n, 10));
+    if (!/^\d+$/.test(id)) return;
+    var c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+    if (!c) return;
+    if (!esVerdadero(c.OCUPADA) || !c.PATIENT_ID) { out.push({ cama: Number(id), ocupada: false }); return; }
+    var va = String(c.VIA_AEREA || 'Natural');
+    var ts = function (x) { var t = String(x || '').slice(0, 16); return _KAPTUS_RE_TS.test(t) ? t : (/^\d{4}-\d{2}-\d{2}$/.test(String(x || '').slice(0, 10)) ? String(x).slice(0, 10) + ' 00:00' : ''); };
+    var edad = parseInt(c.EDAD, 10);
+    out.push({
+      cama: Number(id), ocupada: true, pid: String(c.PATIENT_ID), ingreso: ts(c.TS_INGRESO) || ts(c.FECHA_INGRESO),
+      va: va, calibre: String(va === 'TOT' ? (c.TOT_NUMERO || '') : va === 'TQT' ? (c.TQT_CALIBRE || '') : '').slice(0, 6),
+      cm: String(va === 'TOT' ? (c.TOT_CM_LABIO || '') : '').slice(0, 6), vaDesde: ts(c.TS_INICIO_VA) || ts(c.FECHA_INICIO_VA),
+      sexo: ['M', 'F'].indexOf(String(c.SEXO || '')) !== -1 ? String(c.SEXO) : '', talla: parseInt(c.TALLA_CM, 10) || null,
+      edad: edad >= 0 && edad <= 120 ? edad : null,
+    });
+  });
+  return out;
+}
+
+/**
+ * accion 'egresoKaptus' (servidor de Kaptus → RCE), 28-nov-2026: el alta dada en el celular también da de
+ * alta en el RCE. Solo si la cama tiene EL MISMO episodio que el celular conoce (pid): un alta no puede
+ * archivar a otro paciente. Las mediciones de egreso (MRC, FSS…) quedan en blanco: el RCE las ofrece después.
+ * cuerpo: { token, autor, firma?, cama, pid, destino }. Responde { ok, estado: 'egresado'|'ya_estaba' }.
+ */
+var _KAPTUS_DEST_MOTIVO = {
+  'Medicina': 'Traslado a sala', 'Cirugía': 'Traslado a sala', 'Traumatología': 'Traslado a sala', 'Neurología/Neurocirugía': 'Traslado a sala',
+  'Pediatría': 'Traslado a sala', 'Pensionado': 'Traslado a sala', 'Psiquiatría': 'Traslado a sala', 'UGA': 'Traslado a sala', 'UTI': 'Traslado a sala',
+  'Domicilio': 'Alta a domicilio', 'ELEAM': 'Traslado a otro establecimiento', 'Otro hospital': 'Traslado a otro establecimiento',
+  'Anatomía patológica': 'Fallecimiento', 'Fallecimiento (anatomía patológica)': 'Fallecimiento',
+};
+function kaptusEgreso(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var n = String(parseInt(cuerpo.cama, 10));
+  var pid = String(cuerpo.pid || '');
+  if (!pid) return { ok: false, error: 'SIN_VINCULO' };
+  var c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', n);
+  if (!c) return { ok: false, error: 'CAMA_INVALIDA' };
+  if (!esVerdadero(c.OCUPADA) || String(c.PATIENT_ID || '') !== pid) {
+    // Ya no está en esa cama: o ya se dio de alta, o lo cambiaron de cama en el RCE. No se toca nada.
+    var enOtra = repoLeerTodos('CAMAS_ESTADO').filter(function (x) { return esVerdadero(x.OCUPADA) && String(x.PATIENT_ID || '') === pid; })[0];
+    return enOtra ? { ok: false, error: 'EN_OTRA_CAMA', cama: Number(enOtra.ID_CAMA) } : { ok: true, estado: 'ya_estaba' };
+  }
+  var destino = String(cuerpo.destino || '').trim();
+  var destRce = destino === 'Fallecimiento (anatomía patológica)' ? 'Anatomía patológica' : destino;
+  var motivo = _KAPTUS_DEST_MOTIVO[destino] || 'Traslado a sala';
+  var firma = _kaptusFirmaDe({ autor: cuerpo.autor, firma: cuerpo.firma }, _kaptusFirmasPorCorreo());
+  var r = darAltaPaciente({ idCama: n, motivoEgreso: motivo, destinoEgreso: destRce, firmaKine: firma, observaciones: 'Alta registrada desde Kaptus', turno: turnoLogicoServidor(hoyISO(), _horaAhora()).turno }, { firma: firma, email: '' });
+  if (!r || r.ok === false) return { ok: false, error: 'NO_SE_EGRESO', detalle: String((r && r.error) || '').slice(0, 200) };
+  _pulseAuditar('KAPTUS', 'KAPTUS_EGRESO', 'cama ' + n + ' egresada desde el celular · ' + destRce);
+  return { ok: true, estado: 'egresado' };
 }
 
 /** «UCI-03» o «3» → 3. */
@@ -8161,10 +8225,20 @@ function kaptusIngreso(cuerpo) {
     }, { firma: firma, email: '' });
     if (!r || r.ok === false) return { ok: false, error: 'NO_SE_INGRESO', detalle: String((r && r.error) || '').slice(0, 200) };
     _pulseAuditar('KAPTUS', 'KAPTUS_INGRESO', 'cama ' + n + ' ingresada desde el celular' + (nombre ? '' : ' (sin nombre)'));
-    return { ok: true, estado: 'ingresado', paciente: { nombre: nombre || (KAPTUS_SIN_NOMBRE + n), edad: edad === '' ? null : edad, rut: rut ? _rutNormal(rut) : '' }, avisos: [] };
+    return { ok: true, estado: 'ingresado', pid: String((r.data && r.data.patientId) || ''), paciente: { nombre: nombre || (KAPTUS_SIN_NOMBRE + n), edad: edad === '' ? null : edad, rut: rut ? _rutNormal(rut) : '' }, avisos: [] };
   }
 
-  // Cama ocupada: completar, nunca pisar.
+  // Cama ocupada: completar, nunca pisar. Y solo si es EL MISMO paciente (28-nov-2026): el episodio que
+  // el celular conoce (pid) o, sin vínculo, uno ingresado a una hora que calza (± 36 h). Si no, es otro
+  // paciente que nadie egresó en el RCE: no se le pega la identidad del que llegó.
+  var pidC = String(cuerpo.pid || '');
+  var tsK = String(cuerpo.ts || '');
+  var ingRce = String(cama.TS_INGRESO || '').slice(0, 16);
+  var lejos = _KAPTUS_RE_TS.test(tsK) && _KAPTUS_RE_TS.test(ingRce) &&
+    Math.abs(new Date(tsK.replace(' ', 'T') + ':00').getTime() - new Date(ingRce.replace(' ', 'T') + ':00').getTime()) > 36 * 3600 * 1000;
+  if (pidC ? pidC !== String(cama.PATIENT_ID || '') : lejos) {
+    return { ok: false, error: 'OTRO_PACIENTE_EN_CAMA', ingreso: ingRce };
+  }
   var avisos = [];
   var datos = { idCama: String(n), nombre: String(cama.NOMBRE || ''), rut: String(cama.RUT || ''), edad: cama.EDAD, sexo: String(cama.SEXO || ''), diagnostico: String(cama.DIAGNOSTICO || '') };
   var cambia = false;
@@ -8179,11 +8253,11 @@ function kaptusIngreso(cuerpo) {
   if (edad !== '' && !String(cama.EDAD || '').trim()) { datos.edad = edad; cambia = true; }
   if (sexo && !String(cama.SEXO || '').trim()) { datos.sexo = sexo; cambia = true; }
   if (diag && !String(cama.DIAGNOSTICO || '').trim()) { datos.diagnostico = diag; cambia = true; }
-  if (!cambia) return { ok: true, estado: 'sin_cambios', paciente: { nombre: String(cama.NOMBRE || ''), edad: cama.EDAD || null, rut: String(cama.RUT || '') }, avisos: avisos };
+  if (!cambia) return { ok: true, estado: 'sin_cambios', pid: String(cama.PATIENT_ID || ''), paciente: { nombre: String(cama.NOMBRE || ''), edad: cama.EDAD || null, rut: String(cama.RUT || '') }, avisos: avisos };
   var g = guardarIdentificacion(datos, { firma: firma, email: '' });
   if (!g || g.ok === false) return { ok: false, error: 'NO_SE_GUARDO', detalle: String((g && g.error) || '').slice(0, 200) };
   _pulseAuditar('KAPTUS', 'KAPTUS_IDENTIFICACION', 'cama ' + n + ' completada desde el celular');
-  return { ok: true, estado: 'completado', paciente: { nombre: datos.nombre, edad: datos.edad || null, rut: datos.rut ? _rutNormal(datos.rut) : '' }, avisos: avisos };
+  return { ok: true, estado: 'completado', pid: String(cama.PATIENT_ID || ''), paciente: { nombre: datos.nombre, edad: datos.edad || null, rut: datos.rut ? _rutNormal(datos.rut) : '' }, avisos: avisos };
 }
 
 /**
@@ -9292,6 +9366,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'fichaEquipo') return kaptusFichaEquipo(cuerpo);
     if (cuerpo && cuerpo.accion === 'ingresoKaptus') return kaptusIngreso(cuerpo);
+    if (cuerpo && cuerpo.accion === 'egresoKaptus') return kaptusEgreso(cuerpo);
     if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
     if (cuerpo && cuerpo.accion === 'guardarHistoria') return kaptusGuardarHistoria(cuerpo);
     if (cuerpo && cuerpo.accion === 'correccionesEventos') return kaptusCorreccionesEventos(cuerpo);
