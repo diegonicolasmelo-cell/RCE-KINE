@@ -216,5 +216,23 @@ r = H({ texto: 'Ingresa por neumonía grave, RUT 12.345.678-5. Intubado el 23-10
 eq('se guarda con la firma de quien la dictó y sin el RUT', [r.ok, r.firma, /12\.345/.test(r.texto), cama(3).HISTORIA_FIRMA], [true, 'DMV', false, 'DMV']);
 eq('…y es la misma que lee la entrega', P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [3] }).historias[0].texto, r.texto);
 
+console.log('\n19 · Coordinación corrige la hora de un evento, en el RCE o en el celular (26-nov-2026)');
+manda([{ id: 'ev-supino-1', tipo: 'EVENTO', evento: 'SUPINO', cama: 3, horaToma: SIM.fecha + ' 09:20', autor: 'kine.prueba@demo.cl', datos: { hora: '09:20' } }]);
+eq('sin sesión de coordinación no se corrige', api('COORD_CORREGIR_EVENTO', { token: 'falso', idEvento: 'ev-supino-1', hora: '07:30', motivo: 'no se anotó' }, null).ok, false);
+global._coordGuardarClave('coord2', 'clave-de-prueba-x');
+const TKc = api('COORD_ENTRAR', { usuario: 'coord2', clave: 'clave-de-prueba-x' }, null).data.token;
+eq('sin motivo no', api('COORD_CORREGIR_EVENTO', { token: TKc, idEvento: 'ev-supino-1', hora: '07:30', motivo: '' }, null).ok, false);
+eq('en el futuro no', api('COORD_CORREGIR_EVENTO', { token: TKc, idEvento: 'ev-supino-1', hora: '23:59', motivo: 'prueba de futuro' }, null).ok, false);
+r = api('COORD_CORREGIR_EVENTO', { token: TKc, idEvento: 'ev-supino-1', hora: '07:30', motivo: 'se supinó antes, no se anotó' }, null);
+const fs1 = DB.KAPTUS_EVENTOS.find(x => x.ID_EVENTO === 'ev-supino-1');
+eq('la copia del RCE toma la hora nueva y guarda la original', [r.ok, String(fs1.HORA).slice(11, 16), JSON.parse(fs1.DATOS_JSON)._horaOriginal.slice(11, 16)], [true, '07:30', '09:20']);
+eq('la sábana la lee con la hora nueva y la marca no se ve', global.kaptusEventosDeEpisodio('pid-3').filter(e => /ev-supino-1|corr/.test(e.ID_EVENTO)).map(e => e.ID_EVENTO + ' ' + e.HORA.slice(11, 16)), ['ev-supino-1 07:30']);
+let cs = P({ accion: 'correccionesEventos', token: 'llave-enlace', desde: '' });
+eq('Kaptus la recoge: solo ids, hora y motivo', [cs.ok, cs.correcciones.length, cs.correcciones[0].corrige, cs.correcciones[0].en.slice(11)], [true, 1, 'ev-supino-1', '07:30']);
+eq('…pidiéndola desde su sello vuelve la misma (Kaptus la descarta por id)', P({ accion: 'correccionesEventos', token: 'llave-enlace', desde: cs.correcciones[0].recibido }).correcciones.map(c => c.id), [cs.correcciones[0].id]);
+manda([{ id: 'ev-corr-cel', tipo: 'EVENTO', evento: 'CORRECCION', cama: 3, horaToma: SIM.fecha + ' 09:40', autor: 'kine.prueba@demo.cl', datos: { corrige: 'ev-supino-1', en: SIM.fecha + ' 07:45', motivo: 'corregido en el celular' } }]);
+eq('la corrección hecha en el celular también llega a la copia del RCE', String(DB.KAPTUS_EVENTOS.find(x => x.ID_EVENTO === 'ev-supino-1').HORA).slice(11, 16), '07:45');
+eq('…y no se le devuelve a Kaptus', P({ accion: 'correccionesEventos', token: 'llave-enlace', desde: cs.correcciones[0].recibido }).correcciones.length, 1);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

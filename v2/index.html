@@ -1043,6 +1043,16 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .e2-evlista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .e2-evlista label{display:flex;gap:6px;align-items:flex-start;font-size:.82rem;cursor:pointer}
 .e2-ev-h{font-family:ui-monospace,Consolas,monospace;color:#123a5c;font-weight:700}
+.e2-evlista li{position:relative}
+.e2-ev-lapiz{position:absolute;right:0;top:0;border:1px solid #d5dde6;background:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;cursor:pointer;color:#123a5c}
+.e2-ev-corr{color:#9a5b00;font-size:.7rem}
+#kf:not(.evo-grilla) #fcKtmNo{display:none}
+.e2-ktm-no-t{margin:0;color:#5b6773;font-size:.85rem}
+.e2-corr{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px 22px}
+.e2-corr input{font:inherit;font-size:.78rem;padding:2px 4px;border:1px solid #d5dde6;border-radius:5px}
+.e2-corr .e2c-m{flex:1 1 100%}
+.e2-corr button{font:inherit;font-size:.75rem;padding:2px 8px;border-radius:5px;border:1px solid #1f6f8b;background:#1f6f8b;color:#fff;cursor:pointer}
+.e2-corr .e2c-no{background:#fff;color:#1f6f8b}
 .e2-ev-vacio{font-size:.78rem;color:#5d6b7a}
 .e2-lado>.fcard{margin:0 !important;border:1px dashed #dde3ea !important;box-shadow:none !important;border-radius:10px !important}
 .e2-lado>.fcard .fcard-body{padding:8px !important}
@@ -6135,6 +6145,14 @@ function _evo2Armar(){
     c.classList.toggle('e2-full', !!full);
     evo.appendChild(c);
   });
+  // 26-nov-2026 (Diego: «¿por qué no se hizo el cuadrado de kinemotora?»): de noche, con BNM o AET IIIC la
+  // tarjeta de KTM se esconde por regla, y en la grilla parecía que faltaba. Ahora queda su lugar con el motivo.
+  if($('fcKtmCard') && !$('fcKtmNo')){
+    const no=document.createElement('div'); no.id='fcKtmNo'; no.className='fcard e2-ktm-no hidden';
+    no.innerHTML='<div class="fcard-hdr"><span class="fcard-title">Rehabilitación</span></div><div class="fcard-body"><p id="fcKtmNoTxt" class="e2-ktm-no-t"></p></div>';
+    $('fcKtmCard').after(no);
+  }
+  _ktmMotivoVer();
   // Detalle de vía aérea: un botón en «Paciente y vía aérea» lo despliega encima.
   const resp=$('fcResp'), gen=$('fcGen');
   if(resp && gen){
@@ -6170,14 +6188,39 @@ function _e2Relojes(){
 }
 /** La lista de la izquierda: los eventos que el celular registró en este turno, con hora y casilla. */
 let _e2EvDe=undefined;
+let _e2EvCoord=null;
 function _e2Eventos(){
   const ul=$('e2EvLista'); if(!ul) return;
   const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
-  if(_e2EvDe===k) return; _e2EvDe=k;
-  const fuera=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION'];
+  const coord=(typeof COORD_TK!=='undefined'&&COORD_TK)||null;
+  if(_e2EvDe===k && _e2EvCoord===coord) return; _e2EvDe=k; _e2EvCoord=coord;
+  if(ul.querySelector('.e2-corr')) return;   // con una corrección a medio escribir no se repinta
+  const fuera=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION','CORRECCION'];
   const evs=((k&&k.eventos)||[]).filter(e=>fuera.indexOf(String(e.codigo))===-1).sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
-  ul.innerHTML=evs.length ? evs.map((e,i)=>'<li><label><input type="checkbox" data-nodirty id="e2ev'+i+'"> <span class="e2-ev-h">'+_escSt(e.hora||'')+'</span> '+
-    _escSt(e.nombre||e.codigo)+'</label></li>').join('') : '<li class="e2-ev-vacio">El celular no registró eventos en este turno.</li>';
+  // 26-nov-2026 (Diego): coordinación corrige la HORA de cualquier evento del celular desde aquí (✎).
+  ul.innerHTML=evs.length ? evs.map((e,i)=>'<li data-ev="'+_escSt(e.id||'')+'"><label><input type="checkbox" data-nodirty id="e2ev'+i+'"> <span class="e2-ev-h">'+_escSt(e.hora||'')+'</span> '+
+    _escSt(e.nombre||e.codigo)+(e.corregido?' <small class="e2-ev-corr" title="Hora corregida por coordinación">corregida</small>':'')+'</label>'+
+    (coord&&e.id?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Corregir la hora (coordinación)" onclick="_e2CorrAbrir(this)">✎</button>':'')+'</li>').join('')
+    : '<li class="e2-ev-vacio">El celular no registró eventos en este turno.</li>';
+}
+function _e2CorrAbrir(btn){
+  const li=btn.closest('li'); if(!li || li.querySelector('.e2-corr')) return;
+  const ev=((_kaptusTurno&&_kaptusTurno.eventos)||[]).find(x=>String(x.id)===li.dataset.ev); if(!ev) return;
+  const f=document.createElement('div'); f.className='e2-corr';
+  f.innerHTML='<input type="date" data-nodirty class="e2c-f" value="'+_escSt(ev.fecha||v('gDate')||hoy())+'"> <input type="time" data-nodirty class="e2c-h" value="'+_escSt(ev.hora||'')+'">'+
+    '<input type="text" data-nodirty class="e2c-m" maxlength="200" placeholder="¿Por qué se corrige?">'+
+    '<span><button type="button" data-nodirty class="e2c-ok">Guardar hora</button> <button type="button" data-nodirty class="e2c-no">Cancelar</button></span>';
+  li.appendChild(f);
+  f.querySelector('.e2c-no').onclick=()=>f.remove();
+  f.querySelector('.e2c-ok').onclick=()=>{
+    const fecha=f.querySelector('.e2c-f').value, hora=f.querySelector('.e2c-h').value, motivo=f.querySelector('.e2c-m').value.trim();
+    if(!fecha||!hora) return toast('Escribe la fecha y la hora.');
+    if(motivo.length<4) return toast('Escribe por qué se corrige (p. ej. «se supinó a las 07:30, no se anotó»).');
+    gs('COORD_CORREGIR_EVENTO',{token:COORD_TK, idEvento:ev.id, fecha, hora, motivo}, r=>{
+      ev.hora=hora; ev.fecha=fecha; ev.corregido=true; f.remove(); _e2EvDe=undefined; _e2Eventos();
+      toast('Hora corregida. Kaptus la recibe en su próxima sincronización.');
+    }, e=>toast((e&&e.message)||String(e||'No se pudo corregir')));
+  };
 }
 setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
@@ -11418,6 +11461,8 @@ window._TXB_ULT=[];                          // etiquetas de la última generaci
 function _faseIntro(fase){
   const f=String(fase||'').toLowerCase();
   if(/second look/.test(f)) return 'A la espera de second look.';
+  // 26-nov-2026 (Diego): «no es en fase de espera de pabellón, es a la espera de pabellón».
+  if(/^espera de /.test(f)) return `A la espera de ${f.replace(/^espera de /,'')}.`;
   if(/reanimaci|weaning|rehabilitaci/.test(f)) return `En proceso de ${f}.`;
   if(/protecci|neuroprotecci|postoperatorio|postparo/.test(f)) return `En ${f}.`;
   return `En fase de ${f}.`;
@@ -11481,7 +11526,7 @@ function genTexto() {
   // La sedación vigil se nombra: es la que NO cuenta como sedación profunda.
   const _vigilTxt=$('cSedVigil')?.checked?' vigil (control de agitación)':'';
   const _farm=_sedFarmLista();
-  const _farmTxt=_farm.length?` con ${_farm.map(x=>x.toLowerCase()).join(', ')}`:'';
+  const _farmTxt=_farm.length?(_sasTxt?` (${_farm.map(x=>x.toLowerCase()).join(', ')})`:` con ${_farm.map(x=>x.toLowerCase()).join(', ')}`):'';
   let s;
   if($('cBNM')?.checked) s=`Sedado${_escTxt?' '+_escTxt:''}+BNM${_sasTxt||' para meta SAS 1'}${_farmTxt}.`;
   else if(sed==='Sin sedación') s='Sin sedoanalgesia.';
@@ -11539,8 +11584,8 @@ function genTexto() {
   _B('va');
   // Redacción estandarizada (ago-2026, Diego): «a X cm de arcada dental» —
   // el punto de fijación es norma de la unidad, no una elección.
-  if(va==='TOT'){ L.push(`VAA mediante TOT N° ${gv('fTOTn')||'?'} a ${gv('fTOTcm')||'?'} cm de arcada dental (día ${dVA})${$('cCambioTOT')?.checked?' (tubo nuevo)':''}.`); }
-  else if(va==='TQT'&&!$('cTqtO')?.checked) L.push(`VAA mediante TQT N° ${gv('fTQTn')||'?'}${gv('fTQTt')?' tipo '+gv('fTQTt'):''} (día ${dVA})${$('cCambioTQT')?.checked?' (cánula nueva)':''}.`);
+  if(va==='TOT'){ L.push(`VAA mediante TOT N° ${gv('fTOTn')||'?'} a ${gv('fTOTcm')||'?'} cm de arcada dental${dVA!=='?'?` (día ${dVA})`:''}${$('cCambioTOT')?.checked?' (tubo nuevo)':''}.`); }
+  else if(va==='TQT'&&!$('cTqtO')?.checked) L.push(`VAA mediante TQT N° ${gv('fTQTn')||'?'}${gv('fTQTt')?' tipo '+gv('fTQTt'):''}${dVA!=='?'?` (día ${dVA})`:''}${$('cCambioTQT')?.checked?' (cánula nueva)':''}.`);
   // TQT instalada ESTE turno (regla de Diego): puede venir de TOT o Natural —
   // lo que llevó a traqueostomizar son los DÍAS DE VM, no el estado del
   // momento. El texto justifica con los días, narra el procedimiento y el
@@ -11575,9 +11620,9 @@ function genTexto() {
     const _mlkg=_numTxt('l_mlkg');
     let vs;
     if(_espontaneo){
-      vs=`Ventila espontáneo en modo ${modo} (día ${dVM} de VM)`;
+      vs=`Ventila espontáneo en modo ${modo}${dVM!=='?'?` (día ${dVM} de VM)`:''}`;
     } else {
-      vs=`En VMI${_humid?' más humidificación activa':''}, modo ${modo} (día ${dVM} de VM)`;
+      vs=`En VMI${_humid?' más humidificación activa':''}, modo ${modo}${dVM!=='?'?` (día ${dVM} de VM)`:''}`;
     }
     if(_interac) vs+=`, con ${_interac} interacción P-VM`;
     // PVE no realizada (solo en modo controlado): cierra la frase, después de
@@ -15476,6 +15521,17 @@ function setPendDesde(jsonStr){
 //  · Paciente no cooperador / no evaluable / BNM: se bloquean los tests VOLITIVOS
 //    (MRC-SS, FSS-ICU y dinamometría, totales e ítems). PIM/PEM (válvula),
 //    ecografía y CPAx (observacional) siguen disponibles.
+/** Muestra el lugar de la KTM con el motivo cuando la tarjeta está escondida por regla (grilla). */
+function _ktmMotivoVer(){
+  const no=$('fcKtmNo'), k=$('fcKtmCard'); if(!no||!k) return;
+  const oculta=k.classList.contains('hidden');
+  no.classList.toggle('hidden', !oculta);
+  if(!oculta) return;
+  const t = SHIFT==='Noche' ? 'De noche no se registra KTM.'
+    : $('cBNM')?.checked ? 'KTM contraindicada: paciente con BNM.'
+    : ($('cAET')?.checked && v('fAETnivel')==='IIIC') ? 'KTM contraindicada: AET nivel IIIC.' : 'KTM no disponible en este turno.';
+  const p=$('fcKtmNoTxt'); if(p) p.textContent=t;
+}
 function aplicarGatesEval(){
   // — Noche —
   const esNoche = SHIFT==='Noche';
@@ -15486,7 +15542,7 @@ function aplicarGatesEval(){
   // realizada.» y marcara un estado que la estadística manual nunca tuvo.
   if(esNoche && typeof setKTMstate==='function') setKTMstate('');
   hEgr(); // oculta/muestra la tarjeta de Evaluaciones según turno
-  if(esNoche) return; // de noche no hay nada más que decidir
+  if(esNoche){ _ktmMotivoVer(); return; } // de noche no hay nada más que decidir
   // — Cooperación — (Ingreso: bloqueado por defecto salvo excepción explícita "Cooperador";
   //   turno normal: bloqueado solo si "No cooperador"/"No evaluable"/BNM, como antes)
   const coop=v('fCoop');
@@ -15509,6 +15565,7 @@ function aplicarGatesEval(){
   const bnm = !!$('cBNM')?.checked;
   const ktmBloq = aetIIIC || bnm;
   const kc=$('fcKtmCard'); if(kc) kc.classList.toggle('hidden', ktmBloq);
+  _ktmMotivoVer();
   if(ktmBloq){
     setKTMstate('s');
     const ct=$('fKTMct'); if(ct) ct.value='Absoluta';

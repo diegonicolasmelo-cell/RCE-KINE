@@ -185,6 +185,8 @@ function api(accion, datos, token) {
       // 📣 Aviso al buzón del equipo — exige sesión DENTRO del servicio.
       case 'COORD_AVISO':        return coordAviso(datos);
       case 'COORD_CORREGIR':     return coordCorregirFicha(datos);
+      // 🕑 Corregir la hora de un evento del celular (26-nov-2026) — exige sesión DENTRO del servicio.
+      case 'COORD_CORREGIR_EVENTO': return coordCorregirEventoKaptus(datos);
       // 📱 Pulse (etapa 1): deja una firma sin PIN para que defina uno nuevo.
       // Exige la sesión de coordinación DENTRO del servicio, como las demás.
       case 'COORD_PIN_RESTABLECER': return coordPinRestablecer(datos);

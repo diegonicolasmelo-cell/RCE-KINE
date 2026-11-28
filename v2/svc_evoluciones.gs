@@ -1281,7 +1281,7 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
         // Todos los eventos del turno con su detalle: el formulario prellena cada bloque (PVE,
         // extubación, reintubación…). Si hay dos del mismo tipo, el formulario toma el ÚLTIMO.
         const todos = kaptusEventosDeEpisodio(_pidK).filter(function (x) { return x.TURNO_KEY === tk; })
-          .map(function (x) { return { codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16), datos: x.datos || {} }; });
+          .map(function (x) { return { id: x.ID_EVENTO, codigo: x.CODIGO, nombre: x.NOMBRE, hora: String(x.HORA).slice(11, 16), fecha: String(x.HORA).slice(0, 10), corregido: !!(x.datos && x.datos._corregido), datos: x.datos || {} }; });
         const evs = todos.filter(function (x) { return VA.indexOf(x.codigo) !== -1; });
         if (todos.length) kaptus = Object.assign(kaptus || { hora: '', firma: '', datos: {} }, { eventosVA: evs, eventos: todos });
       }
