@@ -19,6 +19,33 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · vigésimo primer ajuste del 28-nov-2026 — Limpieza («eliminar basura digital») y camas Tester
+
+Diego aprobó los cuatro puntos («Concedido»).
+
+- **Kaptus estación → solo administración**: llaves y enlace de los celulares, clave de la unidad y
+  respaldo de las hojas APK. Se borraron el Tablero, la Entrega del PC, Para ALMA, Estadística,
+  Indicadores, REM 28, Archivados y sus piezas: Detalle, TarjetaCama, Traslado, Ingreso, CompletarIdentidad,
+  FechaIngreso, PanelPve y la exportación del REM a Excel. Todo eso vive en el RCE; el médico tiene su
+  vista. En el núcleo se borraron `rem28`, `rem-mensual` y `riesgo`, que nadie usaba. La ficha de entrega
+  pasó a `src/celular/fichaEntrega.ts`. Las pruebas de punta a punta que usaban el PC como puesto de
+  control hacen lo mismo desde el celular: quedaron 50, todas verdes.
+- **RCE**: 29 documentos `.md` de la raíz pasaron a `docs/archivo/` (con un LEEME). En la raíz quedan las
+  reglas, la bitácora, el manual, la guía de colaboración, la instalación y los PRD pendientes. Las
+  carpetas `legacy/` y `scratchpad/` se borraron del repositorio (siguen en el historial de git).
+  `V3 colaborativa/` se queda: es el flujo de Manuel.
+- **Las 6 guardias rojas de siempre**: 5 eran del entorno o habían quedado viejas, y se arreglaron:
+  · `desvinculacion` y `smartevo_rescates` buscaban Playwright en una ruta fija;
+  · `panel_no_pisa_datos` tenía escrita la ruta `/home/user/RCE-KINE`;
+  · `tablero` y `guardado_viajes` necesitan el historial completo de git; además `guardado_viajes` ahora
+    descuenta el campo `kaptus`, que es nuevo a propósito y tiene sus propias guardias, y nombra qué
+    campo difiere cuando falla.
+  · `hoja_registro_dia` sigue en rojo SOLO en el contenedor de la nube: falla igual con el código del
+    4-nov (la fuente de este entorno mide la fila en 15 px). No se tocó.
+- **Camas Tester (Álvaro)**: columna nueva `tester` en la hoja «usuarios» de Kaptus. Con TRUE, esa
+  persona ve las 2 camas de prueba, y en «¿Cuáles son tus camas hoy?» los atajos dicen «Adelante 01–06 ·
+  Medio 07–12 · Atrás 13–18 · Tester · Ninguna». Lo que haga en esas camas llega al RCE (camas 19 y 20).
+
 ## 7.15 · vigésimo ajuste del 28-nov-2026 — Lo que se hace en un lado se refleja en el otro
 
 Diego: «cosas que yo hago en el RCE deberían reflejarse en Kaptus, y cosas que hago en Kaptus deberían

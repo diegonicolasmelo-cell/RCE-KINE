@@ -35,7 +35,7 @@ const CAMA={ID_CAMA:'17',OCUPADA:true,NOMBRE:'PACIENTE 17',PATIENT_ID:'p17',EDAD
  const errs=[]; p.on('pageerror',e=>errs.push(e.message));
  await p.addInitScript(()=>{ window.google={script:{run:{withSuccessHandler(o){return{withFailureHandler(){return{
    api(a){ setTimeout(()=>o({ok:true,data:(a==='GET_CONFIG_UI'?{NUM_CAMAS:18,BANNERS:{}}:null)}),5); }};}};}}}}; });
- await p.goto('file://'+path.join('/home/user/RCE-KINE/v2','index.html')); await p.waitForTimeout(700);
+ await p.goto('file://'+path.join(__dirname, '..', '..', 'v2', 'index.html')); await p.waitForTimeout(700);
 
  const ids=await p.evaluate(()=>{
    const out=[]; document.querySelectorAll('#kf select[id], #kf input[id]').forEach(e=>{

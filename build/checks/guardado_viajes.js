@@ -218,9 +218,14 @@ for (const esc of Object.keys(TECHOS)) {
     if (c && c.data && 'previa' in c.data) c.data.previa = '(comparada aparte)';
     // El texto viaja en la respuesta del guardado: mismo criterio que 2c.
     if (c && c.data && 'TEXTO_GENERADO' in c.data) c.data.TEXTO_GENERADO = '(texto aparte)';
+    // 7.15 (nov-2026): abrir el turno trae además lo que anotó el celular (Kaptus) para prellenar. Es un
+    // campo NUEVO a propósito, con sus propias guardias (evolucion_desde_kaptus, kaptus_enlace): aquí se descuenta.
+    if (c && c.data && 'kaptus' in c.data) delete c.data.kaptus;
     return c; };
-  si(esc + ' · la respuesta de la API es IDÉNTICA',
-    JSON.stringify(sinPrevia(a.respuesta)) === JSON.stringify(sinPrevia(b.respuesta)));
+  const ra = sinPrevia(a.respuesta), rb = sinPrevia(b.respuesta);
+  const distintas = Object.keys(Object.assign({}, (ra && ra.data) || {}, (rb && rb.data) || {}))
+    .filter(k => JSON.stringify(((ra && ra.data) || {})[k]) !== JSON.stringify(((rb && rb.data) || {})[k]));
+  si(esc + ' · la respuesta de la API es IDÉNTICA', JSON.stringify(ra) === JSON.stringify(rb), distintas.length ? 'difieren: ' + distintas.join(', ') : '');
   if (esc === 'reabrir') {
     si('reabrir · el BASE no mandaba la previa (control)', a.respuesta.data.previa === null);
     si('reabrir · ahora sí viaja, y es el turno anterior de verdad',
