@@ -17,7 +17,7 @@
 //
 // Uso: node build/checks/smartevo_rescates.js
 const path = require('path');
-const { chromium } = require(path.join(__dirname, '..', 'node_modules', 'playwright-core'));
+const { chromium } = require('playwright-core');
 const v2 = path.join(__dirname, '..', '..', 'v2');
 const fails = [];
 const eq = (l, g, w) => { const okk = String(g) === String(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g) + (okk ? '' : ' (esperado ' + JSON.stringify(w) + ')')); if (!okk) fails.push(l); };
