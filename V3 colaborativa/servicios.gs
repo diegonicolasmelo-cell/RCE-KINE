@@ -7461,7 +7461,16 @@ function kaptusDesdeServidor(cuerpo) {
   const vistos = {};
   try { repoLeerFiltrado('KAPTUS_EVENTOS', 'ID_EVENTO', function (v) { return ids[String(v)] === true; }).forEach(function (f) { vistos[String(f.ID_EVENTO)] = true; }); } catch (e) { /* sin hoja */ }
   try { repoLeerFiltrado('KAPTUS_CONTROLES', 'ID_CONTROL', function (v) { return ids[String(v)] === true; }).forEach(function (f) { vistos[String(f.ID_CONTROL)] = true; }); } catch (e) { /* sin hoja */ }
-  const conEfecto = function (it) { return it && it.relleno !== true && !vistos[String(it.id || '')]; };
+  // 🛡️ (28-nov-2026, revisión externa del enlace) Se valida ANTES de cualquier efecto: un ítem que después
+  // se rechaza no puede haber movido equipos, filtros ni la ronda.
+  const valido = function (it) {
+    if (!it || !_KAPTUS_RE_ID.test(String(it.id || ''))) return false;
+    const c = parseInt(it.cama, 10), ts = String(it.horaToma || '');
+    if (!(c >= 1 && c <= nCamas + KAPTUS_CAMAS_PRUEBA) || !_KAPTUS_RE_TS.test(ts) || _pulseAntesDe(_pulseTsMas(ahora, 10), ts)) return false;
+    if (it.tipo === 'EVENTO' && !KAPTUS_EVENTOS[String(it.evento || '').toUpperCase()]) return false;
+    return it.tipo === 'EVENTO' || it.tipo === 'CONTROL';
+  };
+  const conEfecto = function (it) { return it && it.relleno !== true && !vistos[String(it.id || '')] && valido(it); };
   // 🔀 Cambios de cama primero (23-nov-2026, Diego: «necesito la certeza de que si muevo un
   // paciente en el celular también se mueve en el RCE»). Van antes que el resto porque los
   // controles que vienen detrás ya traen la cama nueva. Fuera del candado del lote: mover la
@@ -7513,10 +7522,23 @@ function kaptusDesdeServidor(cuerpo) {
       }
       } catch (e) { Logger.log('Ronda/filtro de Kaptus no aplicado en cama ' + c + ': ' + e); }
     });
+  // Anulaciones y correcciones ya guardadas, por evento al que apuntan: si llegaron ANTES que su evento,
+  // se aplican cuando el evento aparece (la anulación es un hecho que no se pierde por el orden de llegada).
+  const marcas = {};
+  const anotarMarca = function (f) {
+    let d = {}; try { d = JSON.parse(f.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
+    const obj = String(d.anula === true ? (d.corrige || '') : (d.anula || d.corrige || ''));
+    if (!obj) return;
+    (marcas[obj] = marcas[obj] || []).push({ cod: String(f.CODIGO), pid: String(f.PATIENT_ID || ''), datos: d, firma: String(f.FIRMA || ''), en: String(f.RECIBIDO_EN || '') });
+  };
+  ['ANULACION', 'CORRECCION'].forEach(function (cod) { try { repoLeerTodos('KAPTUS_EVENTOS', 'CODIGO', cod).forEach(anotarMarca); } catch (e) { /* sin hoja */ } });
   const r = _pulseConLock(function () {
     lista.forEach(function (it) {
       const id = String((it && it.id) || '');
       if (yaMovidos[id] && !yaMovidos[id].ok) return;
+      // 🛡️ Lo que ya está guardado NO se reescribe (28-nov-2026): un reenvío confirma y nada más. Antes el
+      // reenvío pisaba la fila entera y una anulación o una corrección de hora se perdían.
+      if (vistos[id]) { recibidos.push(id); return; }
       const no = function (m) { rechazados.push({ id: id, motivo: m }); };
       if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
       const cama = parseInt(it.cama, 10);
@@ -7545,12 +7567,16 @@ function kaptusDesdeServidor(cuerpo) {
         if (!KAPTUS_EVENTOS[cod]) return no('EVENTO_DESCONOCIDO');
         // 25-nov-2026 · Coordinación anuló un evento en el celular: la copia del RCE queda «anulado» y
         // deja de leerse (sábana, prellenado). La marca también se guarda, como constancia.
-        if (cod === 'ANULACION') {
-          const objetivo = String((it.datos && it.datos.anula) || '');
-          if (objetivo && repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo)) repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo, { ESTADO: 'anulado' });
+        // Solo se aplica dentro del MISMO episodio (28-nov-2026): una marca de otro paciente no toca nada.
+        if (cod === 'ANULACION' || cod === 'CORRECCION') {
+          const objetivo = String((it.datos && (cod === 'ANULACION' ? it.datos.anula : it.datos.corrige)) || '');
+          const fo = objetivo ? repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo) : null;
+          if (fo && String(fo.PATIENT_ID || '') === pid) {
+            if (cod === 'ANULACION') repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', objetivo, { ESTADO: 'anulado' });
+            else _kaptusAplicarCorreccion(objetivo, String((it.datos && it.datos.en) || ''), String((it.datos && it.datos.motivo) || ''), firma);
+          }
+          if (objetivo) (marcas[objetivo] = marcas[objetivo] || []).push({ cod: cod, pid: pid, datos: it.datos || {}, firma: firma, en: ahora });
         }
-        // 26-nov-2026 · Coordinación corrigió la hora en el celular: la copia del RCE toma la hora nueva.
-        if (cod === 'CORRECCION') _kaptusAplicarCorreccion(String((it.datos && it.datos.corrige) || ''), String((it.datos && it.datos.en) || ''), String((it.datos && it.datos.motivo) || ''), firma);
         repoUpsert('KAPTUS_EVENTOS', 'ID_EVENTO', id, {
           ID_EVENTO: id, ID_CAMA: String(cama), PATIENT_ID: pid,
           FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA: ts,
@@ -7558,6 +7584,13 @@ function kaptusDesdeServidor(cuerpo) {
           DATOS_JSON: JSON.stringify(_kaptusDatosEvento(it.datos)),
           RECIBIDO_EN: ahora,
         });
+        // Marcas que llegaron antes que este evento: anulación → anulado; corrección → la última hora.
+        if (cod !== 'ANULACION' && cod !== 'CORRECCION' && marcas[id]) {
+          const delMismo = marcas[id].filter(function (m) { return m.pid === pid; });
+          if (delMismo.some(function (m) { return m.cod === 'ANULACION' || m.datos.anula === true; })) repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', id, { ESTADO: 'anulado' });
+          const corr = delMismo.filter(function (m) { return m.cod === 'CORRECCION' && m.datos.anula !== true && m.datos.en; }).pop();
+          if (corr) _kaptusAplicarCorreccion(id, String(corr.datos.en), String(corr.datos.motivo || ''), corr.firma);
+        }
       } else return no('TIPO_INVALIDO');
       recibidos.push(id);
     });
