@@ -7118,6 +7118,16 @@ function _kaptusAlFormulario(k){
   if(pas>0 && pad>0 && $('fPA')){ $('fPA').value=pas+'/'+pad; marca('fPA'); }
   if(pam>0 && $('fPAMv')){ $('fPAMv').value=String(Math.round(pam)); marca('fPAMv'); }
   if(fc>0 && $('fFC')){ $('fFC').value=String(Math.round(fc)); marca('fFC'); }
+  // 28-nov-2026 · Lo que el celular anotaba y no llegaba: PIC, DVE, asincronía, IPAP máx. y la nota del control.
+  // DVE primero y la PIC después: marcar la DVE repinta el neuromonitoreo y borraría una PIC sin su captor.
+  if(d.KAP_DVE && $('cDVE')){ $('cDVE').checked=String(d.KAP_DVE)==='abierta'; marca('cDVE');
+    if(d.KAP_DVE_ALT && $('fDVEalt')){ $('fDVEalt').value=String(d.KAP_DVE_ALT); marca('fDVEalt'); } }
+  if(d.KAP_PIC!==undefined && d.KAP_PIC!==null && d.KAP_PIC!=='' && $('fPIC')){
+    if($('cPICcaptor')) $('cPICcaptor').checked=true; $('fPIC').value=String(d.KAP_PIC); marca('fPIC'); }
+  if((d.KAP_DVE || d.KAP_PIC) && typeof hNeuroDisp==='function') hNeuroDisp(false);
+  if(d.KAP_ASINCRONICO!==undefined && $('sAdapt')){ $('sAdapt').value=d.KAP_ASINCRONICO===true?'Asincrónico':'Sincrónico'; if(typeof hAdapt==='function') try{ hAdapt(false); }catch(_){} marca('sAdapt'); }
+  if(d.VENT_IPAP_MAX && $('r_ipapmax')){ $('r_ipapmax').value=String(d.VENT_IPAP_MAX); marca('r_ipapmax'); }
+  if(d.KAP_OBS && $('fNota') && !String(v('fNota')||'').trim()){ $('fNota').value=String(d.KAP_OBS); marca('fNota'); }
   // Bombas del celular con su dosis (25-nov-2026): se ven tal cual; el nivel de DVA sale del semáforo
   // y, con varias, se cuentan solas (sin «multi-DVA / cuántas»). Dosis alta sugiere «Inestable».
   _kaptusBombas(d);
