@@ -1044,8 +1044,11 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .e2-evlista label{display:flex;gap:6px;align-items:flex-start;font-size:.82rem;cursor:pointer}
 .e2-ev-h{font-family:ui-monospace,Consolas,monospace;color:#123a5c;font-weight:700}
 .e2-evlista li{position:relative}
-.e2-ev-lapiz{position:absolute;right:0;top:0;border:1px solid #d5dde6;background:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;cursor:pointer;color:#123a5c}
+.e2-ev-acc{position:absolute;right:0;top:0;display:flex;gap:3px}
+.e2-ev-lapiz{border:1px solid #d5dde6;background:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;cursor:pointer;color:#123a5c}
 .e2-ev-corr{color:#9a5b00;font-size:.7rem}
+.e2-origen{margin-left:auto;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.e2o-cel{background:#e5f3ea;color:#2f7d4f}.e2o-mano{background:#fff2dc;color:#9a5b00}.e2o-falta{background:#fde8e6;color:#b3261e}
 #kf:not(.evo-grilla) #fcKtmNo{display:none}
 .e2-ktm-no-t{margin:0;color:#5b6773;font-size:.85rem}
 .e2-corr{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px 22px}
@@ -6200,13 +6203,30 @@ function _e2Eventos(){
   // 26-nov-2026 (Diego): coordinación corrige la HORA de cualquier evento del celular desde aquí (✎).
   ul.innerHTML=evs.length ? evs.map((e,i)=>'<li data-ev="'+_escSt(e.id||'')+'"><label><input type="checkbox" data-nodirty id="e2ev'+i+'"> <span class="e2-ev-h">'+_escSt(e.hora||'')+'</span> '+
     _escSt(e.nombre||e.codigo)+(e.corregido?' <small class="e2-ev-corr" title="Hora corregida por coordinación">corregida</small>':'')+'</label>'+
-    (coord&&e.id?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Corregir la hora (coordinación)" onclick="_e2CorrAbrir(this)">✎</button>':'')+'</li>').join('')
+    (coord&&e.id?'<span class="e2-ev-acc"><button type="button" class="e2-ev-lapiz" data-nodirty title="Corregir la hora (coordinación)" onclick="_e2CorrAbrir(this)">✎</button>'+
+      '<button type="button" class="e2-ev-lapiz" data-nodirty title="Anular: el evento no ocurrió (coordinación)" onclick="_e2CorrAbrir(this,true)">Anular</button></span>':'')+'</li>').join('')
     : '<li class="e2-ev-vacio">El celular no registró eventos en este turno.</li>';
 }
-function _e2CorrAbrir(btn){
+function _e2CorrAbrir(btn, anular){
   const li=btn.closest('li'); if(!li || li.querySelector('.e2-corr')) return;
   const ev=((_kaptusTurno&&_kaptusTurno.eventos)||[]).find(x=>String(x.id)===li.dataset.ev); if(!ev) return;
   const f=document.createElement('div'); f.className='e2-corr';
+  if(anular){
+    f.innerHTML='<input type="text" data-nodirty class="e2c-m" maxlength="200" placeholder="¿Por qué se anula? (p. ej. «reintubación anotada por error»)">'+
+      '<span><button type="button" data-nodirty class="e2c-ok">Anular evento</button> <button type="button" data-nodirty class="e2c-no">Cancelar</button></span>';
+    li.appendChild(f);
+    f.querySelector('.e2c-no').onclick=()=>f.remove();
+    f.querySelector('.e2c-ok').onclick=()=>{
+      const motivo=f.querySelector('.e2c-m').value.trim();
+      if(motivo.length<4) return toast('Escribe por qué se anula.');
+      gs('COORD_CORREGIR_EVENTO',{token:COORD_TK, idEvento:ev.id, anular:true, motivo}, ()=>{
+        if(_kaptusTurno&&_kaptusTurno.eventos) _kaptusTurno.eventos=_kaptusTurno.eventos.filter(x=>x!==ev);
+        f.remove(); _e2EvDe=undefined; _e2Eventos();
+        toast('Evento anulado: sale de las cifras. Reabre la evolución para que el texto lo refleje; Kaptus lo recibe en su próxima sincronización.');
+      }, e=>toast((e&&e.message)||String(e||'No se pudo anular')));
+    };
+    return;
+  }
   f.innerHTML='<input type="date" data-nodirty class="e2c-f" value="'+_escSt(ev.fecha||v('gDate')||hoy())+'"> <input type="time" data-nodirty class="e2c-h" value="'+_escSt(ev.hora||'')+'">'+
     '<input type="text" data-nodirty class="e2c-m" maxlength="200" placeholder="¿Por qué se corrige?">'+
     '<span><button type="button" data-nodirty class="e2c-ok">Guardar hora</button> <button type="button" data-nodirty class="e2c-no">Cancelar</button></span>';
@@ -6222,7 +6242,29 @@ function _e2CorrAbrir(btn){
     }, e=>toast((e&&e.message)||String(e||'No se pudo corregir')));
   };
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); } }catch(e){} }, 1000);
+/* ✅ Resumen para confirmar (28-nov-2026, mockup A aprobado por Diego: «que el RCE rescate lo que se anotó
+   en el día y deje hacer pequeñas modificaciones»). Cada bloque dice de dónde salió lo que muestra:
+   «Celular HH:MM» (lo trajo Kaptus), «Corregido aquí» (alguien cambió un dato que vino del celular) o
+   «Falta» (el plan, que nadie anotó). No cambia ningún dato: solo lo hace legible. */
+document.addEventListener('input', e=>{ const t=e.target; if(e.isTrusted&&t&&t.classList&&t.classList.contains('desde-kaptus')) t.classList.add('kap-editado'); }, true);
+document.addEventListener('change', e=>{ const t=e.target; if(e.isTrusted&&t&&t.classList&&t.classList.contains('desde-kaptus')) t.classList.add('kap-editado'); }, true);
+function _e2Origen(){
+  const evo=$('evo2'); if(!evo || !$('kf')?.classList.contains('evo-grilla')) return;
+  const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
+  evo.querySelectorAll(':scope > .fcard').forEach(card=>{
+    const hdr=card.querySelector(':scope > .fcard-hdr'); if(!hdr) return;
+    let chip=hdr.querySelector('.e2-origen');
+    const kap=card.querySelectorAll('.desde-kaptus').length, ed=card.querySelectorAll('.kap-editado').length;
+    const esPlan=!!card.querySelector('#fPlanes'), plan=esPlan && !String(v('fPlanes')||'').trim();
+    const txt = ed ? 'Corregido aquí' : kap ? ('Celular'+(k&&k.hora?' '+k.hora:'')) : plan ? 'Falta' : '';
+    const cls = ed ? 'e2o-mano' : kap ? 'e2o-cel' : plan ? 'e2o-falta' : '';
+    if(!txt){ if(chip) chip.remove(); return; }
+    if(!chip){ chip=document.createElement('span'); hdr.appendChild(chip); }
+    if(chip.textContent!==txt) chip.textContent=txt;
+    chip.className='e2-origen '+cls;
+  });
+}
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
@@ -6256,7 +6298,7 @@ function abrirPanel(id, esIng, verFicha) {
   _fichaAbierta=!!verFicha;   // lo aplica fichaAplicar() cuando el form esté lleno
   _formDirty=false;           // panel recién abierto: sin cambios que perder
   _limpiarHeredados();
-  document.querySelectorAll('.desde-kaptus').forEach(e=>{ e.classList.remove('desde-kaptus'); e.removeAttribute('title'); });
+  document.querySelectorAll('.desde-kaptus,.kap-editado').forEach(e=>{ e.classList.remove('desde-kaptus','kap-editado'); e.removeAttribute('title'); });
   _marcarTextoGenerado('');   // editor de texto: parte sin edición manual
   $('kf').reset(); PROCS=[]; renderChips();
   _resetHiddenYEventos();
@@ -12052,10 +12094,93 @@ function genTexto() {
   // entrega de turno e historial la conservan).
   // Las frases vacías se descartan; la etiqueta se filtra EN PARALELO para que
   // TEXTO_BLOQUES quede alineado 1:1 con las líneas de TEXTO_AUTO.
-  const _sal=[], _blq=[];
+  let _sal=[], _blq=[];
   L.forEach((s,i)=>{ if(s){ _sal.push(s); _blq.push(L._b[i]||''); } });
+  // ✂️ Texto conciso (28-nov-2026, Diego: «más acotado, sin tanto rodeo»). Interruptor CONFIG.TEXTO_CONCISO.
+  if(window.CFG && CFG.TEXTO_CONCISO===true){
+    const _r=_textoConciso(_sal, _blq, {
+      esIng, sop, modo, controlada:_CTRL.includes(modo), dias:parseInt(gv('fDias'),10), dVM:parseInt(gv('fDiasVM'),10), dx,
+      mlkg:parseFloat(_numTxt('l_mlkg')), ppl:parseFloat(gv('r_ppl')), dp:parseFloat(_numTxt('l_dp'))
+    });
+    _sal=_r.lineas; _blq=_r.bloques;
+  }
   window._TXB_ULT=_blq;
   return _sal.join('\n');
+}
+
+/**
+ * ✂️ TEXTO CONCISO (28-nov-2026, decisiones de Diego sobre el mockup «hoy vs propuesto»). Reordena y acorta lo
+ * que ya escribió el motor, sin inventar datos: condición y días → evento de vía aérea del turno → fase →
+ * contexto → sedación y hemodinamia → vía aérea y ventilación en UNA frase → KTR y secreciones (+, ++, +++) y
+ * cultivo → rehabilitación → PVE en una frase → anotaciones, nota y plan. Una frase que no calza con ninguna
+ * regla pasa tal cual. Las etiquetas de bloque siguen alineadas 1:1 con las líneas.
+ */
+const _TC_ORDEN={enc:0,dia:1,intub:2,reintub:2,fase:3,aisl:4,aet:4,upot:4,reing:4,sed:5,neuro:5,hdn:5,
+  va:6,tqt:6,decan:6,sop:6,desvinc:6,pvol:6,ppres:6,poxi:6,param:6,vfon:6,pos:6,
+  ktr:7,ausc:7,inhalo:7,cult:7,gsa:7,ktm:8,ems:8,imt:8,evalf:8,edu:8,pve:9,ext:9,anotacion:10,nota:11,plan:12};
+const _TC_QTY={escasa:'+',moderada:'++',abundante:'+++'};
+function _textoConciso(lineas, bloques, c){
+  let L=lineas.map((t,i)=>({t, b:bloques[i]||'', r:_TC_ORDEN[bloques[i]]}));
+  // Orden: un bloque desconocido viaja con el de la línea anterior.
+  let ult=0; L.forEach((x,i)=>{ if(x.r===undefined) x.r=ult; ult=x.r; x.i=i; });
+  L.sort((a,b)=>a.r-b.r||a.i-b.i);
+  const hay=b=>L.some(x=>x.b===b);
+  const evVA=hay('intub')||hay('reintub');
+  const extubo=L.some(x=>x.b==='pve'&&/progresando a extubación/.test(x.t))||hay('ext');
+  const vmProl=!c.esIng && c.sop==='VM' && c.dVM>=21;
+  L=L.filter(x=>{
+    if(x.b==='fase'){
+      if(evVA) return false;   // con reintubación/intubación en el turno, manda el evento
+      if(c.sop==='VM' && !extubo) x.t=x.t.replace(/En proceso de consolidación de weaning\./,'En proceso de weaning.');
+    }
+    return true;
+  });
+  const sinPve=[]; let ktmNo=null;
+  L.forEach(x=>{
+    let t=x.t;
+    if(x.b==='dia' && vmProl) t=`Paciente crítico crónico, en VM prolongada: ${c.dias>0?c.dias+' días de estadía en UCI y ':''}${c.dVM} de VM.${c.dx?' Dx: '+c.dx+'.':''}`;
+    if(x.b==='sed'){
+      t=t.replace(/ \(O:[^)]*\)/,'');
+      t=t.replace(/^Sedado( vigil \(control de agitación\))? en escalón (\d+) con SAS (\d+)( \(meta \d+\))?(?: \(([^)]+)\))?\./,
+        (m,vig,esc,sas,meta,farm)=>`Sedado${vig||''} para SAS ${sas}${meta||''} (escalón ${esc}${farm?', '+farm:''}).`);
+    }
+    if(x.b==='sop'){
+      const m=/, sin realización de PVE en este turno( por [^,.]+)?/.exec(t);
+      if(m){ sinPve.push((m[1]||'').replace(/^ por /,'')); t=t.replace(m[0],''); }
+      t=t.replace(/^Ventila espontáneo en modo CPAP\/PS/,'Ventila en espontáneo, CPAP + PS')
+         .replace(/^Ventila espontáneo en modo /,'Ventila en espontáneo en ')
+         .replace(/^En VMI(.*?), modo ([^ ,(]+)/,(m0,h,md)=>`Ventilado en modalidad ${c.controlada?'controlada ':''}(${md})${h}`)
+         .replace(/, con adecuada interacción P-VM/,', con buena adaptación');
+      if(vmProl) t=t.replace(/ \(día \d+ de VM\)/,'');
+      if(c.controlada && c.mlkg>0 && c.mlkg<=8 && c.ppl>0 && c.ppl<=30 && (!(c.dp>0)||c.dp<=15)) t=t.replace(/\.?$/,', en rango de protección pulmonar.');
+    }
+    if(x.b==='ktr'){
+      t=t.replace(/^KTR \+ /,'Se realiza KTR + ').replace(/ en (escasa|moderada|abundante) cantidad/,(m0,q)=>' '+_TC_QTY[q])
+         .replace(/: Se toma(n?) muestras? para (.+), resultado pendiente\./,(m0,n,q)=>`. Se toma${n} ${n?'muestras':'muestra'} para ${q}, pendiente resultado.`);
+    }
+    if(x.b==='ktm'){ const m=/^KTM no realizada por ([^.]+)\.$/.exec(t); if(m) ktmNo={x, raz:m[1]}; }
+    if(x.b==='pve'){
+      t=t.replace(/^Se realiza PVE con resultado superado\. No se extuba( por [^;]+)?; mantiene ventilación mecánica\./,(m0,p)=>`Se realiza PVE, sin extubación${p||''}.`)
+         .replace(/^Se realiza PVE con resultado superado, progresando a extubación( a las (\d{1,2}:\d{2}))?( hrs)?\./,(m0,a,h)=>`Se realiza PVE, procediendo a extubación${h?' a las '+h:''}.`)
+         .replace(/^Se realiza PVE según protocolo con resultado fallido por (.+)\. Paciente continúa con soporte ventilatorio\./,'Se realiza PVE, fallida por $1.')
+         .replace(/^No procede PVE ni extubación en este turno: causa de base no resuelta\. Mantiene soporte ventilatorio\./,'No se realiza PVE por cuadro clínico no resuelto.')
+         .replace(/^\*?No se realiza PVE en este turno( por [^.(]+)?( \([^)]*\))?\. Mantiene soporte ventilatorio\./,(m0,p,d)=>`No se realiza PVE${p||''}${d||''}.`)
+         .replace(/^Paciente queda con /,'Queda con ');
+    }
+    if(/^Paciente queda con /.test(t)) t=t.replace(/^Paciente queda con /,'Queda con ');
+    x.t=t;
+  });
+  // PVE no realizada que venía pegada a la ventilación: queda como frase propia, al final.
+  sinPve.forEach(r=>{ if(!L.some(x=>x.b==='pve'&&/^No se realiza PVE/.test(x.t))) L.push({t:`No se realiza PVE${r?' por '+r:''}.`, b:'pve', r:9, i:999}); });
+  // KTM y PVE no realizadas por la misma razón: una sola frase.
+  if(ktmNo){
+    const pv=L.find(x=>x.b==='pve'&&/^No se realiza PVE por ([^.(]+)\.$/.test(x.t));
+    const rp=pv&&/^No se realiza PVE por ([^.(]+)\.$/.exec(pv.t)[1];
+    if(pv && rp && rp.trim().toLowerCase()===ktmNo.raz.trim().toLowerCase()){ pv.t=`No se realiza KTM ni PVE por ${rp}.`; L=L.filter(x=>x!==ktmNo.x); }
+    else ktmNo.x.t=`No se realiza KTM por ${ktmNo.raz}.`;
+  }
+  L.sort((a,b)=>a.r-b.r||a.i-b.i);
+  return { lineas:L.map(x=>x.t), bloques:L.map(x=>x.b) };
 }
 
 //  REM

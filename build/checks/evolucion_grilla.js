@@ -67,6 +67,20 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
     DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM' }]; abrirPanel('4', false);
     return [!!$('evo2'), $('kf').classList.contains('evo-grilla')]; });
   eq('con EVOLUCION_GRILLA=FALSE queda el modal de antes', R2, [false, false]);
+  // ✅ Resumen para confirmar (28-nov-2026): cada bloque dice de dónde salió lo que muestra.
+  const R9 = await p.evaluate(() => {
+    if ($('fPlanes')) $('fPlanes').value = '';
+    _kaptusTurno = { hora: '06:10', eventos: [] };
+    $('r_peep').classList.add('desde-kaptus'); _e2Origen();
+    const chip = id => { const c = $(id) && $(id).closest('#evo2 > .fcard'); const x = c && c.querySelector('.e2-origen'); return x ? x.textContent : ''; };
+    const a = [chip('r_peep'), chip('fPlanes')];
+    $('r_peep').classList.add('kap-editado'); _e2Origen();
+    a.push(chip('r_peep'));
+    $('r_peep').classList.remove('desde-kaptus', 'kap-editado'); _e2Origen();
+    a.push(chip('r_peep'));
+    return a;
+  });
+  eq('etiquetas de origen: Celular, Falta, Corregido aquí y nada', R9, ['Celular 06:10', 'Falta', 'Corregido aquí', '']);
   eq('sin errores de página', errs, []);
   await b.close();
   if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }

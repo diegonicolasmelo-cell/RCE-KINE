@@ -277,6 +277,8 @@ function _configUI() {
     PLANTILLAS_ACTIVAS: leerConfig('PLANTILLAS_ACTIVAS', 'FALSE') === 'TRUE',
     // 🧩 Modal de evolución en grilla (25-nov-2026, mockup aprobado por Diego). FALSE = el de antes.
     EVOLUCION_GRILLA: String(leerConfig('EVOLUCION_GRILLA', 'TRUE')).toUpperCase() !== 'FALSE',
+    // ✂️ Texto conciso de la evolución (28-nov-2026, Diego aprobó el mockup). FALSE = el texto de antes.
+    TEXTO_CONCISO: String(leerConfig('TEXTO_CONCISO', 'TRUE')).toUpperCase() !== 'FALSE',
     EVAL_DIAS_ALERTA: parseInt(leerConfig('EVAL_DIAS_ALERTA', '5')) || 5,
     VM_POR_HORAS: vmPorHoras(),
     CUFF_MIN: parseInt(leerConfig('CUFF_MIN', '20')) || 20,

@@ -234,5 +234,13 @@ manda([{ id: 'ev-corr-cel', tipo: 'EVENTO', evento: 'CORRECCION', cama: 3, horaT
 eq('la corrección hecha en el celular también llega a la copia del RCE', String(DB.KAPTUS_EVENTOS.find(x => x.ID_EVENTO === 'ev-supino-1').HORA).slice(11, 16), '07:45');
 eq('…y no se le devuelve a Kaptus', P({ accion: 'correccionesEventos', token: 'llave-enlace', desde: cs.correcciones[0].recibido }).correcciones.length, 1);
 
+console.log('\n20 · Coordinación anula un evento desde el RCE (28-nov-2026)');
+manda([{ id: 'ev-prono-mal', tipo: 'EVENTO', evento: 'PRONO', cama: 3, horaToma: SIM.fecha + ' 08:10', autor: 'kine.prueba@demo.cl', datos: { hora: '08:10' } }]);
+eq('sin motivo no', api('COORD_CORREGIR_EVENTO', { token: TKc, idEvento: 'ev-prono-mal', anular: true, motivo: '' }, null).ok, false);
+r = api('COORD_CORREGIR_EVENTO', { token: TKc, idEvento: 'ev-prono-mal', anular: true, motivo: 'prono anotado en la cama equivocada' }, null);
+eq('queda anulado y la sábana ya no lo lee', [r.ok, DB.KAPTUS_EVENTOS.find(x => x.ID_EVENTO === 'ev-prono-mal').ESTADO, global.kaptusEventosDeEpisodio('pid-3').some(e => e.ID_EVENTO === 'ev-prono-mal')], [true, 'anulado', false]);
+const an = P({ accion: 'correccionesEventos', token: 'llave-enlace', desde: '' }).correcciones.filter(c => c.anula);
+eq('…y Kaptus la recoge como anulación', [an.length, an[0] && an[0].corrige], [1, 'ev-prono-mal']);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
