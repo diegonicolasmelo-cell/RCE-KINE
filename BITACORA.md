@@ -19,6 +19,27 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · decimoséptimo ajuste del 28-nov-2026 — Stock de equipos: cargar depósitos, ficha con n.º de serie y S/N
+
+Diego: «dame la posibilidad de cargar la bodega de VM de forma manual, los prestados, etc. … un botón de S/N
+porque tenemos un VM sin número y un detalle de cada ventilador con número de serie para agregarlo manual.
+Desde ahora con el stock definido: no ser que demos de baja o compren nuevos, es solo mover de un lado a otro
+y confirmar dónde están».
+
+- **El stock se define en el RCE** (hoja VENTILADORES, «＋ Agregar ventilador» y su ficha). El celular NUNCA
+  crea equipos: solo mueve y confirma.
+- **Kaptus · sala**: en Bodega, Equipos médicos y Préstamos hay «＋ Agregar a…» que trae equipos del stock.
+  Si están en la sala de un paciente los saca de ahí (salvo el que está dando soporte). El préstamo pide
+  la unidad (UBIC_DETALLE).
+- **Pestaña «Stock»**: todo el inventario por tipo, con el n.º de serie y dónde está. Tocar uno abre su
+  **ficha**, donde se escribe el n.º de serie y se pulsa «✓ Está aquí · confirmar». La confirmación queda
+  en MOVIMIENTOS_VM con DESDE = HACIA y el motivo «Confirmado en Kaptus».
+- **RCE**: acción nueva `fichaEquipo` (`kaptusFichaEquipo`). El inventario manda también `detalle`,
+  `serie`, `marca` y `modelo`. **Sin cambio de esquema.**
+- **S/N**: en el teclado del número hay una tecla «S/N». En el celular el equipo es `numero = 0`
+  (`SIN_NUMERO`) y se nombra «Modelo S/N». En el RCE ese ventilador debe llamarse igual, p. ej. «Savina S/N».
+- Guardia: `kaptus_enlace.js` §16b.
+
 ## 7.15 · decimosexto ajuste del 28-nov-2026 — Kaptus para el médico: escritorio en el PC y sábana en el celular
 
 Diego aprobó el mockup («con eso está perfecto»). Todo en Kaptus (RCE-ALMA); el RCE no cambia.

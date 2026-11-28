@@ -8045,8 +8045,11 @@ function kaptusInventarioEquipos(cuerpo) {
       var est = String(v.ESTADO || 'Operativo');
       if (/baja/i.test(est)) return;
       var tipo = String(v.UBIC_TIPO || 'BODEGA').toUpperCase();
+      // 28-nov-2026: la ficha del celular muestra el n.º de serie y a qué unidad se prestó.
       equipos.push({ nombre: String(v.NOMBRE).trim(), categoria: _vmCategoria(v), ubicacion: tipo,
-        cama: tipo === 'CAMA' ? parseInt(v.UBIC_DETALLE, 10) || null : null, enUso: esVerdadero(v.EN_USO), estado: est });
+        cama: tipo === 'CAMA' ? parseInt(v.UBIC_DETALLE, 10) || null : null, enUso: esVerdadero(v.EN_USO), estado: est,
+        detalle: tipo === 'PRESTAMO' ? String(v.UBIC_DETALLE || '').slice(0, 40) : '',
+        serie: String(v.NUM_SERIE || '').slice(0, 40), marca: String(v.MARCA || '').slice(0, 40), modelo: String(v.MODELO || '').slice(0, 40) });
     });
   } catch (e) { return { ok: false, error: 'SIN_INVENTARIO' }; }
   equipos.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es', { numeric: true }); });
@@ -8090,6 +8093,46 @@ function kaptusUbicarEquipos(cuerpo) {
   usos.forEach(function (u) { repoActualizar('VENTILADORES', 'ID_VM', u.id, { EN_USO: u.enUso }); });
   _pulseAuditar('KAPTUS', 'KAPTUS_UBICAR', (movs.length + usos.length) + ' equipos ubicados' + (avisos.length ? ' · ' + avisos.join(' | ') : ''));
   return { ok: true, movidos: movs.length + usos.length, avisos: avisos };
+}
+
+/**
+ * accion 'fichaEquipo' (servidor de Kaptus → RCE), 28-nov-2026. Diego: «un detalle de cada ventilador
+ * con número de serie para agregarlo manual… desde ahora con el stock definido: no ser que demos de baja
+ * o compren nuevos, es solo mover de un lado a otro y confirmar dónde están».
+ * cuerpo: { token, autor, firma?, equipo, serie?, confirmar? }
+ *  · serie: escribe NUM_SERIE de ESE equipo (nunca crea uno: el stock se define en el RCE).
+ *  · confirmar: deja en MOVIMIENTOS_VM la constancia «está donde dice» (DESDE = HACIA), con firma y hora.
+ * Responde { ok, equipo, serie, confirmado }.
+ */
+function kaptusFichaEquipo(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var firma = _kaptusFirmaDe({ autor: cuerpo.autor, firma: cuerpo.firma }, _kaptusFirmasPorCorreo());
+  var cambiaSerie = typeof cuerpo.serie === 'string';
+  var serie = cambiaSerie ? String(cuerpo.serie).trim().slice(0, 40) : '';
+  if (cambiaSerie && serie && !/^[A-Za-z0-9 ._\/-]{1,40}$/.test(serie)) return { ok: false, error: 'SERIE_INVALIDA' };
+  return conLock(function () {
+    var v = null;
+    try {
+      repoLeerTodos('VENTILADORES').forEach(function (x) {
+        if (!v && esVerdadero(x.ACTIVO) && _eqClave(x.NOMBRE) === _eqClave(cuerpo.equipo)) v = x;
+      });
+    } catch (e) { return { ok: false, error: 'SIN_INVENTARIO' }; }
+    if (!v) return { ok: false, error: 'EQUIPO_NO_EXISTE' };
+    if (cambiaSerie) repoActualizar('VENTILADORES', 'ID_VM', v.ID_VM, { NUM_SERIE: serie, TIMESTAMP: ahoraTS() });
+    var confirmado = false;
+    if (cuerpo.confirmar === true) {
+      var aqui = _vmUbicLabel(String(v.UBIC_TIPO || 'BODEGA'), String(v.UBIC_DETALLE || ''));
+      repoInsertar('MOVIMIENTOS_VM', {
+        ID_MOV: uid('MOV'), ID_VM: v.ID_VM, TIMESTAMP: ahoraTS(), FECHA: hoyISO(),
+        DESDE: aqui, HACIA: aqui, MOTIVO: 'Confirmado en Kaptus', FIRMA: firma, AUTOR_EMAIL: '',
+      });
+      confirmado = true;
+    }
+    _pulseAuditar('KAPTUS', 'KAPTUS_FICHA_EQUIPO', String(v.NOMBRE) + (cambiaSerie ? ' · n.º de serie' : '') + (confirmado ? ' · ubicación confirmada' : ''));
+    return { ok: true, equipo: String(v.NOMBRE), serie: cambiaSerie ? serie : String(v.NUM_SERIE || ''), confirmado: confirmado };
+  });
 }
 
 /**
@@ -9156,6 +9199,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'historiasEntrega') return kaptusHistoriasEntrega(cuerpo);
     if (cuerpo && cuerpo.accion === 'inventarioEquipos') return kaptusInventarioEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
+    if (cuerpo && cuerpo.accion === 'fichaEquipo') return kaptusFichaEquipo(cuerpo);
     if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
     if (cuerpo && cuerpo.accion === 'guardarHistoria') return kaptusGuardarHistoria(cuerpo);
     if (cuerpo && cuerpo.accion === 'correccionesEventos') return kaptusCorreccionesEventos(cuerpo);
