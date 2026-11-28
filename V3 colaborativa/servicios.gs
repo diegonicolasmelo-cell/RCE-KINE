@@ -8095,6 +8095,79 @@ function kaptusUbicarEquipos(cuerpo) {
   return { ok: true, movidos: movs.length + usos.length, avisos: avisos };
 }
 
+/** Nombre provisorio de un ingreso hecho en el celular sin nombre: el primer nombre real lo reemplaza. */
+var KAPTUS_SIN_NOMBRE = 'Sin nombre · cama ';
+function _kaptusNombreProvisorio(nombre) { return !String(nombre || '').trim() || String(nombre).indexOf(KAPTUS_SIN_NOMBRE) === 0; }
+
+/**
+ * accion 'ingresoKaptus' (servidor de Kaptus → RCE), 28-nov-2026. Diego: «que haga el ingreso desde el
+ * celular y no tenga que depender de un computador… tengo que tener opciones para completar el ingreso
+ * desde cualquier dispositivo».
+ * cuerpo: { token, autor, firma?, cama, ts 'yyyy-MM-dd HH:mm', via 'TOT'|'TQT'|'Natural', soporte, modo,
+ *           sexo 'M'|'F', talla, edad, calibre?, fijacionCm?, nombre?, rut?, diagnostico? }
+ *  · Cama LIBRE en el RCE → se ingresa el paciente (lo mismo que el formulario de ingreso del PC). Sin
+ *    nombre queda «Sin nombre · cama N» hasta que alguien lo complete (aquí o en el PC).
+ *  · Cama OCUPADA → solo se COMPLETA lo que falta (nombre provisorio, RUT, edad, sexo, diagnóstico). Un
+ *    nombre real distinto NO se pisa: puede ser otro paciente; se avisa y se corrige en el RCE.
+ * Responde { ok, estado: 'ingresado'|'completado'|'sin_cambios', paciente: { nombre, edad, rut }, avisos }.
+ */
+function kaptusIngreso(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
+  var n = parseInt(cuerpo.cama, 10);
+  if (!(n >= 1 && n <= nCamas + KAPTUS_CAMAS_PRUEBA)) return { ok: false, error: 'CAMA_INVALIDA' };
+  var firma = _kaptusFirmaDe({ autor: cuerpo.autor, firma: cuerpo.firma }, _kaptusFirmasPorCorreo());
+  var nombre = String(cuerpo.nombre || '').trim().slice(0, 80);
+  var rut = String(cuerpo.rut || '').trim();
+  if (rut && !rutValido(rut)) return { ok: false, error: 'RUT_INVALIDO' };
+  var edad = cuerpo.edad === undefined || cuerpo.edad === null || cuerpo.edad === '' ? '' : parseInt(cuerpo.edad, 10);
+  if (edad !== '' && !(edad >= 15 && edad <= 110)) edad = '';
+  var sexo = ['M', 'F'].indexOf(String(cuerpo.sexo || '')) !== -1 ? String(cuerpo.sexo) : '';
+  var diag = String(cuerpo.diagnostico || '').trim().slice(0, 200);
+  var cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(n));
+  if (!cama) return { ok: false, error: 'CAMA_INVALIDA' };
+
+  if (!esVerdadero(cama.OCUPADA)) {
+    var ts = String(cuerpo.ts || '');
+    var fecha = _KAPTUS_RE_TS.test(ts) ? ts.slice(0, 10) : hoyISO();
+    var via = ['TOT', 'TQT', 'Natural'].indexOf(String(cuerpo.via)) !== -1 ? String(cuerpo.via) : 'Natural';
+    var talla = parseInt(cuerpo.talla, 10);
+    var r = ingresarPaciente({
+      idCama: String(n), nombre: nombre || (KAPTUS_SIN_NOMBRE + n), rut: rut, edad: edad, sexo: sexo,
+      talla: talla >= 100 && talla <= 230 ? talla : '', fechaIngreso: fecha, horaIngreso: _KAPTUS_RE_TS.test(ts) ? ts.slice(11, 16) : '',
+      viaAerea: via, soporte: String(cuerpo.soporte || 'Ambiente').slice(0, 30), modo: String(cuerpo.modo || 'Sin soporte').slice(0, 30),
+      diagnostico: diag, totNum: via === 'TOT' ? String(cuerpo.calibre || '').slice(0, 6) : '', totCm: via === 'TOT' ? String(cuerpo.fijacionCm || '').slice(0, 6) : '',
+      tqtCal: via === 'TQT' ? String(cuerpo.calibre || '').slice(0, 6) : '', firmaKine: firma || 'KAPTUS',
+    }, { firma: firma, email: '' });
+    if (!r || r.ok === false) return { ok: false, error: 'NO_SE_INGRESO', detalle: String((r && r.error) || '').slice(0, 200) };
+    _pulseAuditar('KAPTUS', 'KAPTUS_INGRESO', 'cama ' + n + ' ingresada desde el celular' + (nombre ? '' : ' (sin nombre)'));
+    return { ok: true, estado: 'ingresado', paciente: { nombre: nombre || (KAPTUS_SIN_NOMBRE + n), edad: edad === '' ? null : edad, rut: rut ? _rutNormal(rut) : '' }, avisos: [] };
+  }
+
+  // Cama ocupada: completar, nunca pisar.
+  var avisos = [];
+  var datos = { idCama: String(n), nombre: String(cama.NOMBRE || ''), rut: String(cama.RUT || ''), edad: cama.EDAD, sexo: String(cama.SEXO || ''), diagnostico: String(cama.DIAGNOSTICO || '') };
+  var cambia = false;
+  if (nombre) {
+    if (_kaptusNombreProvisorio(cama.NOMBRE)) { datos.nombre = nombre; cambia = true; }
+    else if (_eqClave(nombre) !== _eqClave(cama.NOMBRE)) avisos.push('El RCE ya tiene otro nombre en la cama ' + n + ': si es un error, corrígelo en el RCE.');
+  }
+  if (rut) {
+    if (!String(cama.RUT || '').trim()) { datos.rut = rut; cambia = true; }
+    else if (_rutNormal(rut) !== _rutNormal(cama.RUT)) avisos.push('El RCE ya tiene otro RUT en la cama ' + n + ': si es un error, corrígelo en el RCE.');
+  }
+  if (edad !== '' && !String(cama.EDAD || '').trim()) { datos.edad = edad; cambia = true; }
+  if (sexo && !String(cama.SEXO || '').trim()) { datos.sexo = sexo; cambia = true; }
+  if (diag && !String(cama.DIAGNOSTICO || '').trim()) { datos.diagnostico = diag; cambia = true; }
+  if (!cambia) return { ok: true, estado: 'sin_cambios', paciente: { nombre: String(cama.NOMBRE || ''), edad: cama.EDAD || null, rut: String(cama.RUT || '') }, avisos: avisos };
+  var g = guardarIdentificacion(datos, { firma: firma, email: '' });
+  if (!g || g.ok === false) return { ok: false, error: 'NO_SE_GUARDO', detalle: String((g && g.error) || '').slice(0, 200) };
+  _pulseAuditar('KAPTUS', 'KAPTUS_IDENTIFICACION', 'cama ' + n + ' completada desde el celular');
+  return { ok: true, estado: 'completado', paciente: { nombre: datos.nombre, edad: datos.edad || null, rut: datos.rut ? _rutNormal(datos.rut) : '' }, avisos: avisos };
+}
+
 /**
  * accion 'fichaEquipo' (servidor de Kaptus → RCE), 28-nov-2026. Diego: «un detalle de cada ventilador
  * con número de serie para agregarlo manual… desde ahora con el stock definido: no ser que demos de baja
@@ -9200,6 +9273,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'inventarioEquipos') return kaptusInventarioEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'fichaEquipo') return kaptusFichaEquipo(cuerpo);
+    if (cuerpo && cuerpo.accion === 'ingresoKaptus') return kaptusIngreso(cuerpo);
     if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
     if (cuerpo && cuerpo.accion === 'guardarHistoria') return kaptusGuardarHistoria(cuerpo);
     if (cuerpo && cuerpo.accion === 'correccionesEventos') return kaptusCorreccionesEventos(cuerpo);
