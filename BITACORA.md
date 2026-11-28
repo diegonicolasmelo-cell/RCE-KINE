@@ -19,6 +19,27 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · decimocuarto ajuste del 28-nov-2026 — La APK en ambos y la lista del día del médico
+
+Diego: «el médico jefe solo mira el APK, anota en un papel y manda un correo»; «el APK… en ambos».
+
+- **La APK viaja al RCE como evento `APK`** (`KAPTUS_EVENTOS.APK`). Kaptus la traduce en
+  `apkParaRce` (para-rce.ts): marcas en el orden del papel separadas por coma («1,1,0,NA,…»),
+  siglas, resultado y la observación como descripción. Va también en el relleno. **Sin cambio de
+  esquema**: vive en KAPTUS_EVENTOS como cualquier evento del teléfono, así que no hay que correr
+  `crearORepararEstructura()` por esto.
+- En la sábana se llama «APK cumple» / «APK no cumple». En el modal de evolución NO aparece en la lista
+  de eventos para corroborar (no es un evento clínico): queda en `fuera`.
+- **La hoja APK del historial sale llena** (`_apkColumnasKaptus`): fecha y hora en la fila de fecha,
+  1 / 0 / N/A por fila (el 0 en negrita, la hoja es en blanco y negro), siglas al final, y más de 10
+  pautas → otra hoja. Sin pautas del celular sale en blanco como siempre. Guardia `hoja_apk.js`.
+- **Kaptus, perfil médico**: «Lista del día para imprimir» (una fila por cama ocupada: nombre si el RCE
+  lo mandó, día, vía aérea, último control, APK, alertas y una columna «Notas» en blanco para escribir a
+  mano; sin RUT) y la píldora APK de cada cama abre la pauta del episodio. Las dos se ven en un visor con
+  «Imprimir» (`VisorHoja.tsx`).
+- 🪤 Synapse/cobas en la vista del médico siguen SIN hacer: necesitan el RUT en el celular, y eso espera
+  el sí explícito de Diego.
+
 ## 7.15 · decimotercer ajuste del 28-nov-2026 — Kaptus: extubar desde el selector de modo
 
 - Diego: «colegas no encuentran dónde registrar la extubación… al cambiar el modo, si aparece naricera,

@@ -269,5 +269,12 @@ const hme6 = cama(6).DISP_HME_FECHA;
 r = manda([ev('ev-r-fut', 'FILTRO', 6, '23:59', { k: 'hme', fecha: hace(0) })]);
 eq('un filtro con hora futura se rechaza y NO alcanza a tocar la cama', [r.rechazados.length, cama(6).DISP_HME_FECHA], [1, hme6]);
 
+console.log('\n22 · La pauta APK del celular (28-nov-2026): llega como evento APK, con nombre según el resultado');
+r = manda([ev('apk-r-001', 'APK', 3, '08:00', { marcas: '1,1,0,1,1,1,NA,NA', siglas: 'DM', resultado: 'NO_CUMPLE', fecha: SIM.fecha, hora: '08:00' })]);
+eq('se recibe', r.recibidos, ['apk-r-001']);
+eq('las marcas quedan guardadas tal cual', JSON.parse(fila('apk-r-001').DATOS_JSON || '{}').marcas, '1,1,0,1,1,1,NA,NA');
+const apkSab = _kaptusEventosDeFilas([fila('apk-r-001')])[0] || {};
+eq('la sábana la nombra «APK no cumple»', apkSab.NOMBRE, 'APK no cumple');
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

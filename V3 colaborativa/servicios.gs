@@ -7241,6 +7241,9 @@ var KAPTUS_EVENTOS = {
   TRASLADO: 'Cambio de cama', EQUIPOS: 'Cambio de equipo', FILTRO: 'Cambio de filtro', RONDA: 'Ronda de equipos',
   // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
   NOTA: 'Nota',
+  // Pauta de cotejo APK firmada en el celular (28-nov-2026, Diego: «el APK en ambos»): la sábana la nombra
+  // y la hoja APK del historial sale con las marcas puestas. No es un evento clínico ni cuenta para cifras.
+  APK: 'APK',
 };
 
 var _KAPTUS_RE_TS = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/;
@@ -7726,6 +7729,7 @@ function _kaptusEventosDeFilas(filas) {
   return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
     const datos = parse(f.DATOS_JSON);
     const nombre = String(f.CODIGO) === 'NOTA' && datos.descripcion ? String(datos.descripcion)
+      : String(f.CODIGO) === 'APK' ? (datos.resultado === 'NO_CUMPLE' ? 'APK no cumple' : 'APK cumple')
       : (KAPTUS_EVENTOS[String(f.CODIGO)] || String(f.CODIGO));
     return {
       ID_EVENTO: String(f.ID_EVENTO), CODIGO: String(f.CODIGO), NOMBRE: nombre,
