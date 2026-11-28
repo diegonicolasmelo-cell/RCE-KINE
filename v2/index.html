@@ -1476,7 +1476,7 @@ table.hj{border-collapse:separate;border-spacing:0;font-size:.7rem;width:100%;}
 .sab-tri{color:#b42318;font-size:.8em;margin-right:2px;}
 table.sab-t{border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabular-nums;width:100%;}
 .sab-t th,.sab-t td{padding:5px 10px;border-bottom:1px solid #eef2f2;text-align:center;white-space:nowrap;}
-.sab-t td:first-child,.sab-t th:first-child{text-align:left;color:#5c6b6e;font-weight:600;position:sticky;left:0;background:#fff;z-index:1;}
+.sab-t td:first-child,.sab-t th:first-child{text-align:left;color:#5c6b6e;font-weight:600;position:sticky;left:0;background:#fff;z-index:3;}
 .sab-t thead th{font-size:.72rem;color:#1f2a2c;font-weight:700;border-bottom:1px solid #e1e7e7;vertical-align:bottom;}
 .sab-t thead tr.sab-dias th{font-size:.66rem;color:#5c6b6e;text-transform:uppercase;letter-spacing:.05em;border-bottom:0;}
 .sab-t .sab-g td{background:#f1f4f4;font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;font-weight:800;color:#5c6b6e;padding:4px 10px;}
@@ -1484,7 +1484,13 @@ table.sab-t{border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabul
 .sab-t td.sab-vac{color:#b8c3c4;}
 .sab-t .sab-evt{border-left:2px solid #b42318;}
 .sab-t .sab-evo{background:#f7f5fc;}
-.sab-t .sab-ev{display:block;font-size:.6rem;font-weight:800;color:#b42318;text-transform:uppercase;letter-spacing:.03em;}
+/* 28-nov-2026 (Diego: «los eventos escritos de forma vertical pero atravesando las casillas… para que el
+   horario no se desplace»): el nombre baja en vertical por una franja al borde de la columna, sin ensanchar
+   ni correr la hora. Igual que la sábana del celular. */
+.sab-t thead th{position:relative;}
+.sab-t th.sab-evt,.sab-t td.sab-evt{padding-left:22px;}
+.sab-t .sab-g td{position:static;}   /* la banda de grupo va a todo el ancho: fijarla a la izquierda no sirve y tapaba el evento */
+.sab-t .sab-ev{position:absolute;top:calc(100% + 6px);left:3px;width:16px;writing-mode:vertical-rl;white-space:nowrap;max-height:60vh;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:2;font-size:.66rem;line-height:16px;font-weight:800;color:#b42318;letter-spacing:.02em;}
 .sab-f{display:inline-block;font-size:.56rem;font-weight:800;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px;}
 .sab-fk{background:#e2f2ef;color:#0f7f74;}
 .sab-fr{background:#ece8f6;color:#5b3f9e;}
