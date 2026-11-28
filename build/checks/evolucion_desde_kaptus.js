@@ -145,6 +145,14 @@ const { chromium } = require('playwright-core');
   const R4b = await p.evaluate(() => { _kaptusActualizar(); return { peep: v('r_peep'), dirty: _formDirty }; });
   eq('al tocarlo, carga los valores del celular', R4b, { peep: '6', dirty: true });
 
+  // 28-nov-2026: lo que el celular anotaba y no llegaba (PIC, DVE, asincronía, nota) cae en su casilla.
+  const R9 = await p.evaluate(() => {
+    if ($('fNota')) $('fNota').value = '';
+    _kaptusAlFormulario({ hora: '08:00', firma: 'DMV', datos: { KAP_PIC: 14, KAP_DVE: 'abierta', KAP_DVE_ALT: 15, KAP_ASINCRONICO: true, KAP_OBS: 'Familia avisada' } });
+    return { pic: v('fPIC'), dve: $('cDVE') ? $('cDVE').checked : null, alt: v('fDVEalt'), nota: v('fNota'), adapt: $('sAdapt') ? v('sAdapt') : 'sin-select' };
+  });
+  eq('PIC, DVE, nota y asincronía del celular llegan al formulario', [R9.pic, R9.dve, R9.alt, R9.nota, ['Asincrónico', 'sin-select'].includes(R9.adapt)], ['14', true, '15', 'Familia avisada', true]);
+
   eq('sin errores de página', errs, []);
   await b.close();
   if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }

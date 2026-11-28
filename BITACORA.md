@@ -19,6 +19,20 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · duodécimo ajuste del 28-nov-2026 — lo que anota el celular es lo que llega al RCE
+
+- Cruce campo por campo del control de Kaptus contra lo que acepta el RCE (`KAPTUS_CAMPOS`) y lo que
+  prellena el formulario. **No viajaban**: PIC y EtCO₂ (el RCE ya los aceptaba, Kaptus no los mandaba),
+  DVE y su altura, tos, flujo pico de tos, deglución de secreciones, asincronía, IPAP máx. y la
+  observación del control. Ahora viajan (`para-rce.ts`) y el RCE los acepta. Al formulario llegan PIC (con su
+  captor), DVE y su altura, interacción P-VM, IPAP máx. y la nota (solo si está vacía). Tos, flujo pico, deglución y
+  EtCO₂ quedan en la sábana: el formulario del RCE no tiene casilla equivalente (la «deglución» del RCE es
+  otra evaluación).
+- 🪤 Marcar la DVE repinta el neuromonitoreo (`hNeuroDisp`) y borraba una PIC sin captor: la PIC del
+  celular marca el captor y se aplica después de la DVE.
+- Guardias: para-rce.test (+1), evolucion_desde_kaptus (+1).
+- Decisión de Diego: Kaptus de estación se deja de lado; las herramientas son el RCE (PC) y Kaptus (celular).
+
 ## 7.15 · undécimo ajuste del 28-nov-2026 — el enlace aguanta reenvíos, desorden y fallas (revisión externa)
 
 Diego trajo un informe de revisión hecho con ChatGPT (26-nov). Se verificó contra el código vigente: los

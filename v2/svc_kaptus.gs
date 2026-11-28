@@ -47,6 +47,9 @@ var KAPTUS_CAMPOS = [
   'KAP_DVA_DETALLE', 'KAP_DVA_NIVEL', 'KAP_SED_DETALLE',
   // kinesiología
   'RESP_SECR_REOL', 'RESP_SECR_CAR', 'RESP_SECR_QTY', 'KTM_NIVEL_KTR',
+  // 28-nov-2026 (Diego: «que los datos que guardo sean los que realmente viajan»): lo que el celular anotaba
+  // y no llegaba. DVE, manejo de secreciones (tos, flujo pico, deglución), asincronía, IPAP máx. y la nota.
+  'KAP_DVE', 'KAP_DVE_ALT', 'KAP_TOS', 'KAP_PFT', 'KAP_DEGLUCION', 'KAP_ASINCRONICO', 'VENT_IPAP_MAX', 'KAP_OBS',
 ];
 
 /** Eventos que puede anotar el teléfono (solo se muestran en la sábana: el
@@ -117,7 +120,7 @@ function _kaptusLimpiarDatos(datos) {
     }
     if (typeof v === 'boolean') { out[k] = v; return; }
     if (typeof v === 'string') {
-      const s = v.trim().slice(0, /_DETALLE$/.test(k) ? 200 : 80);
+      const s = v.trim().slice(0, /_DETALLE$/.test(k) ? 200 : k === 'KAP_OBS' ? 300 : 80);
       if (s && !_PULSE_RE_RUT.test(s)) out[k] = s;
     }
   });
