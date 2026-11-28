@@ -10783,8 +10783,10 @@ function _sabTurnoTxt(k){ const m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})-
 function sabanaColumnas(rango, evos, kaptus, turnoHoy, kevs){
   const cols=[];
   // RCE by Kaptus: cada evento del teléfono es su propia columna, a su hora.
+  // 28-nov-2026: la columna lleva el nombre CORTO (igual que la sábana del celular); la frase completa del
+  // celular (NOMBRE) queda en el título al pasar el mouse y en la lista de eventos. La nota sí va completa.
   (kevs||[]).forEach(x=>cols.push({src:'k', key:String(x.TURNO_KEY), ord:String(x.HORA), e:{}, firma:x.FIRMA||'',
-    ev:[(x.NOMBRE||_SAB_EV_KAPTUS[x.CODIGO]||x.CODIGO)], tit:String(x.HORA).slice(11,16)}));
+    ev:[(x.CODIGO==='NOTA'||x.CODIGO==='APK'?(x.NOMBRE||x.CODIGO):(_SAB_EV_KAPTUS[x.CODIGO]||x.NOMBRE||x.CODIGO))], evLargo:String(x.NOMBRE||''), tit:String(x.HORA).slice(11,16)}));
   (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{},
     firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
     tit:String(k.HORA_TOMA).slice(11,16)}));
@@ -10868,7 +10870,7 @@ function _sabTablaHTML(cols, imprimir){
     grupos.map(g=>`<th colspan="${g.n}">${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
   cols.forEach(x=>{
     const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt':''].join(' ').trim();
-    h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev">${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
+    h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev"${x.evLargo?` title="${esc(x.evLargo).replace(/"/g,'&quot;')}"`:''}>${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
       (x.src==='k'?'<span class="sab-f sab-fk">K</span>':'<span class="sab-f sab-fr">RCE</span>')+
       (x.rev?'<span class="sab-f sab-rev" title="El control llegó con otro episodio: revisar">revisar</span>':'')+
       (x.src==='r'&&!imprimir?`<span class="sab-ed" onclick="sabEditar('${esc(x.cama||TLC)}','${esc(x.key)}')">editar</span>`:'')+'</th>';

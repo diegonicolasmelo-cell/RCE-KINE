@@ -28,6 +28,9 @@ const path = require('path');
         setTimeout(() => ok({ ok: true, data: R[a] !== undefined ? R[a] : null }), 5); }
     }; } }; } } } };
   });
+  // 🪤 Reloj fijo a media mañana (28-nov-2026): cerca del cambio de turno la app pide la lista de fin de
+  // turno (otro GET_BOOT) y la guardia se ponía roja sola según la hora del día. Solo Date: los timers corren.
+  await p.clock.setFixedTime(new Date(2026, 6, 28, 11, 0, 0));
   await p.goto('file://' + path.resolve(__dirname, '..', '..', 'v2', 'index.html'));
   await p.waitForTimeout(1500);
   const ARRANQUE = await p.evaluate(() => ({ acciones: window.__acciones.slice(), camas: document.querySelectorAll('#bedGrid .bcard').length }));
@@ -35,6 +38,7 @@ const path = require('path');
   {
     const eq0 = (l, g, w) => { const okk = String(g) === String(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g)); if (!okk) fails0.push(l); };
     eq0('el arranque usa GET_BOOT (un solo viaje de datos)', ARRANQUE.acciones.filter(x => x === 'GET_BOOT').length, 1);
+    if (ARRANQUE.acciones.filter(x => x === 'GET_BOOT').length !== 1) console.log('   acciones del arranque: ' + ARRANQUE.acciones.join(', '));
     eq0('sin viajes redundantes al arrancar (máx. 2 llamadas)', ARRANQUE.acciones.length <= 2, true);
     eq0('ya sin «Verificando identidad» (WHOAMI fuera del arranque)', ARRANQUE.acciones.indexOf('WHOAMI'), -1);
     eq0('las 18 camas pintadas tras el boot rápido', ARRANQUE.camas, 18);
