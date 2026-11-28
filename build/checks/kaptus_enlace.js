@@ -187,6 +187,22 @@ eq('el Mek 12 queda en la cama 4 (libre), sin uso', [r.ok, vm('vm-mek12').UBIC_T
 r = P({ accion: 'ubicarEquipos', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', movimientos: [{ equipo: 'Mek 12', tipo: 'EQUIPOS' }, { equipo: 'Vela 99', tipo: 'BODEGA' }] });
 eq('a equipos médicos; un nombre que no existe se avisa', [vm('vm-mek12').UBIC_TIPO, r.avisos.length], ['EQUIPOS', 1]);
 
+console.log('\n16b · Préstamo con su unidad, n.º de serie y «está aquí» desde el celular (28-nov-2026)');
+r = P({ accion: 'ubicarEquipos', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', movimientos: [{ equipo: 'Mek 12', tipo: 'PRESTAMO', detalle: 'Intermedio' }] });
+eq('prestado a Intermedio', [vm('vm-mek12').UBIC_TIPO, vm('vm-mek12').UBIC_DETALLE], ['PRESTAMO', 'Intermedio']);
+eq('sin llave no hay ficha', P({ accion: 'fichaEquipo', token: 'x', equipo: 'Mek 12' }).error, 'TOKEN_INVALIDO');
+r = P({ accion: 'fichaEquipo', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', equipo: 'mek 12', serie: 'SV-12345' });
+eq('el n.º de serie queda en el RCE', [r.ok, vm('vm-mek12').NUM_SERIE], [true, 'SV-12345']);
+eq('un equipo que no está en el stock no se crea', P({ accion: 'fichaEquipo', token: 'llave-enlace', equipo: 'Vela 99', serie: 'X' }).error, 'EQUIPO_NO_EXISTE');
+eq('una serie con caracteres raros se rechaza', P({ accion: 'fichaEquipo', token: 'llave-enlace', equipo: 'Mek 12', serie: '<b>' }).error, 'SERIE_INVALIDA');
+const movAntes = (DB.MOVIMIENTOS_VM || []).length;
+r = P({ accion: 'fichaEquipo', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', equipo: 'Mek 12', confirmar: true });
+const conf = (DB.MOVIMIENTOS_VM || []).slice(-1)[0] || {};
+eq('«está aquí» deja constancia sin mover nada', [r.confirmado, (DB.MOVIMIENTOS_VM || []).length - movAntes, conf.MOTIVO, conf.DESDE === conf.HACIA, vm('vm-mek12').UBIC_TIPO], [true, 1, 'Confirmado en Kaptus', true, 'PRESTAMO']);
+const invP = P({ accion: 'inventarioEquipos', token: 'llave-enlace' });
+const mekInv = (invP.equipos || []).find(e => e.nombre === 'Mek 12') || {};
+eq('el inventario del celular trae la unidad del préstamo y la serie', [mekInv.detalle, mekInv.serie], ['Intermedio', 'SV-12345']);
+
 console.log('\n14 · El inventario del RCE para la sala del celular (25-nov-2026)');
 eq('sin llave no se entrega', P({ accion: 'inventarioEquipos', token: 'otra' }).error, 'TOKEN_INVALIDO');
 const inv = P({ accion: 'inventarioEquipos', token: 'llave-enlace' });
