@@ -19,6 +19,31 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · décimo ajuste del 28-nov-2026 — Diego: «apruebo todo lo que sugieras»
+
+- **Texto conciso** (`_textoConciso`, capa final de `genTexto` en el navegador; interruptor
+  `CONFIG.TEXTO_CONCISO`, TRUE por defecto en `_configUI`; FALSE = el de antes sin pegar). Reordena y acorta lo
+  que ya escribió el motor usando las etiquetas de bloque: días → evento de vía aérea → fase → contexto →
+  sedación/HDN → vía aérea y ventilación → KTR (+/++/+++) y cultivo → KTM → PVE → anotaciones, nota, plan.
+  Las seis decisiones del mockup: «crítico crónico, en VM prolongada» desde 21 días de VM · «en rango de
+  protección pulmonar» solo con ml/kg ≤ 8, Ppl ≤ 30 y ΔP ≤ 15 · GCS solo el total · antes de extubar la
+  consolidación se narra «weaning» · el encabezado se queda · secreciones +/++/+++. KTM y PVE no realizadas por
+  lo mismo van en una frase; la reintubación del turno saca la fase. 🪤 El texto del SERVIDOR
+  (`generarTextoEvolucion`, solo respaldo si el navegador no manda texto) sigue con la redacción de antes.
+  Guardia `texto_conciso.js`; las 25 guardias del texto corren con el interruptor apagado y no cambian.
+- **Anular desde el RCE** (coordinación): «Anular» junto al ✎ en la lista de eventos; `COORD_CORREGIR_EVENTO`
+  con `anular:true` marca la copia y deja una marca que Kaptus recoge como `ANULACION_EVENTO` (`origen:"RCE"`,
+  no se devuelve). La casilla sigue siendo solo para corroborar: sacar un evento de las cifras es de
+  coordinación (regla de Diego del 26-nov). kaptus_enlace §20.
+- **Resumen para confirmar** (mockup A): cada bloque del modal en grilla lleva su etiqueta de origen
+  (`_e2Origen`): «Celular HH:MM», «Corregido aquí» (cambio a mano —evento confiable— de un campo
+  `desde-kaptus`) o «Falta» (plan vacío). evolucion_grilla.
+- 🔴 **NO se programó el botón «Dictar» de Chrome en el PC** pese al «apruebo todo»: manda el audio clínico a
+  Google, y eso pide aprobación institucional (Ley 19.628), no un visto bueno general. En el PC dicta Windows+H;
+  en el celular, el micrófono del teclado.
+- Sin columnas nuevas. RCE: index + servicios + api + esquema (solo la semilla de CONFIG; no hace falta
+  `crearORepararEstructura()`). Kaptus: los dos.
+
 ## 7.15 · noveno ajuste del 26/28-nov-2026 — corregir la hora de eventos, notas al recibir, I:E y pendientes
 
 - **Ajuste del tubo ya no pide monitorización** (Kaptus `TIPOS_CON_CONTROL` / `CON_CONTROL`). HME, TrachCare y

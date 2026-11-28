@@ -886,6 +886,7 @@ function _sembrar(ss) {
     // de TRUE aquí, hacen falta PULSE_APP_TOKEN y PULSE_PIN_PEPPER en las
     // propiedades del script (los carga Manuel o Diego, nunca una hoja).
     ['PULSE_ACTIVO', 'FALSE'],
+    ['TEXTO_CONCISO', 'TRUE'],             // texto de la evolución acotado (28-nov-2026); FALSE = el de antes
     ['KAPTUS_ENLACE_ACTIVO', 'FALSE'],     // RCE by Kaptus: el servidor de Kaptus manda cada control y evento al tiro
     ['KAPTUS_EVENTOS_OFICIALES', 'FALSE'], // los eventos del teléfono cuentan para cifras (todavía no)
     ['KAPTUS_NOMBRES_CELULAR', 'TRUE'],    // nombre y edad viajan al celular (solo memoria; nunca el RUT). FALSE = solo cama

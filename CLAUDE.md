@@ -351,11 +351,12 @@ está allá.
   después todos juntos»).** No se programa suelto: se junta y se hace en una sola tanda cuando él lo pida.
   · ✅ HECHO (28-nov): sin tachado en la ficha para ALMA; la hora de un evento la corrige COORDINACIÓN desde
     la lista del modal (✎) o desde el celular — ver BITACORA «noveno ajuste».
-  · RCE · destildar un evento de esa lista no lo saca del texto ni de las cifras — no hecho.
+  · ✅ (28-nov) Sacar un evento de las cifras = «Anular» de coordinación en esa lista (la casilla solo corrobora).
   · ❓ Su mensaje empezaba con «la función…» cortado: preguntarle si había OTRA función para la canasta.
 - 🗣️ **DEVOLUCIÓN DE DIEGO AL MODAL EN GRILLA (25-nov-2026, voz) — esperando que elija, NO programado.**
-  · ✅ (28-nov) Kinemotora: el bloque ya no desaparece, dice el motivo. Y del texto ya se arregló lo que no
-    esperaba respuesta («A la espera de…», sin «(día ?)», sin «con… con»); lo demás espera sus letras A-E.
+  · ✅✅ (28-nov, «apruebo todo lo que sugieras») TODO PROGRAMADO: texto conciso (`CONFIG.TEXTO_CONCISO`), etiquetas
+    de origen por bloque (resumen para confirmar) y Rehabilitación con motivo — BITACORA «décimo ajuste».
+    Lo único NO hecho: el botón «Dictar» de Chrome en el PC (audio a Google = aprobación institucional).
   · **Kinemotora «no sale»**: no es un olvido de la grilla. `aplicarGatesEval()` esconde `#fcKtmCard`
     de NOCHE (regla de ago-2026: de noche la KTM no aplica) y con BNM o AET IIIC. En la grilla el
     bloque «Rehabilitación» desaparece entero y parece que falta. Propuesto: que el bloque siempre

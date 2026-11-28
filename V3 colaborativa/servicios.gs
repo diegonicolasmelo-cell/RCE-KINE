@@ -7604,6 +7604,22 @@ function coordCorregirEventoKaptus(datos) {
       const id = String((datos && datos.idEvento) || '');
       const fila = id ? repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', id) : null;
       if (!fila) return err('Ese evento no está en el RCE.', ERR.NO_ENCONTRADO);
+      // «Anular» desde el RCE (28-nov-2026): el evento no ocurrió. Sale de la sábana, del prellenado y de las
+      // cifras, y Kaptus lo recibe como una anulación más. Exige motivo, como en el celular.
+      if (datos && datos.anular === true) {
+        const motivoA = String((datos && datos.motivo) || '').trim();
+        if (motivoA.length < 4) return err('Escribe por qué se anula.', ERR.VALIDACION);
+        repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', id, { ESTADO: 'anulado' });
+        repoInsertar('KAPTUS_EVENTOS', {
+          ID_EVENTO: 'anul' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36), ID_CAMA: String(fila.ID_CAMA || ''), PATIENT_ID: String(fila.PATIENT_ID || ''),
+          FECHA: fila.FECHA, TURNO: fila.TURNO, TURNO_KEY: fila.TURNO_KEY, HORA: String(fila.HORA || '').slice(0, 16),
+          CODIGO: 'CORRECCION', FIRMA: g.firma, ESTADO: 'anulado',
+          DATOS_JSON: JSON.stringify({ corrige: id, anula: true, en: String(fila.HORA || '').slice(0, 16), motivo: motivoA.slice(0, 200), origen: 'RCE' }),
+          RECIBIDO_EN: ahoraTS(),
+        });
+        _pulseAuditar(g.firma, 'COORD_ANULAR_EVENTO', id + ' · ' + motivoA.slice(0, 80));
+        return ok({ idEvento: id, anulado: true, firma: g.firma });
+      }
       const hora = String((datos && datos.hora) || '');
       const fecha = String((datos && datos.fecha) || String(fila.HORA || '').slice(0, 10));
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return err('Escribe la fecha y la hora (HH:mm).', ERR.VALIDACION);
@@ -7640,7 +7656,7 @@ function kaptusCorreccionesEventos(cuerpo) {
     var d = {}; try { d = JSON.parse(f.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
     var rec = String(f.RECIBIDO_EN || '');
     if (d.origen !== 'RCE' || (desde && rec < desde)) return;   // «<»: dos en el mismo segundo no se pierden; Kaptus descarta por id
-    out.push({ id: String(f.ID_EVENTO), corrige: String(d.corrige || ''), en: String(d.en || ''), motivo: String(d.motivo || ''), firma: String(f.FIRMA || ''), recibido: rec });
+    out.push({ id: String(f.ID_EVENTO), corrige: String(d.corrige || ''), en: String(d.en || ''), anula: d.anula === true, motivo: String(d.motivo || ''), firma: String(f.FIRMA || ''), recibido: rec });
   });
   out.sort(function (a, b) { return a.recibido.localeCompare(b.recibido); });
   return { ok: true, correcciones: out.slice(0, 100) };
