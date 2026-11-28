@@ -63,7 +63,18 @@ si('la historia sale sin nombre ni RUT', !/Juan|11\.111/.test(JSON.stringify(r.h
 Object.assign(cama(5), { NOMBRE: 'Juan Ficticio Soto', EDAD: 64, RUT: '11.111.111-1' });
 r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5, 6] });
 eq('nombre y edad de la cama ocupada', r.pacientes, [{ cama: 5, nombre: 'Juan Ficticio Soto', edad: 64 }]);
-si('el RUT no sale nunca', !/11\.111/.test(JSON.stringify(r)));
+si('sin Synapse ni cobas configurados, el RUT no sale', !/11\.111/.test(JSON.stringify(r)));
+// 28-nov-2026 (Diego: «cobas y Synapse copian el RUT que alimentamos al RCE»): con una de las dos direcciones
+// en CONFIG, el RUT viaja en su campo, NUNCA en la historia, y se apaga con CONFIG.KAPTUS_RUT_CELULAR.
+CONFIG.SYNAPSE_URL = 'https://visor.ejemplo/';
+r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5, 6] });
+eq('con Synapse, el RUT va en su campo', r.pacientes, [{ cama: 5, nombre: 'Juan Ficticio Soto', edad: 64, rut: '11.111.111-1' }]);
+eq('y las direcciones viajan con él', r.enlaces, { synapse: 'https://visor.ejemplo/', lis: '' });
+si('la historia sigue sin el RUT', !/11\.111/.test(JSON.stringify(r.historias)));
+CONFIG.KAPTUS_RUT_CELULAR = 'FALSE';
+r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5] });
+si('con KAPTUS_RUT_CELULAR apagado, el RUT no sale', !/11\.111/.test(JSON.stringify(r)) && !r.enlaces);
+CONFIG.KAPTUS_RUT_CELULAR = 'TRUE'; CONFIG.SYNAPSE_URL = '';
 CONFIG.KAPTUS_NOMBRES_CELULAR = 'FALSE';
 eq('con el interruptor apagado, sin nombres', P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [5] }).pacientes, []);
 CONFIG.KAPTUS_NOMBRES_CELULAR = 'TRUE';

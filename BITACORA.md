@@ -19,6 +19,23 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · decimoquinto ajuste del 28-nov-2026 — Synapse y cobas en el celular, con el RUT del RCE
+
+Diego, textual: «sí, cobas y Synapse copian el RUT que alimentamos al RCE». Es el sí explícito que
+faltaba para que el RUT llegara al celular.
+
+- **Cómo viaja**: en `historiasEntrega` (la misma lectura que trae nombre y edad), en un campo propio
+  `pacientes[].rut`, **solo si es un RUT válido** (`rutValido`) y **solo si CONFIG tiene SYNAPSE_URL o
+  LIS_URL**. Las dos direcciones viajan aparte (`enlaces`), así que siguen sin estar escritas en el código.
+  Interruptor `CONFIG.KAPTUS_RUT_CELULAR` (TRUE por defecto; FALSE = sin botones y sin RUT).
+- **Lo que NO cambia**: la historia sigue saliendo sin RUT (`_historiaAnonima`), el servidor de Kaptus
+  no lo guarda (lo deja pasar solo con forma de RUT y en su campo), el teléfono lo tiene solo en memoria
+  (zustand sin persistencia) y no se muestra en la tarjeta. La lista del día del médico no lo lleva.
+- **En la tarjeta de cada cama** (todos los perfiles, igual que en el RCE): botones «Synapse» y «cobas»
+  que copian el RUT y abren la página. 🪤 Copiar ANTES de abrir la pestaña, la misma lección del 4-sep.
+- Guardias: `historia_entrega.js` (con y sin direcciones, con el interruptor apagado) y en Kaptus
+  `reenvio-rce.test.ts` (RUT sin forma de RUT y una dirección `javascript:` no pasan).
+
 ## 7.15 · decimocuarto ajuste del 28-nov-2026 — La APK en ambos y la lista del día del médico
 
 Diego: «el médico jefe solo mira el APK, anota en un papel y manda un correo»; «el APK… en ambos».
