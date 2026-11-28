@@ -19,6 +19,23 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · decimotercer ajuste del 28-nov-2026 — Kaptus: extubar desde el selector de modo
+
+- Diego: «colegas no encuentran dónde registrar la extubación… al cambiar el modo, si aparece naricera,
+  multivent o cualquier dispositivo de vía aérea natural, puedo poner la extubación directamente ahí, y queda
+  de forma inmediata una monitorización». Con TOT, el selector de modo trae el grupo «Extubar · queda con vía
+  aérea natural». Al elegir uno:
+  · **Con protocolo** → abre la PVE (la prueba y sus controles se registran ahí).
+  · **Sin protocolo** = programada fuera de protocolo, con los motivos del protocolo de weaning (VM < 24 h, AET,
+    ventilación domiciliaria…; aclarado por Diego: no es la autoextubación ni la accidental, que siguen en
+    Eventos). Obligatorio el motivo; hora real opcional.
+  · Al guardar: evento EXTUBACION_PROGRAMADA con su motivo → el control queda con vía aérea natural, ligado al
+    evento, y además cuenta como el control INMEDIATO de la vigilancia post extubación (REEVAL_POST_EXTUB
+    «EXTUB»); los de 30, 60 y 120 min siguen en la PVE.
+- e2e de Kaptus: +1 (guardado completo), y la del selector de modo ajustada a la regla nueva.
+- 🔜 Pendiente de su respuesta: que el control inmediato que se anota en la pantalla de la PVE también quede
+  como un control normal (hoy no deja «monitorización»).
+
 ## 7.15 · duodécimo ajuste del 28-nov-2026 — lo que anota el celular es lo que llega al RCE
 
 - Cruce campo por campo del control de Kaptus contra lo que acepta el RCE (`KAPTUS_CAMPOS`) y lo que
