@@ -19,6 +19,28 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
+
+Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.
+
+- **Casilla por tarjeta** (Kaptus, ronda): un toque registra «sigue igual» (`RONDA_EQUIPOS` con los filtros por
+  cambiar como hallazgos) sin entrar a la cama. Tocar el resto de la tarjeta sigue entrando a cambiar el equipo.
+  Si ya está confirmada, la casilla avisa en vez de desmarcar: la ronda es un registro, no se borra.
+- **Botón del sector**: «✓ Confirmar las N que siguen igual (Adelante)» → «Adelante revisado completo».
+- Sale el texto largo de arriba; queda «N/18 revisadas en este turno».
+- **Mover con aviso**: solo si el equipo viene de otra cama o de un préstamo pregunta «X está en Cama Y. ¿Moverlo a
+  Cama Z?». Al programarlo, la prueba nueva cazó un error viejo: `mover()` guardaba primero el destino y después el
+  origen, y el celular dejaba el equipo movido en PASILLO. Ahora va primero el origen.
+- **Bodega «＋ Equipo nuevo»**: la grilla de modelos 8 bits → número (S/N) → «Agregar a bodega». Viaja por
+  `altaEquipo` (Kaptus `Codigo.gs` → `svc_pulse` → `kaptusAltaEquipo` en `svc_kaptus.gs`), que valida nombre y
+  categoría (VM/VNI/CNAF/APOYO), devuelve `ya_existe` si el nombre ya está y si no lo crea en BODEGA con
+  `guardarVentilador`. El médico (solo lectura) no puede. Guardia: `kaptus_enlace.js` §27.
+- 🪤 **La consulta en vivo se salta refrescos cuando se guardan varias rondas seguidas**: el botón del sector dejaba
+  3 de 6 casillas sin marcar aunque las seis rondas estaban en la base. La ronda recién guardada ahora se suma al
+  tiro en la pantalla (`onRegistrado` → `recientes` en `RondaCel`, sin duplicar). La prueba de punta a punta exige
+  que no quede ninguna casilla sin marcar.
+- Se pega: **RCE servicios** (por `altaEquipo`) y **Kaptus Codigo.gs + index**. Sin cambio de esquema.
+
 ## 7.15 · vigésimo tercer ajuste del 28-nov-2026 — El evento baja en vertical por la columna
 
 Diego: «los eventos anotados en la sábana escritos de forma vertical, atravesando las casillas y no en una

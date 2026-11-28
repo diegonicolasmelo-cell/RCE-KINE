@@ -339,5 +339,12 @@ manda([ev('ev-texto-1', 'PRONO', 12, '09:00', { texto: 'Inicio de ciclo de prono
 const evs12 = global.kaptusEventosDeEpisodio('pid-12');
 eq('con la frase del celular, el RCE la usa tal cual; sin ella, el mismo vocabulario', evs12.map(e => e.NOMBRE), ['Inicio de ciclo de prono', 'Supinación']);
 
+console.log('\n27 · Cargar el stock desde la bodega (28-nov-2026)');
+r = P({ accion: 'altaEquipo', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', nombre: 'Vela 9', categoria: 'VM', modelo: 'Vela' });
+const v9 = DB.VENTILADORES.find(x => x.NOMBRE === 'Vela 9') || {};
+eq('se crea en bodega', [r.estado, v9.UBIC_TIPO, String(v9.ACTIVO)], ['creado', 'BODEGA', 'true']);
+eq('el mismo nombre no se duplica', [P({ accion: 'altaEquipo', token: 'llave-enlace', nombre: 'vela 9', categoria: 'VM' }).estado, DB.VENTILADORES.filter(x => x.NOMBRE === 'Vela 9').length], ['ya_existe', 1]);
+eq('una categoría rara se rechaza', P({ accion: 'altaEquipo', token: 'llave-enlace', nombre: 'X 1', categoria: 'OTRA' }).error, 'CATEGORIA_INVALIDA');
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
