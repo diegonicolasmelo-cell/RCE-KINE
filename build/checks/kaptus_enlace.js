@@ -242,5 +242,32 @@ eq('queda anulado y la sábana ya no lo lee', [r.ok, DB.KAPTUS_EVENTOS.find(x =>
 const an = P({ accion: 'correccionesEventos', token: 'llave-enlace', desde: '' }).correcciones.filter(c => c.anula);
 eq('…y Kaptus la recoge como anulación', [an.length, an[0] && an[0].corrige], [1, 'ev-prono-mal']);
 
+console.log('\n21 · La revisión externa del enlace (28-nov-2026): reenvíos, orden de llegada y episodio');
+const ev = (id, evento, cama, hora, datos) => ({ id, tipo: 'EVENTO', evento, cama, horaToma: SIM.fecha + ' ' + hora, autor: 'kine.prueba@demo.cl', datos: datos || {} });
+const fila = id => DB.KAPTUS_EVENTOS.find(x => x.ID_EVENTO === id) || {};
+manda([ev('ev-r-001', 'PRONO', 3, '06:00'), ev('ev-r-anul', 'ANULACION', 3, '06:05', { anula: 'ev-r-001', motivo: 'anotado por error' })]);
+eq('anulado…', fila('ev-r-001').ESTADO, 'anulado');
+r = manda([ev('ev-r-001', 'PRONO', 3, '06:00')]);
+eq('…y un reenvío del original NO lo revive (se confirma sin reescribir)', [r.recibidos, fila('ev-r-001').ESTADO], [['ev-r-001'], 'anulado']);
+manda([ev('ev-r-002', 'SUPINO', 3, '07:00')]);
+api('COORD_CORREGIR_EVENTO', { token: TKc, idEvento: 'ev-r-002', hora: '06:40', motivo: 'se supinó antes' }, null);
+manda([ev('ev-r-002', 'SUPINO', 3, '07:00')]);
+eq('una corrección de hora tampoco se pierde con un reenvío', String(fila('ev-r-002').HORA).slice(11, 16), '06:40');
+manda([ev('ev-r-anul2', 'ANULACION', 3, '07:10', { anula: 'ev-r-003', motivo: 'llegó antes' })]);
+manda([ev('ev-r-003', 'PRONO', 3, '07:05')]);
+eq('la anulación que llega ANTES que su evento lo anula cuando el evento aparece', fila('ev-r-003').ESTADO, 'anulado');
+manda([ev('ev-r-anul3', 'ANULACION', 3, '07:20', { anula: 'ev-r-004', motivo: 'mismo lote' }), ev('ev-r-004', 'PRONO', 3, '07:15')]);
+eq('…también en el mismo lote, con la anulación primero', fila('ev-r-004').ESTADO, 'anulado');
+manda([ev('ev-r-corr', 'CORRECCION', 3, '07:30', { corrige: 'ev-r-005', en: SIM.fecha + ' 07:00', motivo: 'llegó antes' })]);
+manda([ev('ev-r-005', 'SUPINO', 3, '07:25')]);
+eq('la corrección que llega antes también se aplica al llegar el evento', String(fila('ev-r-005').HORA).slice(11, 16), '07:00');
+Object.assign(cama(6), { OCUPADA: true, PATIENT_ID: 'pid-6', VIA_AEREA: 'TOT', SOPORTE: 'VM', FECHA_INGRESO: hace(2), TS_INGRESO: hace(2) + ' 10:00' });
+manda([ev('ev-r-006', 'PRONO', 3, '07:40')]);
+manda([ev('ev-r-anul6', 'ANULACION', 6, '07:45', { anula: 'ev-r-006', motivo: 'otro paciente' })]);
+eq('una anulación de OTRO paciente no anula nada', fila('ev-r-006').ESTADO, 'vigente');
+const hme6 = cama(6).DISP_HME_FECHA;
+r = manda([ev('ev-r-fut', 'FILTRO', 6, '23:59', { k: 'hme', fecha: hace(0) })]);
+eq('un filtro con hora futura se rechaza y NO alcanza a tocar la cama', [r.rechazados.length, cama(6).DISP_HME_FECHA], [1, hme6]);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
