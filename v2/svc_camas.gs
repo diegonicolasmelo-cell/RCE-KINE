@@ -305,6 +305,15 @@ function darAltaPaciente(datos, ctx) {
       repoInsertar('ARCHIVO_PACIENTES', filaArchivo);
 
       _limpiarCamaInterno(idCama);
+      // 🔧 28-nov-2026 (Diego): «si el paciente egresa, el ventilador queda ahí y eso se declararía como
+      // sin uso». Los equipos de la cama NO se mueven con el alta: solo dejan de estar en uso.
+      try {
+        repoLeerTodos('VENTILADORES').forEach(function (v) {
+          if (esVerdadero(v.ACTIVO) && v.UBIC_TIPO === 'CAMA' && String(v.UBIC_DETALLE) === String(idCama) && esVerdadero(v.EN_USO)) {
+            repoActualizar('VENTILADORES', 'ID_VM', v.ID_VM, { EN_USO: false });
+          }
+        });
+      } catch (eVm) { Logger.log('Alta: no se pudo dejar sin uso el equipo de la cama ' + idCama + ': ' + eVm); }
       SpreadsheetApp.flush();
       return ok({ idCama, accion: 'alta', fecha: fechaEgreso, patientId: pid, idArchivo: idArchivo, entidad: 'ARCHIVO_PACIENTES' });
     } catch (e) { return err('darAltaPaciente: ' + e.message, ERR.INTERNO, e); }

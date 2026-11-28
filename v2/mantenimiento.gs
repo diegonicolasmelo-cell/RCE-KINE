@@ -2051,3 +2051,53 @@ function medirHistorial() {
   console.log(out.join('\n'));
   return out.join('\n');
 }
+
+/**
+ * 🔧 ventiladoresSinCamaSIMULACRO() / ventiladoresSinCamaCONFIRMAR() — 28-nov-2026. Diego: «hay 3 camas
+ * que aparecen sin ventilador… ¿se declaró como sin ventilador, o los pacientes egresaron y el ventilador
+ * se borró?». Cama por cama dice qué VM tiene y, para las que no tienen, el ÚLTIMO movimiento que sacó un
+ * VM de esa cama: quién, cuándo y por qué.
+ *   · Motivo «Kaptus: ya no está en la sala» = lo sacó la falla corregida el 28-nov (un paciente cuya
+ *     lista del celular no traía el VM —p. ej. vía aérea natural— lo mandaba al pasillo). Si ese VM sigue
+ *     en el PASILLO, CONFIRMAR lo devuelve a su cama, SIN USO.
+ *   · Cualquier otro motivo (lo movió alguien a mano, a bodega, a otra cama) solo se informa: fue declarado.
+ * SIMULACRO no escribe nada. Correr primero el SIMULACRO y leer el registro.
+ */
+function ventiladoresSinCamaSIMULACRO() { return _mtoVentiladoresSinCama(false); }
+function ventiladoresSinCamaCONFIRMAR() { return _mtoVentiladoresSinCama(true); }
+function _mtoVentiladoresSinCama(escribir) {
+  const out = [(escribir ? 'CONFIRMAR' : 'SIMULACRO') + ' · ventiladores por cama'];
+  const nCamas = parseInt(leerConfig('NUM_CAMAS', '18'), 10) || 18;
+  const vms = repoLeerTodos('VENTILADORES').filter(function (v) { return esVerdadero(v.ACTIVO) && _vmCategoria(v) === 'VM'; });
+  const porId = {};
+  vms.forEach(function (v) { porId[String(v.ID_VM)] = v; });
+  let movs = [];
+  try { movs = repoLeerTodos('MOVIMIENTOS_VM'); } catch (e) { movs = []; }
+  movs.sort(function (a, b) { return String(a.TIMESTAMP).localeCompare(String(b.TIMESTAMP)); });
+  const devolver = [];
+  for (let n = 1; n <= nCamas; n++) {
+    const cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(n)) || {};
+    const ocupada = esVerdadero(cama.OCUPADA) ? 'ocupada' : 'libre';
+    const aqui = vms.filter(function (v) { return v.UBIC_TIPO === 'CAMA' && String(v.UBIC_DETALLE) === String(n); });
+    if (aqui.length) {
+      out.push('cama ' + n + ' (' + ocupada + '): ' + aqui.map(function (v) { return v.NOMBRE + (esVerdadero(v.EN_USO) ? ' en uso' : ' sin uso'); }).join(', '));
+      continue;
+    }
+    const salida = movs.filter(function (m) { return String(m.DESDE) === 'Cama ' + n && String(m.HACIA) !== String(m.DESDE) && porId[String(m.ID_VM)]; }).pop();
+    if (!salida) { out.push('cama ' + n + ' (' + ocupada + '): SIN VM · no hay registro de que haya tenido uno (nunca se declaró)'); continue; }
+    const v = porId[String(salida.ID_VM)];
+    const hoy = _vmUbicLabel(String(v.UBIC_TIPO || ''), String(v.UBIC_DETALLE || ''));
+    const porFalla = /Kaptus: ya no está en la sala/.test(String(salida.MOTIVO || ''));
+    out.push('cama ' + n + ' (' + ocupada + '): SIN VM · el ' + v.NOMBRE + ' salió el ' + String(salida.TIMESTAMP).slice(0, 16) +
+      ' hacia «' + salida.HACIA + '» (motivo: ' + (salida.MOTIVO || '—') + ', firma: ' + (salida.FIRMA || '—') + ') · hoy está en ' + hoy +
+      (porFalla && v.UBIC_TIPO === 'PASILLO' ? ' → LO SACÓ LA FALLA: ' + (escribir ? 'se devuelve a la cama, sin uso' : 'CONFIRMAR lo devuelve a la cama, sin uso') : porFalla ? ' → lo sacó la falla, pero después lo movieron: no se toca' : ' → fue declarado: no se toca'));
+    if (porFalla && v.UBIC_TIPO === 'PASILLO') devolver.push({ idVm: v.ID_VM, tipo: 'CAMA', detalle: String(n), enUso: false, motivo: 'Devuelto: el alta y el celular no sacan el VM de la cama' });
+  }
+  out.push('→ ' + devolver.length + ' ventilador(es) para devolver a su cama.');
+  if (escribir && devolver.length) {
+    const r = moverVentiladoresLote({ movimientos: devolver }, { firma: 'MANT', email: '' });
+    out.push(r && r.ok !== false ? '✅ devueltos.' : '⚠ no se pudo: ' + String((r && r.error) || ''));
+  }
+  console.log(out.join('\n'));
+  return out.join('\n');
+}

@@ -303,5 +303,19 @@ eq('ocupada: completa el nombre provisorio, el RUT y el diagnóstico', [r.estado
 r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Otro Nombre', rut: '22.222.222-2' });
 eq('un nombre o RUT real distinto NO se pisa: se avisa', [r.estado, cama(11).NOMBRE, cama(11).RUT, r.avisos.length], ['sin_cambios', 'Paciente Ficticia', '11.111.111-1', 2]);
 
+console.log('\n24 · El ventilador no se va de la cama sin que nadie lo mueva (28-nov-2026)');
+Object.assign(cama(6), { OCUPADA: true, PATIENT_ID: 'pid-6', VIA_AEREA: 'Natural', SOPORTE: 'Oxigenoterapia/OAF', TS_INGRESO: hace(2) + ' 10:00' });
+DB.VENTILADORES.push({ ID_VM: 'vm-vela5', NOMBRE: 'Vela 5', MODELO: 'Vela', ACTIVO: true, UBIC_TIPO: 'CAMA', UBIC_DETALLE: '6', ESTADO: 'Operativo', EN_USO: true },
+  { ID_VM: 'vm-sav7', NOMBRE: 'Savina 7', MODELO: 'Savina', ACTIVO: true, UBIC_TIPO: 'BODEGA', UBIC_DETALLE: '', ESTADO: 'Operativo', EN_USO: false });
+manda([item('ctl-vm-nat1', { cama: 6, horaToma: SIM.fecha + ' 08:10', equipos: [{ equipo: 'V60 Nº1', enUso: true }] })]);
+eq('un paciente cuya lista no trae el VM NO lo saca de la cama: queda sin uso', [vm('vm-vela5').UBIC_TIPO, vm('vm-vela5').UBIC_DETALLE, String(vm('vm-vela5').EN_USO)], ['CAMA', '6', 'false']);
+manda([item('ctl-vm-nat2', { cama: 6, horaToma: SIM.fecha + ' 08:20', equipos: [{ equipo: 'Savina 7', enUso: true }] })]);
+eq('si entra OTRO VM a la cama, el anterior sale (se cambió)', [vm('vm-sav7').UBIC_DETALLE, vm('vm-vela5').UBIC_TIPO], ['6', 'PASILLO']);
+// mantenimiento.gs no lo carga el simulador: se trae solo esta rutina (está al final del archivo).
+{ const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'v2', 'mantenimiento.gs'), 'utf8');
+  (0, eval)(src.slice(src.indexOf('function ventiladoresSinCamaSIMULACRO'))); }
+const repVm = global.ventiladoresSinCamaSIMULACRO();
+si('la rutina de revisión corre en simulacro y nombra las camas', /cama 6 \(ocupada\): Savina 7 en uso/.test(repVm), repVm.split('\n').slice(0, 8).join(' | '));
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
