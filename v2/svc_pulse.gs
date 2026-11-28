@@ -111,6 +111,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'inventarioEquipos') return kaptusInventarioEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'fichaEquipo') return kaptusFichaEquipo(cuerpo);
+    if (cuerpo && cuerpo.accion === 'altaEquipo') return kaptusAltaEquipo(cuerpo);
     if (cuerpo && cuerpo.accion === 'ingresoKaptus') return kaptusIngreso(cuerpo);
     if (cuerpo && cuerpo.accion === 'egresoKaptus') return kaptusEgreso(cuerpo);
     if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
