@@ -19,6 +19,37 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · vigésimo ajuste del 28-nov-2026 — Lo que se hace en un lado se refleja en el otro
+
+Diego: «cosas que yo hago en el RCE deberían reflejarse en Kaptus, y cosas que hago en Kaptus deberían
+reflejarse en el RCE. La diferencia es la evolución y los signos vitales, donde el colega corrobora».
+
+**Inventario (lo que faltaba)**: del celular al RCE viajaba casi todo, salvo el alta. Del RCE al celular
+faltaban el ingreso, el alta, el cambio de cama y la vía aérea.
+
+- **Vínculo entre episodios**: el episodio de Kaptus guarda `pidRce`, el PATIENT_ID del RCE, que es un
+  id al azar. Se fija al ingresar desde el celular (el RCE lo devuelve), o solo cuando las horas de
+  ingreso calzan (± 36 h). Si no calzan, la tarjeta pregunta «¿Es el mismo?». Nunca se adivina.
+- **RCE → celular** (`censo` en `historiasEntrega`, cada 3 min; regla pura `reflejoDelRce` en
+  `src/core/reflejo-rce.ts`, que se aplica en `src/celular/reflejoRce.ts`):
+  · ingreso en el RCE → se crea el episodio `rce-<pid>`, con el mismo id en todos los teléfonos (no se
+    duplica) y sin recrearlo si ya existió;
+  · alta en el RCE → alta en el celular;
+  · cambio de cama en el RCE → el episodio pasa a esa cama;
+  · cambio de vía aérea en el RCE → se toma si es MÁS RECIENTE que el último cambio del celular
+    (`viaDesde`). Uno viejo no pisa.
+  · Lo aplica solo un perfil que escribe, no el médico.
+- **Celular → RCE**: el alta del celular da de alta en el RCE (`egresoKaptus`), solo con el MISMO
+  episodio. Las mediciones de egreso quedan en blanco y el RCE las ofrece después.
+- **Ingreso desde el celular a una cama ocupada**: solo completa si es el mismo paciente (pid, o
+  ingreso ± 36 h). Si no, responde `OTRO_PACIENTE_EN_CAMA`, para no pegarle la identidad del que llegó a
+  un paciente que nadie egresó.
+- **Fuera, por diseño**: la evolución y los signos vitales. El celular prellena y el colega corrobora
+  en el RCE.
+- **Pendiente de la misma familia**: la fecha de los filtros editada en el RCE todavía no vuelve al
+  celular (del celular al RCE sí viaja).
+- Guardias: `kaptus_enlace.js` §23 y §25. En Kaptus: `reflejo-rce.test.ts` y `reenvio-rce.test.ts`.
+
 ## 7.15 · decimonoveno ajuste del 28-nov-2026 — El ventilador no se va de la cama sin que nadie lo mueva
 
 Diego: «hay 3 camas que aparecen sin ventilador… ¿se declaró, o egresaron y el ventilador se borró? Los
