@@ -7874,17 +7874,28 @@ function kaptusHistoriasEntrega(cuerpo) {
   // 👤 Nombre y edad (24-nov-2026, Diego: «dejemos que todos vean el nombre por mientras… luego lo
   // adaptamos a privacidad»). Viajan al teléfono, que los tiene solo en memoria; el servidor de
   // Kaptus no los guarda. NUNCA el RUT. Se apaga con CONFIG.KAPTUS_NOMBRES_CELULAR = FALSE.
+  // 🖼️🧪 RUT (28-nov-2026, Diego: «cobas y Synapse copian el RUT que alimentamos al RCE»): viaja igual que
+  // el nombre, solo para que los botones de Synapse y cobas del celular lo copien. El teléfono lo tiene
+  // solo en memoria. Se apaga con CONFIG.KAPTUS_RUT_CELULAR = FALSE (o sin SYNAPSE_URL ni LIS_URL).
   var pacientes = [];
-  if (String(leerConfig('KAPTUS_NOMBRES_CELULAR', 'TRUE') || 'TRUE').trim().toUpperCase() !== 'FALSE') {
+  var conNombres = String(leerConfig('KAPTUS_NOMBRES_CELULAR', 'TRUE') || 'TRUE').trim().toUpperCase() !== 'FALSE';
+  var enlaces = { synapse: String(leerConfig('SYNAPSE_URL', '') || '').trim(), lis: String(leerConfig('LIS_URL', '') || '').trim() };
+  var conRut = String(leerConfig('KAPTUS_RUT_CELULAR', 'TRUE') || 'TRUE').trim().toUpperCase() !== 'FALSE' && !!(enlaces.synapse || enlaces.lis);
+  if (conNombres || conRut) {
     Object.keys(porCama).forEach(function (id) {
-      var c = porCama[id], nombre = String(c.NOMBRE || '').trim().slice(0, 80);
-      if (!nombre) return;
+      var c = porCama[id], nombre = conNombres ? String(c.NOMBRE || '').trim().slice(0, 80) : '';
+      var rut = conRut && rutValido(String(c.RUT || '')) ? String(c.RUT).trim().slice(0, 14) : '';
+      if (!nombre && !rut) return;
       var edad = parseInt(c.EDAD, 10);
-      pacientes.push({ cama: Number(id), nombre: nombre, edad: edad >= 0 && edad <= 120 ? edad : null });
+      var p = { cama: Number(id), nombre: nombre, edad: conNombres && edad >= 0 && edad <= 120 ? edad : null };
+      if (rut) p.rut = rut;
+      pacientes.push(p);
     });
   }
-  _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)' + (pacientes.length ? ' · ' + pacientes.length + ' nombres' : ''));
-  return { ok: true, historias: historias, pacientes: pacientes };
+  _pulseAuditar('KAPTUS', 'KAPTUS_HISTORIAS', historias.length + ' historias leídas (' + camas.length + ' camas pedidas)' + (pacientes.length ? ' · ' + pacientes.length + ' nombres' : '') + (conRut ? ' · con RUT para Synapse/cobas' : ''));
+  var res = { ok: true, historias: historias, pacientes: pacientes };
+  if (conRut) res.enlaces = enlaces;
+  return res;
 }
 
 /** «UCI-03» o «3» → 3. */
