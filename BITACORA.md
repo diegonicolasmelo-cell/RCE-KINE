@@ -19,6 +19,24 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.15 · undécimo ajuste del 28-nov-2026 — el enlace aguanta reenvíos, desorden y fallas (revisión externa)
+
+Diego trajo un informe de revisión hecho con ChatGPT (26-nov). Se verificó contra el código vigente: los
+hallazgos centrales eran ciertos. Arreglado:
+- **Receptor del RCE** (`kaptusDesdeServidor`): ① lo que ya está guardado NO se reescribe —un reenvío
+  confirma y nada más— (antes revivía una anulación y borraba una corrección de hora); ② anulaciones y
+  correcciones que llegan ANTES que su evento quedan como marca y se aplican cuando el evento aparece,
+  también en el mismo lote; ③ solo se aplican dentro del MISMO episodio; ④ se valida ANTES de cualquier
+  efecto (equipos, filtros, ronda): un ítem rechazado no toca la cama. kaptus_enlace §21 (8 pruebas que
+  fallan con el código anterior).
+- **Puente de Kaptus** (`reenviarAlRce_`): nunca más de 200 por envío; solo sale de la espera lo que el RCE
+  nombra como recibido o rechazado; lo no confirmado queda esperando; candado 30 s y auditoría con ids si
+  falla; lo vencido a los 7 días queda en la auditoría con su contenido. reenvio-rce.test.ts (+2).
+- 🔵 No se hizo (anotado): pruebas de concurrencia real, bandeja de salida completa en el teléfono, y el
+  episodio estable en cada ítem (hoy la cama decide el episodio al recibir; los traslados ya re-estampan).
+- Decisión de Diego sobre identidad guardada en RCE-ALMA `docs/DECISION-IDENTIDAD-Y-ANONIMIZACION.md`.
+- 🪤 `aviso_error_al_centro` se puso roja una vez en la batería completa y verde sola: es sensible a la carga.
+
 ## 7.15 · décimo ajuste del 28-nov-2026 — Diego: «apruebo todo lo que sugieras»
 
 - **Texto conciso** (`_textoConciso`, capa final de `genTexto` en el navegador; interruptor
