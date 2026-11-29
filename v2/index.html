@@ -1544,6 +1544,18 @@ table.sab-t{border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabul
 .sab-t th.sab-evt,.sab-t td.sab-evt{padding-left:22px;}
 .sab-t .sab-g td{position:static;}   /* la banda de grupo va a todo el ancho: fijarla a la izquierda no sirve y tapaba el evento */
 .sab-t .sab-ev{position:absolute;top:calc(100% + 6px);left:3px;width:16px;writing-mode:vertical-rl;white-space:nowrap;max-height:60vh;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:2;font-size:.66rem;line-height:16px;font-weight:800;color:#b42318;letter-spacing:.02em;}
+/* 29-nov-2026 (Diego): la sábana como la hoja de kinesiología de papel — fondo blanco, letra negra y una
+   grilla gris muy tenue en filas y columnas. Cada evento con su color. */
+.sab-t{background:#fff;color:#111;border-collapse:collapse;}
+.sab-t th,.sab-t td{border:1px solid #e4e7e7 !important;color:#111;}
+.sab-t td:first-child,.sab-t th:first-child{color:#111;}
+.sab-t td.sab-vac{color:#b0b6b6;}
+.sab-t .sab-evo{background:#fff;}
+.sab-t th.sab-c-crit,.sab-t td.sab-c-crit{border-left:2px solid #b42318 !important;} .sab-t .sab-ev.sab-c-crit{color:#b42318;}
+.sab-t th.sab-c-ktm,.sab-t td.sab-c-ktm{border-left:2px solid #1d5fbf !important;} .sab-t .sab-ev.sab-c-ktm{color:#1d5fbf;}
+.sab-t th.sab-c-cult,.sab-t td.sab-c-cult{border-left:2px solid #1f8a4c !important;} .sab-t .sab-ev.sab-c-cult{color:#1f8a4c;}
+.sab-t th.sab-c-pve,.sab-t td.sab-c-pve{border-left:2px solid #b26b00 !important;} .sab-t .sab-ev.sab-c-pve{color:#9a5b00;}
+.sab-t th.sab-c-otro,.sab-t td.sab-c-otro{border-left:2px solid #6b7676 !important;} .sab-t .sab-ev.sab-c-otro{color:#4f5a5a;}
 .sab-f{display:inline-block;font-size:.56rem;font-weight:800;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px;}
 .sab-fk{background:#e2f2ef;color:#0f7f74;}
 .sab-fr{background:#ece8f6;color:#5b3f9e;}
@@ -11008,6 +11020,19 @@ const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTU
   PVE_SIN_EXTUBAR:'PVE superada sin extubar',DESVINCULACION:'Desvinculación',RECONEXION:'Reconexión',CAMBIO_TUBO:'Cambio de tubo',
   CAMBIO_CANULA:'Cambio de cánula',AJUSTE_TUBO:'Ajuste de tubo',CULTIVO:'Cultivo',IMAGEN:'Traslado a imagen',ASISTENCIA:'Asistencia a procedimiento',EVALUACION:'Evaluación',NOTA:'Nota',
   SUSPENSION_SEDACION:'Suspensión de sedación',FIN_BNM:'Suspensión de BNM',SUSPENSION_DVA:'Suspensión de DVA'};
+/* 29-nov-2026 (Diego): en la sábana solo lo CLÍNICO. Los movimientos de equipos, la ronda y los cambios de cama
+   quedan en la ronda/bodega, no aquí. Y cada evento con su color: rojo lo crítico (vía aérea, prono, paro,
+   traslados), azul la kinesiterapia motora, verde el cultivo, ámbar el destete (PVE) y gris lo demás. */
+const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1};
+function _sabCat(cod, txt){
+  const c=String(cod||''), t=String(txt||'').toLowerCase();
+  if(/^(INTUBACION|EXTUBACION|REINTUBACION|AUTOEXTUBACION|EXTUBACION_ACCIDENTAL|DECANULACION|TQT|PRONO|SUPINO|IMAGEN|PCR|FALLA_POST_EXTUB)$/.test(c)
+     || /intubaci|extubaci|decanulaci|traqueostom|prono|supin|paro|rcp|traslado|pabell/.test(t)) return 'crit';
+  if(/^(KTM|IMT|EDUCACION)$/.test(c) || /\bktm\b|kinesiterapia motora|terapia f[ií]sica|\bimt\b/.test(t)) return 'ktm';
+  if(c==='CULTIVO' || /cultivo/.test(t)) return 'cult';
+  if(/^PVE/.test(c) || /\bpve\b|desvincul|reconexi/.test(t)) return 'pve';
+  return 'otro';
+}
 function _sabTurnoTxt(k){ const m=String(k||'').match(/^(\d{4})-(\d{2})-(\d{2})-(Dia|Noche)$/);
   return m ? m[3]+'-'+m[2]+' · '+(m[4]==='Dia'?'día':'noche') : String(k||''); }
 /** Columnas del rango: controles de Kaptus por hora y, al final de cada turno, la evolución del RCE. */
@@ -11016,10 +11041,14 @@ function sabanaColumnas(rango, evos, kaptus, turnoHoy, kevs){
   // RCE by Kaptus: cada evento del teléfono es su propia columna, a su hora.
   // 28-nov-2026: la columna lleva el nombre CORTO (igual que la sábana del celular); la frase completa del
   // celular (NOMBRE) queda en el título al pasar el mouse y en la lista de eventos. La nota sí va completa.
-  (kevs||[]).forEach(x=>cols.push({src:'k', key:String(x.TURNO_KEY), ord:String(x.HORA), e:{}, firma:x.FIRMA||'',
-    ev:[(x.CODIGO==='NOTA'||x.CODIGO==='APK'?(x.NOMBRE||x.CODIGO):(_SAB_EV_KAPTUS[x.CODIGO]||x.NOMBRE||x.CODIGO))], evLargo:String(x.NOMBRE||''), tit:String(x.HORA).slice(11,16)}));
+  (kevs||[]).filter(x=>!_SAB_FUERA[String(x.CODIGO)]).forEach(x=>{
+    // La KTM dice su nivel (Diego: «KTM nivel 1, KTM nivel 2»).
+    const niv=x.CODIGO==='KTM' ? (String(x.NOMBRE||'').match(/nivel\s*(\d)/i)||[])[1] : '';
+    const rot=x.CODIGO==='NOTA'||x.CODIGO==='APK' ? (x.NOMBRE||x.CODIGO) : ((_SAB_EV_KAPTUS[x.CODIGO]||x.NOMBRE||x.CODIGO)+(niv?' nivel '+niv:''));
+    cols.push({src:'k', key:String(x.TURNO_KEY), ord:String(x.HORA), e:{}, firma:x.FIRMA||'',
+      ev:[rot], cat:_sabCat(x.CODIGO, x.NOMBRE||rot), evLargo:String(x.NOMBRE||''), tit:String(x.HORA).slice(11,16)}); });
   (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{},
-    firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
+    firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).filter(x=>!_SAB_FUERA[String(x.tipo)]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
     tit:String(k.HORA_TOMA).slice(11,16)}));
   (evos||[]).forEach(e=>cols.push({src:'r', key:String(e.TURNO_KEY), ord:'~', e:e, firma:e.PLAN_FIRMA_KINE||'',
     ev:(typeof _tlEventosSlot==='function'?_tlEventosSlot(e):[]).map(x=>x[1]), tit:'Evolución', cama:String(e.ID_CAMA||'')}));
@@ -11100,8 +11129,9 @@ function _sabTablaHTML(cols, imprimir){
   let h='<table class="sab-t"><thead><tr class="sab-dias"><th></th>'+
     grupos.map(g=>`<th colspan="${g.n}">${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
   cols.forEach(x=>{
-    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt':''].join(' ').trim();
-    h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev"${x.evLargo?` title="${esc(x.evLargo).replace(/"/g,'&quot;')}"`:''}>${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
+    const cat=x.ev.length ? (x.cat||_sabCat('', x.ev.join(' '))) : '';
+    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt sab-c-'+cat:''].join(' ').trim();
+    h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev sab-c-${cat}"${x.evLargo?` title="${esc(x.evLargo).replace(/"/g,'&quot;')}"`:''}>${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
       (x.src==='k'?'<span class="sab-f sab-fk">K</span>':'<span class="sab-f sab-fr">RCE</span>')+
       (x.rev?'<span class="sab-f sab-rev" title="El control llegó con otro episodio: revisar">revisar</span>':'')+
       (x.src==='r'&&!imprimir?`<span class="sab-ed" onclick="sabEditar('${esc(x.cama||TLC)}','${esc(x.key)}')">editar</span>`:'')+'</th>';
@@ -11115,7 +11145,7 @@ function _sabTablaHTML(cols, imprimir){
     let prev='';
     h+='<tr><td>'+esc(et)+'</td>'+vals.map((v,j)=>{
       const al=_sabAlerta(et,v);
-      const cls=[cols[j].src==='r'?'sab-evo':'', cols[j].ev.length?'sab-evt':'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':''].join(' ').trim();
+      const cls=[cols[j].src==='r'?'sab-evo':'', cols[j].ev.length?'sab-evt sab-c-'+(cols[j].cat||_sabCat('',cols[j].ev.join(' '))):'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':''].join(' ').trim();
       if(v) prev=v;
       const marca=al?(imprimir?'<b>!</b> ':'<span class="sab-tri" aria-hidden="true">⚠</span>'):'';
       return `<td class="${cls}"${al?` title="Fuera de rango: ${esc(al)}"`:''}>${marca}${v?esc(v):'--'}</td>`;
