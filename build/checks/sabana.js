@@ -151,6 +151,23 @@ const path = require('path');
     eq('la flecha pasa a la cama siguiente', M.cama, '5');
     eq('…sin pedirle nada al servidor', PEDIDOS.slice(antes).filter(x => /HISTORIAL/.test(x[0])).length, 0);
   }
+  {
+    // 29-nov-2026 (Diego): solo lo clínico en la sábana, cada evento con su color.
+    const C = await p.evaluate(() => {
+      const t = hoy() + '-Dia', hh = h => hoy() + ' ' + h;
+      const kevs = [{ TURNO_KEY: t, HORA: hh('10:00'), CODIGO: 'EQUIPOS', NOMBRE: 'Cambio de equipos: Vela 4' },
+        { TURNO_KEY: t, HORA: hh('10:30'), CODIGO: 'RONDA', NOMBRE: 'Ronda de equipos' },
+        { TURNO_KEY: t, HORA: hh('11:00'), CODIGO: 'KTM', NOMBRE: 'Terapia física (KTM) nivel 2' },
+        { TURNO_KEY: t, HORA: hh('12:00'), CODIGO: 'EXTUBACION', NOMBRE: 'Extubación programada' },
+        { TURNO_KEY: t, HORA: hh('13:00'), CODIGO: 'CULTIVO', NOMBRE: 'Toma de cultivo' }];
+      const cols = sabanaColumnas('estadia', [], [], t, kevs);
+      const html = _sabTablaHTML(cols, true);
+      const d = document.createElement('div'); d.innerHTML = html;
+      return { ev: cols.map(c => c.ev.join(' ')), cats: [...d.querySelectorAll('thead .sab-ev')].map(x => x.className.replace('sab-ev ', '')) };
+    });
+    eq('29-nov: sin cambios de equipos ni ronda; la KTM con su nivel', JSON.stringify(C.ev), JSON.stringify(['KTM nivel 2', 'Extubación', 'Cultivo']));
+    eq('29-nov: colores — KTM azul, extubación roja, cultivo verde', JSON.stringify(C.cats), JSON.stringify(['sab-c-ktm', 'sab-c-crit', 'sab-c-cult']));
+  }
 
   await b.close();
   if (fails.length) { console.log('\n❌ ' + fails.length + ' FALLOS'); process.exit(1); }

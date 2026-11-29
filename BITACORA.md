@@ -69,6 +69,22 @@ Solo cambia el index: sin esquema, sin servidor.
   o hallado en la ronda) dice «Cambiar ›» en vez de «Monitorizar ›»; abre «Cambiado hoy · etiqueta dd-mm» (un
   toque, con la fecha de HOY) o «Se cambió otro día». Registra el mismo evento que Eventos y el aviso se va solo.
 
+- **Sábana: solo lo clínico, con colores, como la hoja de papel** (mismo día, Diego: «los cambios del ventilador no
+  son importantes para el clínico… KTM nivel 1, nivel 2… las KTM en azul, el cultivo en verde, lo crítico con la
+  línea roja… fondo blanco, letras negras y la separación con un gris tenue»):
+  · Fuera de la sábana (RCE y celular): cambios de equipos, ronda, cambio de cama y filtros. El rastro de los
+    equipos queda en la ronda y en el inventario del RCE (bodega).
+  · Colores (`_sabCat` en el RCE, `categoriaHito` en el celular): **rojo** vía aérea (intubación, extubación,
+    reintubación, autoextubación, decanulación, TQT), prono/supino, paro, traslados y falla post extubación ·
+    **azul** KTM (con su nivel), IMT y educación · **verde** cultivo · **ámbar** PVE y desvinculación · **gris** lo
+    demás. Con varios eventos en una columna manda el más importante.
+  · En el celular, la columna ahora también rotula prono/supino, KTM, cultivo, traslado, paro y asistencias (antes
+    solo vía aérea); salen de «Otros eventos».
+  · Fondo blanco, letra negra y grilla gris tenue en filas y columnas (también de noche: es la hoja).
+  · 🪤 Bug viejo que destapó el prono: la PRIMERA columna de controles tenía `position:static` (para anular el
+    sticky de la primera columna) y su rótulo vertical quedaba suelto en la esquina de la pantalla. Ahora es
+    `relative`, y la prueba de punta a punta verifica que el rótulo quede pegado a su columna.
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.
