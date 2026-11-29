@@ -30,16 +30,16 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   await abrir({});
   const R = await p.evaluate(() => { const r = id => $(id).getBoundingClientRect(), g = $('evo2').getBoundingClientRect();
     return { clase: $('kf').classList.contains('evo-grilla'), mismaFila: Math.abs(r('fcSed').top - r('fcHemo').top) < 2 && r('fcSed').left < r('fcHemo').left,
-      respAncho: Math.abs(r('fcGen').top - r('fcVent2').top) < 2 && r('fcGen').left < r('fcVent2').left, ktmAncho: Math.abs(r('fcSecr2').top - r('fcKtmCard').top) < 2, ausc: getComputedStyle($('fcAusc')).display,
+      respAncho: $('e2PilaA').contains($('fcGen')) && $('e2PilaB').contains($('fcVent2')) && r('fcGen').left < r('fcVent2').left, ktmAncho: $('e2PilaA').contains($('fcSecr2')) && $('e2PilaB').contains($('fcKtmCard')), ausc: getComputedStyle($('fcAusc')).display,
       mp: v('fMPVal'), ruidos: v('fRuidosVal'), peep: v('r_peep'), riel: getComputedStyle($('spRiel')).display,
       ventEnBloque: !!$('fcVent2').contains($('paramsBox')), secr: !!$('fcSecr2').contains($('fSecrQty')),
-      titulos: [...document.querySelectorAll('#evo2 > .fcard:not(.hidden) > .fcard-hdr .fcard-title')].map(t => t.textContent) }; });
+      titulos: [...document.querySelectorAll('#evo2 > .fcard:not(.hidden) > .fcard-hdr .fcard-title, #evo2 > .e2-pila > .fcard:not(.hidden) > .fcard-hdr .fcard-title')].map(t => t.textContent) }; });
   eq('la grilla está encendida por defecto', R.clase, true);
   eq('Sedación y Hemodinamia lado a lado', R.mismaFila, true);
-  eq('Vía aérea | Ventilación y Terapia respiratoria | Rehabilitación, de a dos', [R.respAncho, R.ktmAncho], [true, true]);
+  eq('29-nov: dos pilas parejas sin huecos (vía aérea y terapia resp. a la izquierda; ventilación y rehabilitación a la derecha)', [R.respAncho, R.ktmAncho], [true, true]);
   eq('vista nueva: ventilación y secreciones en bloques propios', [R.ventEnBloque, R.secr], [true, true]);
   eq('sin el índice «Secciones» del costado', R.riel, 'none');
-  eq('los bloques en el orden de Diego, sin emojis', R.titulos, ['Fase', 'Neuro y sedación', 'Hemodinamia', 'Eventos y procedimientos de vía aérea', 'Vía aérea', 'Ventilación', 'Terapia respiratoria', 'Rehabilitación', 'Pendientes y plan']);
+  eq('los bloques en el orden de Diego, sin emojis', R.titulos, ['Fase', 'Eventos y procedimientos de vía aérea', 'Neuro y sedación', 'Vía aérea', 'Terapia respiratoria', 'Hemodinamia', 'Ventilación', 'Rehabilitación', 'Pendientes y plan']);
   eq('la auscultación no se ve…', R.ausc, 'none');
   eq('…y en turno nuevo no se arrastra del anterior', [R.mp, R.ruidos], ['', '']);
   eq('lo del celular sigue llegando', R.peep, '6');
@@ -51,8 +51,8 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
     return r; });
   eq('la ficha y los días salen del formulario', [R3.ficha, R3.dias], [false, false]);
   const R4 = await p.evaluate(() => ({ lado: !!$('e2Lado') && $('e2Lado').contains($('fcEvTurno')), imtEnKtm: $('fcKtmCard').contains($('fcImtBox')),
-    faseArriba: $('fcFase').contains($('faseChips')) && $('fcFase').contains($('cAET')), prono: $('fcVent2').contains($('dPronoStrip')) }));
-  eq('los eventos del turno a la izquierda; IMT/EMS en Rehabilitación; fase y AET arriba; posición en Ventilación', R4, { lado: true, imtEnKtm: true, faseArriba: true, prono: true });
+    faseArriba: $('fcFase').contains($('faseChips')) && $('fcFase').contains($('cAET')), prono: $('e2cPos').contains($('dPronoStrip')) }));
+  eq('los eventos del turno a la izquierda; IMT/EMS en Rehabilitación; fase y AET arriba; la posición es un evento (cajón de la columna)', R4, { lado: true, imtEnKtm: true, faseArriba: true, prono: true });
   eq('el detalle de vía aérea parte cerrado y se despliega ENCIMA al tocarlo', [R3.panelCerrado, R3.abre], [true, true]);
   eq('se abre solo si el guardado lleva a un campo de adentro, o al anunciar un evento', [R3.focoAbre, R3.eventoAbre], [true, true]);
   if (process.argv[2]) await p.screenshot({ path: process.argv[2], fullPage: false });
@@ -72,7 +72,7 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
     if ($('fPlanes')) $('fPlanes').value = '';
     _kaptusTurno = { hora: '06:10', eventos: [] };
     $('r_peep').classList.add('desde-kaptus'); _e2Origen();
-    const chip = id => { const c = $(id) && $(id).closest('#evo2 > .fcard'); const x = c && c.querySelector('.e2-origen'); return x ? x.textContent : ''; };
+    const chip = id => { const c = $(id) && ($(id).closest('#evo2 > .e2-pila > .fcard') || $(id).closest('#evo2 > .fcard')); const x = c && c.querySelector('.e2-origen'); return x ? x.textContent : ''; };
     const a = [chip('r_peep'), chip('fPlanes')];
     $('r_peep').classList.add('kap-editado'); _e2Origen();
     a.push(chip('r_peep'));

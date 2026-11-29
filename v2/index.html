@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.15-rce-sobrio">
+<meta name="rce-version" content="7.16-eventos-en-linea">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -1010,6 +1010,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .evo2{--e2-borde:#dde3ea;--e2-tinta:#1c2733;--e2-gris:#5d6b7a;--e2-azul:#123a5c;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:12px;align-items:start;margin-bottom:12px;}
 .evo2>.fcard{margin:0 !important;min-width:0;background:#fff !important;border:1px solid var(--e2-borde) !important;border-top:1px solid var(--e2-borde) !important;border-radius:12px !important;box-shadow:0 1px 2px rgba(18,58,92,.05) !important;}
 .evo2>.fcard.e2-full{grid-column:1/-1;}
+.evo2 .e2-pila>.fcard .fcard-title{color:var(--e2-azul) !important;font-size:.7rem !important;letter-spacing:.09em !important}
 .evo2>.fcard>.fcard-hdr{background:transparent !important;border-bottom:1px solid #eef2f5 !important;padding:10px 14px !important;min-height:0 !important;}
 .evo2 .fcard-title{color:var(--e2-azul) !important;font-size:.7rem !important;letter-spacing:.09em !important;}
 .evo2 .fcard-title::before{display:none !important;}
@@ -1036,7 +1037,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 #kf.evo-grilla:not(.evo-ing) #colReintub,#kf.evo-grilla:not(.evo-ing) #colDiasTOT,
 #kf.evo-grilla:not(.evo-ing) #colDiasTQT,#kf.evo-grilla:not(.evo-ing) #colDiasVNI{display:none !important;}
 .e2-relojes{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.e2-wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:12px;align-items:start}
+.e2-wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:12px;align-items:start}
 .e2-lado{position:sticky;top:8px;display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #dde3ea;border-radius:12px;padding:12px}
 .e2-lado-t{font-size:.7rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#123a5c}
 .e2-lado-s{margin:0;font-size:.74rem;color:#5d6b7a}
@@ -1050,6 +1051,56 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .e2-origen{margin-left:auto;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .e2o-cel{background:#e5f3ea;color:#2f7d4f}.e2o-mano{background:#fff2dc;color:#9a5b00}.e2o-falta{background:#fde8e6;color:#b3261e}
 #kf:not(.evo-grilla) #fcKtmNo{display:none}
+/* 🕘 Columna de eventos como línea de tiempo + ＋ con el catálogo del celular (29-nov-2026, opción B). */
+.e2-tl{list-style:none;margin:0;padding:0 0 0 14px;display:flex;flex-direction:column;gap:6px;position:relative}
+.e2-tl::before{content:"";position:absolute;left:4px;top:8px;bottom:8px;width:2px;background:#dde3ea}
+.e2-tl-i{position:relative;display:flex;align-items:flex-start;gap:8px;font-size:.82rem;line-height:1.35;padding:6px 8px;border:1px solid #e3e9ef;border-radius:8px;background:#fff}
+.e2-tl-i::before{content:"";position:absolute;left:-15px;top:11px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #2459a6}
+.e2-tl-loc::before{border-color:#b26b00}
+.e2-tl-n{flex:1;min-width:0;color:#1c2733}
+.e2-tl-i .e2-ev-h{flex:0 0 40px}
+.e2-tl-i .e2-ev-acc{position:static;display:flex;gap:3px;flex:0 0 auto}
+.e2-mas{display:flex;align-items:center;justify-content:center;min-height:38px;border:1.5px dashed #0c8073;border-radius:9px;background:#e7f5f2;color:#0a6b60;font-weight:800;font-size:.86rem;cursor:pointer}
+.e2-mas:hover{background:#d6efe9}
+.e2-menu{display:flex;flex-direction:column;gap:8px;border:1px solid #dde3ea;border-radius:10px;padding:8px;background:#fbfcfd}
+.e2-cat-t{font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5d6b7a;margin-bottom:4px}
+.e2-cat-b{display:flex;flex-wrap:wrap;gap:4px}
+.e2-cat-op{border:1px solid #d5dde6;background:#fff;border-radius:999px;padding:3px 9px;font-size:.74rem;cursor:pointer;color:#1c2733}
+.e2-cat-op.on{background:#0c8073;border-color:#0c8073;color:#fff}
+.e2-cat-op.e2-rojo{color:#b42318;border-color:#f1c2bb;font-weight:700}
+.e2-cat-op.e2-rojo.on{background:#b42318;color:#fff}
+.e2-form{border-top:1px solid #e3e9ef;padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.e2-form-t{font-weight:800;font-size:.82rem;color:#123a5c}
+.e2-form-s{margin:0;font-size:.74rem;color:#5d6b7a}
+.e2-form-f{display:flex;flex-direction:column;gap:5px}
+.e2-form-f input{height:32px;border:1px solid #d5dde6;border-radius:7px;padding:0 8px;font:inherit;font-size:.8rem;box-sizing:border-box;width:100%}
+.e2-form-b{display:flex;gap:6px}
+.e2-form-b button{flex:1;min-height:32px;border-radius:7px;font-weight:700;cursor:pointer;border:1px solid #0c8073}
+.e2-ok{background:#0c8073;color:#fff}.e2-no{background:#fff;color:#0c8073}
+.e2-cajon{display:flex;flex-direction:column;gap:8px}
+.e2-caj{border:1px solid #dde3ea;border-radius:10px;padding:8px;background:#fff}
+.e2-caj-t{font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#123a5c;margin-bottom:6px}
+.e2-caj #dPronoStrip{margin:0 !important}
+.e2-oculto{display:none !important}
+.e2-una-col{grid-template-columns:1fr !important}
+#kf.evo-grilla.e2-con-cel #evVAfila{display:none !important}
+#kf.evo-grilla #gSedVigil{display:none !important}
+/* Armonía: dos pilas parejas en vez de filas con huecos. */
+.e2-pila{display:flex;flex-direction:column;gap:12px;min-width:0}
+.e2-pila>.fcard{margin:0 !important;min-width:0;background:#fff !important;border:1px solid var(--e2-borde) !important;border-radius:12px !important;box-shadow:0 1px 2px rgba(18,58,92,.05) !important}
+.e2-pila>.fcard>.fcard-hdr{background:transparent !important;border-bottom:1px solid #eef2f5 !important;padding:10px 14px !important;min-height:0 !important}
+.e2-pila>.fcard>.fcard-body{padding:12px 14px !important}
+.e2-pila>.fcard.hidden{display:none !important}
+.evo2 .col{flex:1 1 150px}
+.evo2 .col.ws{flex:0 1 96px}
+.e2-lado{gap:10px}
+.e2-caj *{max-width:100%;box-sizing:border-box}
+.e2-caj .row{flex-direction:column;align-items:stretch !important}
+.e2-caj .col{width:100% !important}
+.e2-caj #dPronoStrip>div{flex-wrap:wrap}
+.e2-caj #dPronoStrip span.check,.e2-caj #dPronoHora,.e2-caj #dSupinoHora{flex:1 1 100%;flex-wrap:wrap}
+.e2-caj div[style*="border-top"]{border-top:0 !important;padding:0 !important}
+.e2-tl-i .e2-ev-lapiz{padding:1px 6px}
 .e2-ktm-no-t{margin:0;color:#5b6773;font-size:.85rem}
 .e2-corr{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px 22px}
 .e2-corr input{font:inherit;font-size:.78rem;padding:2px 4px;border:1px solid #d5dde6;border-radius:5px}
@@ -5475,7 +5526,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.15-rce-sobrio]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.16-eventos-en-linea]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -6144,9 +6195,20 @@ function _evo2Armar(){
   const wrap=document.createElement('div'); wrap.id='e2Wrap'; wrap.className='e2-wrap';
   evo.parentNode.insertBefore(wrap, evo);
   const lado=document.createElement('aside'); lado.id='e2Lado'; lado.className='e2-lado';
-  lado.innerHTML='<div class="e2-lado-t">Eventos del turno</div><p class="e2-lado-s">Del celular: corrobora la hora y tilda. Si falta alguno, agrégalo abajo.</p><ul id="e2EvLista" class="e2-evlista"></ul>';
+  // 29-nov-2026 (Diego, opción B): la columna es la LÍNEA DE TIEMPO del turno. Arriba lo del celular (hora fija,
+  // corregible con ✎), y un solo «＋ Agregar evento» con el mismo catálogo del celular. Todo va al texto y a la historia.
+  lado.innerHTML='<div class="e2-lado-t">Eventos del turno</div><p class="e2-lado-s" id="e2LadoS"></p>'+
+    '<ol id="e2EvLista" class="e2-tl"></ol>'+
+    '<button type="button" id="e2Mas" class="e2-mas" data-nodirty onclick="_e2MasAbrir()">＋ Agregar evento</button>'+
+    '<div id="e2Menu" class="e2-menu hidden"></div><div id="e2Cajon" class="e2-cajon"></div>';
   wrap.appendChild(lado); wrap.appendChild(evo);
-  const evT=$('fcEvTurno'); if(evT){ evT.classList.add('e2-en-lado'); const t=evT.querySelector('.fcard-title'); if(t) t.textContent='Agregar evento'; lado.appendChild(evT); }
+  // La tarjeta vieja (casillas fijas, «Otro evento», automáticos) queda en el DOM sin verse: sus campos siguen
+  // guardándose y narrándose igual. Los bloques con detalle propio se mudan al cajón de la columna.
+  const evT=$('fcEvTurno'); if(evT){ evT.classList.add('e2-en-lado','hidden'); lado.appendChild(evT); }
+  const caj=$('e2Cajon');
+  [['e2cRcp','Paro cardiorrespiratorio'],['e2cCult','Toma de cultivo'],['e2cTubo','Cambio de tubo'],['e2cPos','Posición (prono / supino)']].forEach(([id,t])=>{
+    const w=document.createElement('div'); w.id=id; w.className='e2-caj hidden'; w.innerHTML='<div class="e2-caj-t"></div>'; w.firstChild.textContent=t; caj.appendChild(w); });
+  _e2Mudar();
   const rel=document.createElement('div'); rel.id='e2Relojes'; rel.className='e2-relojes'; evo.appendChild(rel);
   orden.forEach(([x,t,full])=>{
     const c=typeof x==='string'?$(x):x; if(!c) return;
@@ -6172,13 +6234,20 @@ function _evo2Armar(){
     b.onclick=()=>_e2VA(true);
     const anc=$('evVAfila'); (anc&&anc.parentNode ? anc.parentNode.insertBefore(b, anc.nextSibling) : gen.querySelector('.fcard-body').appendChild(b));
     // La posición (prono/supino con sus horas) se ve sin abrir nada: va arriba en Ventilación (Diego, 25-nov).
-    const pos=$('dPronoStrip'), vb=$('fcVent2')?.querySelector(':scope > .fcard-body'); if(pos && vb) vb.insertBefore(pos, vb.firstChild);
+    // 29-nov-2026: la posición (prono/supino) pasó a ser un evento: vive en el cajón de la columna de eventos.
     // Si el guardado lleva a un campo de adentro, el panel se abre solo.
     ['focus','scrollIntoView'].forEach(m=>{ const orig=HTMLElement.prototype[m];
       HTMLElement.prototype[m]=function(){ try{ if(resp.contains(this) && this!==resp) _e2VA(true); }catch(e){} return orig.apply(this, arguments); }; });
     // Anunciar un evento arriba abre su detalle.
     if(typeof setEventoVA==='function' && !setEventoVA._e2){ const o=setEventoVA; window.setEventoVA=function(t){ const r=o.apply(this, arguments); if(t && t!=='nada') _e2VA(true); return r; }; window.setEventoVA._e2=true; }
   }
+  // Armonía (29-nov-2026, Diego: «está descuadrada y desalineada»): dos columnas que se apilan solas, sin huecos.
+  // Izquierda: neuro, vía aérea, terapia respiratoria. Derecha: hemodinamia, ventilación, rehabilitación.
+  const colA=document.createElement('div'), colB=document.createElement('div'); colA.className=colB.className='e2-pila';
+  colA.id='e2PilaA'; colB.id='e2PilaB';
+  const plan=planes; evo.insertBefore(colA, plan && plan.parentNode===evo ? plan : null); evo.insertBefore(colB, colA.nextSibling);
+  ['fcSed','fcUpot','fcNeuro','fcGen',secr].forEach(x=>{ const c=typeof x==='string'?$(x):x; if(c && c.parentNode===evo) colA.appendChild(c); });
+  ['fcHemo',vent,'fcKtmCard','fcKtmNo'].forEach(x=>{ const c=typeof x==='string'?$(x):x; if(c && c.parentNode===evo) colB.appendChild(c); });
   return true;
 }
 /** Abre o cierra el detalle de vía aérea (panel encima). */
@@ -6195,26 +6264,170 @@ function _e2Relojes(){
   box.innerHTML=r.map(([t,x])=>'<span>'+_escSt(t)+' <b>'+_escSt(String(x))+'</b></span>').join('');
   const hay=$('e2VAhay'); if(hay){ const n=$('fcResp')?.querySelectorAll('input[type=checkbox]:checked').length||0; hay.textContent=n?n+' marcado(s)':''; }
 }
-/** La lista de la izquierda: los eventos que el celular registró en este turno, con hora y casilla. */
+/** 🕘 Línea de tiempo del turno (29-nov-2026, opción B de Diego). Junta en orden de hora:
+ *  · lo que registró el celular (Kaptus): hora fija, se corrige con ✎ (coordinación) o se anula;
+ *  · lo que se agregó aquí con el ＋: queda en los MISMOS campos de siempre (RCP, cultivo, cambio de tubo,
+ *    prono/supino, traslados, KTM…) o, si no tiene campo propio, como anotación narrada con su hora.
+ *  Así el texto de la evolución, la entrega, las cifras y la historia clínica lo siguen leyendo igual. */
+/** Muda al cajón los bloques con detalle propio y esconde lo que salió del modal. Idempotente: algunas partes
+ *  del formulario se arman recién al abrirlo, así que se repite hasta que todo quedó en su lugar. */
+function _e2Mudar(){
+  const caj=$('e2Cajon'); if(!caj) return;
+  const meter=(id,els)=>{ const w=$(id); if(!w) return; els.filter(Boolean).forEach(e=>{ if(!w.contains(e)) w.appendChild(e); }); };
+  meter('e2cRcp',[ $('cProcRCP')?.closest('.check'), $('dRCPdet') ]);
+  meter('e2cCult',[ $('cMue')?.closest('.check')?.parentElement ]);
+  meter('e2cTubo',[ $('cCambioTOT')?.closest('.check'), $('dCambioTOTmot'), $('dCambioTOTdet') ]);
+  meter('e2cPos',[ $('dPronoStrip') ]);
+  // Fuera del modal (Diego, 29-nov): los sedantes en uso y la sedación vigil (lo dice el celular), las técnicas de
+  // aspiración (basta anotar las secreciones) y las anotaciones sueltas (ahora son eventos del ＋).
+  const tec=$('cSOF')?.closest('div[style*="border-right"]'); if(tec && !tec.classList.contains('e2-oculto')){ tec.classList.add('e2-oculto'); if(tec.parentElement) tec.parentElement.classList.add('e2-una-col'); }
+  const anot=$('anotLista')?.closest('.col'); if(anot) anot.classList.add('e2-oculto');
+}
 let _e2EvDe=undefined;
 let _e2EvCoord=null;
+const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION','CORRECCION','APK'];
+function _e2Cel(){ const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
+  return ((k&&k.eventos)||[]).filter(e=>_E2_FUERA.indexOf(String(e.codigo))===-1); }
+/** Lo agregado aquí, leído de los campos del formulario (la verdad sigue estando en ellos). */
+function _e2Locales(){
+  const cel=_e2Cel(), L=[], ck=id=>!!($(id)&&$(id).checked), hay=cel.length>0;
+  // Lo que el celular ya trae (y prellenó en el formulario) no se repite como evento agregado aquí.
+  const celN=cel.map(e=>String(e.nombre||e.codigo||'').toLowerCase()).join(' | ');
+  const DUP=[/prono|pronaci/,/supin/,/cultivo/,/cambio de tubo/,/paro|rcp/,/imagenolog/,/pabell/,/asistencia/];
+  const add=(h,n,abrir,quitar)=>{ const nl=String(n).toLowerCase(); if(DUP.some(r=>r.test(nl)&&r.test(celN))) return; L.push({h:h||'',n,abrir,quitar,loc:true}); };
+  const ligada=k=>(ANOTS||[]).some(x=>x.k===k);
+  if(ck('cProcRCP')&&!ligada('rcp')) add(v('fRCPhora'),'Paro cardiorrespiratorio'+(v('fRCPciclos')?' · '+v('fRCPciclos')+' ciclos':''),'e2cRcp',()=>_e2Desmarcar('cProcRCP',hRCP));
+  if(ck('cMue')) add(v('fCultHora'),'Toma de cultivo'+(v('fCultVal')?' · '+v('fCultVal'):''),'e2cCult',()=>_e2Desmarcar('cMue',hMue));
+  if(ck('cCambioTOT')) add('','Cambio de tubo'+(v('fCambioTOTmot')?' · '+v('fCambioTOTmot'):''),'e2cTubo',()=>_e2Desmarcar('cCambioTOT',toggleCambioTOT));
+  if(ck('cPronoEv')) add(v('fPronoHora'),'Inicio de prono','e2cPos',()=>{ _e2Desmarcar('cPronoEv',()=>{hPos();_renderAutoProcs();}); });
+  if(ck('cSupinoEv')) add(v('fSupinoHora'),'Supinación','e2cPos',()=>{ _e2Desmarcar('cSupinoEv',()=>{hPos();_renderAutoProcs();}); });
+  if(ck('cProcImagen')&&!ligada('imagen')) add('','Traslado a imagenología',null,()=>_e2Desmarcar('cProcImagen',_renderAutoProcs));
+  if(ck('cProcPabellon')&&!ligada('pabellon')) add('','Traslado a pabellón',null,()=>_e2Desmarcar('cProcPabellon',_renderAutoProcs));
+  if(ck('cProcAsistMed')&&!ligada('asist')) add('','Asistencia en procedimiento',null,()=>_e2Desmarcar('cProcAsistMed',_renderAutoProcs));
+  // Vía aérea anotada aquí (sin celular): se ve como evento y abre su detalle.
+  if(!hay){
+    if(ck('cIntubO')) add(v('fIntubHora'),'Intubación','va');
+    if(typeof _extOcurrio==='function' && _extOcurrio()) add(v('fExtHora')||v('fExtHoraNo'),'Extubación','va');
+    if(typeof _extReintub==='function' && _extReintub()) add(v('fReintubHoraN1')||v('fReintubHoraN2')||v('fReintubHoraT'),'Reintubación','va');
+    if(ck('cTqtO')) add(v('fTqtHora'),'Traqueostomía','va');
+    if(ck('cDecanOcurrio')) add(v('fDecanHora'),'Decanulación','va');
+  }
+  const CK_LIG={rcp:['cProcRCP',hRCP],imagen:['cProcImagen'],pabellon:['cProcPabellon'],asist:['cProcAsistMed']};
+  (ANOTS||[]).forEach((x,i)=>add(x.h,x.t,x.k==='rcp'?'e2cRcp':null,()=>{ const l=CK_LIG[x.k]; anotQuitar(i); if(l) _e2Desmarcar(l[0],l[1]||_renderAutoProcs); }));
+  (PROCS||[]).forEach((x,i)=>add('',x,null,()=>quitarProc(i)));
+  return L;
+}
+function _e2Desmarcar(id,fn){ const e=$(id); if(e&&e.checked){ e.checked=false; try{ fn&&fn(); }catch(x){} } _e2Tocado(); }
+function _e2Tocado(){ try{ _renderAutoProcs(); }catch(e){} try{ _anotTexRefrescar(); }catch(e){} _e2EvDe=undefined; _e2Eventos(); }
 function _e2Eventos(){
   const ul=$('e2EvLista'); if(!ul) return;
-  const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
+  _e2Mudar();
   const coord=(typeof COORD_TK!=='undefined'&&COORD_TK)||null;
-  if(_e2EvDe===k && _e2EvCoord===coord) return; _e2EvDe=k; _e2EvCoord=coord;
+  const cel=_e2Cel(), loc=_e2Locales();
+  // Sin eventos del celular, la fila «¿Qué pasó hoy con la vía aérea?» vuelve: es para quien no usa la app.
+  $('kf')?.classList.toggle('e2-con-cel', cel.length>0);
+  // El cajón muestra el detalle de lo que está marcado (cultivo con su resultado, RCP, cambio de tubo, posición).
+  [['e2cRcp','cProcRCP'],['e2cCult','cMue'],['e2cTubo','cCambioTOT'],['e2cPos',null]].forEach(([w,c])=>{ const el=$(w); if(!el) return;
+    const on=c ? !!($(c)&&$(c).checked) : !!(($('cProno')&&$('cProno').checked)||($('cPronoEv')&&$('cPronoEv').checked)||($('cSupinoEv')&&$('cSupinoEv').checked));
+    if(on) el.classList.remove('hidden'); else if(!el.dataset.abierto) el.classList.add('hidden'); });
+  const firma=JSON.stringify([cel.map(e=>[e.id,e.hora,e.corregido]),loc.map(x=>[x.h,x.n]),!!coord]);
+  if(_e2EvDe===firma) return;
   if(ul.querySelector('.e2-corr')) return;   // con una corrección a medio escribir no se repinta
-  const fuera=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION','CORRECCION','APK'];
-  const evs=((k&&k.eventos)||[]).filter(e=>fuera.indexOf(String(e.codigo))===-1).sort((a,b)=>String(a.hora).localeCompare(String(b.hora)));
-  // 26-nov-2026 (Diego): coordinación corrige la HORA de cualquier evento del celular desde aquí (✎).
-  ul.innerHTML=evs.length ? evs.map((e,i)=>'<li data-ev="'+_escSt(e.id||'')+'"><label><input type="checkbox" data-nodirty id="e2ev'+i+'"> <span class="e2-ev-h">'+_escSt(e.hora||'')+'</span> '+
-    _escSt(e.nombre||e.codigo)+(e.corregido?' <small class="e2-ev-corr" title="Hora corregida por coordinación">corregida</small>':'')+'</label>'+
-    (coord&&e.id?'<span class="e2-ev-acc"><button type="button" class="e2-ev-lapiz" data-nodirty title="Corregir la hora (coordinación)" onclick="_e2CorrAbrir(this)">✎</button>'+
-      '<button type="button" class="e2-ev-lapiz" data-nodirty title="Anular: el evento no ocurrió (coordinación)" onclick="_e2CorrAbrir(this,true)">Anular</button></span>':'')+'</li>').join('')
-    : '<li class="e2-ev-vacio">El celular no registró eventos en este turno.</li>';
+  _e2EvDe=firma; _e2EvCoord=coord;
+  const s=$('e2LadoS'); if(s) s.textContent=cel.length?'Del celular, con su hora. Si falta algo, agrégalo con ＋.':'El celular no registró eventos en este turno. Agrégalos con ＋.';
+  const filas=[...cel.map(e=>({h:e.hora||'',cel:e})),...loc].sort((a,b)=>(a.h||'99:99').localeCompare(b.h||'99:99'));
+  _e2Quitar=loc.map(x=>x.quitar); _e2Abrir=loc.map(x=>x.abrir);
+  ul.innerHTML=filas.length ? filas.map(f=>{
+    if(f.cel){ const e=f.cel;
+      return '<li class="e2-tl-i e2-tl-cel" data-ev="'+_escSt(e.id||'')+'"><span class="e2-ev-h">'+_escSt(e.hora||'—')+'</span><span class="e2-tl-n">'+_escSt(e.nombre||e.codigo)+
+        (e.corregido?' <small class="e2-ev-corr" title="Hora corregida por coordinación">corregida</small>':'')+'</span>'+
+        '<span class="e2-ev-acc"><button type="button" class="e2-ev-lapiz" data-nodirty title="Corregir la hora" onclick="_e2CorrAbrir(this)">✎</button>'+
+        (coord&&e.id?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Anular: el evento no ocurrió (coordinación)" onclick="_e2CorrAbrir(this,true)">Anular</button>':'')+'</span></li>'; }
+    const i=loc.indexOf(f);
+    return '<li class="e2-tl-i e2-tl-loc"><span class="e2-ev-h">'+_escSt(f.h||'—')+'</span><span class="e2-tl-n">'+_escSt(f.n)+'</span><span class="e2-ev-acc">'+
+      (f.abrir?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Ver o completar el detalle" onclick="_e2AbrirDet('+i+')">Detalle</button>':'')+
+      (f.quitar?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Quitar este evento" onclick="_e2QuitarLoc('+i+')">✕</button>':'')+'</span></li>';
+  }).join('') : '<li class="e2-ev-vacio">Sin eventos en este turno.</li>';
+}
+let _e2Quitar=[], _e2Abrir=[];
+function _e2QuitarLoc(i){ const f=_e2Quitar[i]; if(f) f(); _e2Tocado(); }
+function _e2AbrirDet(i){ const w=_e2Abrir[i]; if(w==='va'){ _e2VA(true); return; } const el=$(w); if(el){ el.classList.remove('hidden'); el.scrollIntoView({behavior:'smooth',block:'center'}); } }
+/** El catálogo del ＋: el mismo del celular (TabEventos de Kaptus), agrupado igual. */
+const _E2_CAT=[
+  ['Vía aérea',[['ext','Extubación'],['ext','Extubación fuera de protocolo'],['autoext','Autoextubación'],['accid','Extubación accidental'],
+    ['reintub','Reintubación'],['intub','Intubación'],['tqt','Traqueostomía'],['decan','Decanulación'],['pve','PVE'],['pveno','PVE no realizada'],
+    ['tubo','Cambio de tubo'],['anot','Ajustar posición del tubo'],['anot','Cambio de cánula']]],
+  ['Kinesiterapia',[['ktm','Terapia física (KTM)'],['ktmno','Terapia física no realizada'],['imt','IMT (entrenamiento muscular inspiratorio)'],['edu','Educación']]],
+  ['Posición',[['prono','Iniciar prono'],['supino','Supinar']]],
+  ['Procedimientos',[['anot','Asistencia en fibrobroncoscopía'],['cult','Toma de cultivo'],['imagen','Traslado a imagenología'],['pabellon','Traslado a pabellón'],
+    ['asist','Asistencia en procedimiento'],['anot','Cambio de filtro HME'],['anot','Cambio de TrachCare'],['anot','Cambio de filtro HEPA']]],
+  ['Críticos',[['rcp','Paro cardiorrespiratorio'],['anot','Evento centinela u otro evento adverso']]],
+  ['Otro',[['otro','Otro evento (escribirlo)']]]
+];
+let _e2Elegido=null;
+function _e2MasAbrir(){
+  const m=$('e2Menu'); if(!m) return;
+  if(!m.classList.contains('hidden')){ m.classList.add('hidden'); return; }
+  _e2Elegido=null;
+  m.innerHTML=_E2_CAT.map(([g,items],gi)=>'<div class="e2-cat"><div class="e2-cat-t">'+_escSt(g)+'</div><div class="e2-cat-b">'+
+    items.map(([c,n],ii)=>'<button type="button" data-nodirty class="e2-cat-op'+(c==='rcp'?' e2-rojo':'')+'" onclick="_e2Elegir('+gi+','+ii+')">'+_escSt(n)+'</button>').join('')+'</div></div>').join('')+
+    '<div id="e2Form" class="e2-form hidden"></div>';
+  m.classList.remove('hidden');
+}
+const _E2_DETALLE_PROPIO={ext:1,autoext:1,accid:1,reintub:1,intub:1,tqt:1,decan:1,pve:1,pveno:1,ktm:1,ktmno:1};
+function _e2Elegir(gi,ii){
+  const [c,n]=_E2_CAT[gi][1][ii]; _e2Elegido={c,n};
+  document.querySelectorAll('#e2Menu .e2-cat-op').forEach(b=>b.classList.toggle('on', b.textContent===n));
+  const f=$('e2Form'); if(!f) return;
+  const ahora=new Date(), hh=String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
+  const propio=_E2_DETALLE_PROPIO[c];
+  f.innerHTML='<div class="e2-form-t">'+_escSt(n)+'</div>'+
+    (propio?'<p class="e2-form-s">Se completa en su detalle (hora, motivo y con qué queda).</p>':
+      '<div class="e2-form-f"><input type="time" id="e2Hora" data-nodirty value="'+hh+'" aria-label="Hora del evento">'+
+      (c==='otro'?'<input type="text" id="e2Nom" data-nodirty maxlength="120" placeholder="¿Qué evento?" aria-label="Nombre del evento">':'')+
+      (c==='cult'?'</div><p class="e2-form-s">La técnica y el resultado (cuando llegue) se anotan en el bloque del cultivo, debajo.</p>':
+      '<input type="text" id="e2Det" data-nodirty maxlength="160" placeholder="Detalle (opcional)" aria-label="Detalle"></div>'))+
+    '<div class="e2-form-b"><button type="button" data-nodirty class="e2-ok" onclick="_e2Agregar()">Agregar</button><button type="button" data-nodirty class="e2-no" onclick="$(\'e2Menu\').classList.add(\'hidden\')">Cancelar</button></div>';
+  f.classList.remove('hidden');
+  const h=$('e2Nom')||$('e2Det'); if(h) h.focus();
+}
+function _e2Agregar(){
+  if(!_e2Elegido) return;
+  const {c,n}=_e2Elegido, hora=v('e2Hora')||'', det=String(v('e2Det')||'').trim();
+  const marcar=(id,fn)=>{ const e=$(id); if(e&&!e.checked){ e.checked=true; try{ fn&&fn(); }catch(x){} } };
+  const fijar=(id,val)=>{ const e=$(id); if(e&&val!==undefined&&val!==''){ e.value=val; } };
+  const abrir=w=>{ const el=$(w); if(el){ el.classList.remove('hidden'); } };
+  if(c==='ext'||c==='autoext'||c==='accid'){ setEventoVA('ext'); }
+  else if(c==='reintub'||c==='intub'||c==='tqt'||c==='decan'){ setEventoVA(c); }
+  else if(c==='pve'||c==='pveno'){ _e2VA(true); const d=$('dPVE'); if(d) d.scrollIntoView({block:'center'}); }
+  else if(c==='ktm'||c==='ktmno'){ setKTMstate(c==='ktm'?'r':'n'); $('fcKtmCard')?.scrollIntoView({behavior:'smooth',block:'center'}); }
+  else if(c==='imt'){ marcar('cIMT',()=>show('dIMT')); $('fcKtmCard')?.scrollIntoView({behavior:'smooth',block:'center'}); }
+  else if(c==='edu'){ marcar('cEduReal'); if(det||hora) ANOTS.push({t:'Educación'+(det?': '+det:''),h:hora}); anotRender(); }
+  else if(c==='prono'){ marcar('cProno',()=>hPosEspecial('prono')); marcar('cPronoEv'); fijar('fPronoHora',hora); try{ hPos(); _updatePronoTip(); }catch(e){} abrir('e2cPos'); }
+  else if(c==='supino'){ marcar('cSupino',()=>hPosEspecial('supino')); marcar('cSupinoEv'); fijar('fSupinoHora',hora); try{ hPos(); _updateSupinoTip(); }catch(e){} abrir('e2cPos'); }
+  else if(c==='cult'){ marcar('cMue',hMue); fijar('fCultHora',hora); abrir('e2cCult'); }
+  else if(c==='tubo'){ marcar('cCambioTOT',toggleCambioTOT); if(det){ fijar('fCambioTOTmot','Otro'); show('dCambioTOTdet'); fijar('fCambioTOTdet',det); } abrir('e2cTubo'); }
+  // RCP, traslados y asistencia: la casilla de siempre cuenta en las cifras; la anotación ligada (k) los narra
+  // con su hora en el texto. En la línea de tiempo se ven como UN evento y se quitan juntos.
+  else if(c==='rcp'||c==='imagen'||c==='pabellon'||c==='asist'){
+    const ck={rcp:'cProcRCP',imagen:'cProcImagen',pabellon:'cProcPabellon',asist:'cProcAsistMed'}[c];
+    marcar(ck, c==='rcp'?hRCP:null);
+    if(c==='rcp'){ fijar('fRCPhora',hora); fijar('fRCPdet',det); abrir('e2cRcp'); }
+    ANOTS=(ANOTS||[]).filter(x=>x.k!==c); ANOTS.push({t:n+(det?': '+det:''),h:hora,k:c}); anotRender(); }
+  else { // sin campo propio: anotación narrada con su hora (queda en el texto y en la historia clínica)
+    const nom=c==='otro'?String(v('e2Nom')||'').trim():n;
+    if(!nom){ toast('Escribe qué evento fue.'); return; }
+    if((ANOTS||[]).length>=8){ toast('⚠️ Máximo 8 eventos escritos por turno'); return; }
+    ANOTS.push({t:nom+(det?': '+det:''),h:hora}); anotRender();
+  }
+  $('e2Menu')?.classList.add('hidden'); _e2Elegido=null;
+  try{ $('kf').dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+  _e2Tocado();
 }
 function _e2CorrAbrir(btn, anular){
   const li=btn.closest('li'); if(!li || li.querySelector('.e2-corr')) return;
+  // La hora del celular queda fija; la corrige coordinación (Diego, 26-nov), que firma la corrección.
+  if(!(typeof COORD_TK!=='undefined'&&COORD_TK)) return toast('La hora del celular la corrige coordinación: abre 🔐 Coordinación con tu clave y vuelve a tocar ✎.', 6000);
   const ev=((_kaptusTurno&&_kaptusTurno.eventos)||[]).find(x=>String(x.id)===li.dataset.ev); if(!ev) return;
   const f=document.createElement('div'); f.className='e2-corr';
   if(anular){
@@ -6257,7 +6470,7 @@ document.addEventListener('change', e=>{ const t=e.target; if(e.isTrusted&&t&&t.
 function _e2Origen(){
   const evo=$('evo2'); if(!evo || !$('kf')?.classList.contains('evo-grilla')) return;
   const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
-  evo.querySelectorAll(':scope > .fcard').forEach(card=>{
+  evo.querySelectorAll(':scope > .fcard, :scope > .e2-pila > .fcard').forEach(card=>{
     const hdr=card.querySelector(':scope > .fcard-hdr'); if(!hdr) return;
     let chip=hdr.querySelector('.e2-origen');
     const kap=card.querySelectorAll('.desde-kaptus').length, ed=card.querySelectorAll('.kap-editado').length;
@@ -12988,6 +13201,8 @@ function _hTxt(h){ return String(h).replace('.',',')+' h'; }
    Cuántas horas lleva prono un paciente es lo que decide cuándo supinarlo: va
    escrito, no escondido. El tooltip se queda con el detalle (desde cuándo). */
 function _updatePronoTip(){
+  // Paciente en prono: el bloque de posición del cajón de eventos se ve al tiro, con sus horas (29-nov-2026).
+  try{ if($('cProno')&&$('cProno').checked) $('e2cPos')?.classList.remove('hidden'); }catch(e){}
   const tip=$('sPronoTip'); if(!tip) return;
   const ini=_pronoInicioTS(); if(!ini){ tip.style.display='none'; tip.textContent='⏱'; tip.classList.remove('tip-texto'); return; }
   const ahora=_tsEvTurno(v('gDate'),SHIFT,_horaAhoraCli());

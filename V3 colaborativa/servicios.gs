@@ -8267,6 +8267,30 @@ function kaptusIngreso(cuerpo) {
 }
 
 /**
+ * accion 'altaEquipo' (servidor de Kaptus → RCE), 28-nov-2026. Diego: «un más en bodega… aprieto uno de esos
+ * ventiladores y pongo agregar a bodega… y ese es el stock con el que voy a contar». Carga el stock DESDE la
+ * bodega: crea el equipo en VENTILADORES, en BODEGA. Si ya existe uno con ese nombre, no lo duplica.
+ * cuerpo: { token, autor, firma?, nombre, categoria: VM|VNI|CNAF|APOYO, modelo? }.
+ */
+function kaptusAltaEquipo(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var nombre = String(cuerpo.nombre || '').trim().slice(0, 40);
+  if (!/^[A-Za-z0-9ÁÉÍÓÚáéíóúÑñº° ._\/-]{2,40}$/.test(nombre)) return { ok: false, error: 'NOMBRE_INVALIDO' };
+  var cat = String(cuerpo.categoria || '').toUpperCase();
+  if (['VM', 'VNI', 'CNAF', 'APOYO'].indexOf(cat) === -1) return { ok: false, error: 'CATEGORIA_INVALIDA' };
+  var ya = null;
+  try { repoLeerTodos('VENTILADORES').forEach(function (v) { if (!ya && esVerdadero(v.ACTIVO) && _eqClave(v.NOMBRE) === _eqClave(nombre)) ya = v; }); } catch (e) { return { ok: false, error: 'SIN_INVENTARIO' }; }
+  if (ya) return { ok: true, estado: 'ya_existe', equipo: String(ya.NOMBRE), ubicacion: String(ya.UBIC_TIPO || '') };
+  var firma = _kaptusFirmaDe({ autor: cuerpo.autor, firma: cuerpo.firma }, _kaptusFirmasPorCorreo());
+  var r = guardarVentilador({ nombre: nombre, modelo: String(cuerpo.modelo || '').slice(0, 40), categoria: cat, ubicTipo: 'BODEGA', ubicDetalle: '', obs: 'Cargado desde Kaptus (bodega)' }, { firma: firma, email: '' });
+  if (!r || r.ok === false) return { ok: false, error: 'NO_SE_CREO', detalle: String((r && r.error) || '').slice(0, 200) };
+  _pulseAuditar('KAPTUS', 'KAPTUS_ALTA_EQUIPO', nombre + ' a bodega');
+  return { ok: true, estado: 'creado', equipo: nombre, ubicacion: 'BODEGA' };
+}
+
+/**
  * accion 'fichaEquipo' (servidor de Kaptus → RCE), 28-nov-2026. Diego: «un detalle de cada ventilador
  * con número de serie para agregarlo manual… desde ahora con el stock definido: no ser que demos de baja
  * o compren nuevos, es solo mover de un lado a otro y confirmar dónde están».
@@ -9371,6 +9395,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'inventarioEquipos') return kaptusInventarioEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'ubicarEquipos') return kaptusUbicarEquipos(cuerpo);
     if (cuerpo && cuerpo.accion === 'fichaEquipo') return kaptusFichaEquipo(cuerpo);
+    if (cuerpo && cuerpo.accion === 'altaEquipo') return kaptusAltaEquipo(cuerpo);
     if (cuerpo && cuerpo.accion === 'ingresoKaptus') return kaptusIngreso(cuerpo);
     if (cuerpo && cuerpo.accion === 'egresoKaptus') return kaptusEgreso(cuerpo);
     if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
