@@ -339,6 +339,9 @@ está allá.
 
 ### Dónde está el código
 
+- 🕘 **7.16-eventos-en-linea (29-nov-2026): rama `enlace-kaptus`, sin publicar.** Solo index. Columna de eventos
+  como línea de tiempo con «＋» (catálogo del celular), modal sin sedantes/vigil/técnicas/casillas fijas, fila de vía
+  aérea solo sin celular, grilla en dos pilas. Detalle en BITACORA 7.16.
 - 🔗 **7.15 · RCE by Kaptus (25-nov-2026): FUSIONADO a develop y main, pendiente de PUBLICAR.** Rama
   `enlace-kaptus`. Contra lo publicado (V66, 7.09) se pegan 7 archivos: index (cohete) + servicios + api +
   esquema + mantenimiento + webapp + dominio, y se corre `crearORepararEstructura()`. Paquete en

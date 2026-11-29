@@ -19,6 +19,36 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.16-eventos-en-linea (29-nov-2026) — Los eventos del turno como línea de tiempo, y un modal más limpio
+
+Diego eligió la opción B del mockup (https://claude.ai/artifact/KFjEcHmcATKtYPTUQA3cfP) y la afinó por voz.
+Solo cambia el index: sin esquema, sin servidor.
+
+- **Columna izquierda = línea de tiempo del turno.** Arriba lo del celular con su hora (fija; ✎ la corrige
+  coordinación, como se decidió el 26-nov; sin sesión, ✎ explica cómo). Un solo **«＋ Agregar evento»** con el
+  MISMO catálogo del celular (vía aérea, kinesiterapia, posición, procedimientos, críticos, otro), hora y detalle.
+- 🔑 **Cero rutas nuevas de datos**: lo que se agrega con el ＋ cae en los campos de siempre — RCP, cultivo, cambio de
+  tubo, prono/supino, traslados, KTM, IMT, vía aérea (abre su detalle) — o, si no tiene campo propio, como
+  **anotación narrada** (`ANOTS`, que ya va al texto y a la historia). RCP, traslados y asistencia marcan su casilla
+  (cifras, entrega) **y** una anotación ligada (`k`) que los narra con su hora; se quitan juntos.
+- **Cajón**: los bloques con detalle propio (RCP, cultivo con técnica y resultado, cambio de tubo, posición) se
+  mudaron a la columna y se ven solo cuando su evento está. 🪤 Algunos bloques se arman **después** del armado de la
+  grilla: la mudanza (`_e2Mudar`) es idempotente y se repite cada segundo hasta que todo quedó en su lugar.
+- **Fuera del modal**: sedantes en uso y sedación vigil (`#gSedVigil`), técnicas de aspiración (basta anotar las
+  secreciones), las casillas fijas de eventos y las anotaciones sueltas (ahora son eventos del ＋). Todo sigue en el
+  DOM: el guardado, el prellenado y la narración no cambian.
+- **Fila «¿Qué pasó hoy con la vía aérea?»**: sale SOLO si el turno trae eventos del celular (clase `e2-con-cel`).
+  Sin celular vuelve, para quien no usa la app (Diego dirá después qué hacer con ellos).
+- **No se repite** como evento agregado lo que el celular ya trajo (prono, cultivo, cambio de tubo, RCP, traslados).
+- **Armonía**: la grilla pasó de filas con huecos a dos pilas (`#e2PilaA`: neuro, vía aérea, terapia respiratoria;
+  `#e2PilaB`: hemodinamia, ventilación, rehabilitación). Las etiquetas de origen buscan también dentro de las pilas.
+  🪤 La franja de prono vive ahora en el cajón: con el paciente en prono el bloque se abre solo (la guardia
+  `prono_horas_a_la_vista` lo cazó).
+- **Kaptus**: en la monitorización, mientras el paciente está en prono, sale «Posición: Prono desde HH:MM · X h» con
+  «Supinar», que registra el evento SUPINACION.
+- Guardias: `evolucion_eventos_mas.js` (nueva) y `evolucion_grilla.js` (al día con las pilas). Batería 159/160 (la
+  roja es `hoja_registro_dia`, fuentes de esta máquina; igual sin el cambio).
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.
