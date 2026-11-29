@@ -1073,6 +1073,8 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .e2-form-t{font-weight:800;font-size:.82rem;color:#123a5c}
 .e2-form-s{margin:0;font-size:.74rem;color:#5d6b7a}
 .e2-form-f{display:flex;flex-direction:column;gap:5px}
+.e2-lbl{display:flex;flex-direction:column;gap:3px;font-size:.66rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#5d6b7a}
+.e2-form-f select{height:32px;border:1px solid #d5dde6;border-radius:7px;padding:0 6px;font:inherit;font-size:.8rem}
 .e2-form-f input{height:32px;border:1px solid #d5dde6;border-radius:7px;padding:0 8px;font:inherit;font-size:.8rem;box-sizing:border-box;width:100%}
 .e2-form-b{display:flex;gap:6px}
 .e2-form-b button{flex:1;min-height:32px;border-radius:7px;font-weight:700;cursor:pointer;border:1px solid #0c8073}
@@ -6296,11 +6298,11 @@ function _e2Locales(){
   const DUP=[/prono|pronaci/,/supin/,/cultivo/,/cambio de tubo/,/paro|rcp/,/imagenolog/,/pabell/,/asistencia/];
   const add=(h,n,abrir,quitar)=>{ const nl=String(n).toLowerCase(); if(DUP.some(r=>r.test(nl)&&r.test(celN))) return; L.push({h:h||'',n,abrir,quitar,loc:true}); };
   const ligada=k=>(ANOTS||[]).some(x=>x.k===k);
-  if(ck('cProcRCP')&&!ligada('rcp')) add(v('fRCPhora'),'Paro cardiorrespiratorio'+(v('fRCPciclos')?' · '+v('fRCPciclos')+' ciclos':''),'e2cRcp',()=>_e2Desmarcar('cProcRCP',hRCP));
-  if(ck('cMue')) add(v('fCultHora'),'Toma de cultivo'+(v('fCultVal')?' · '+v('fCultVal'):''),'e2cCult',()=>_e2Desmarcar('cMue',hMue));
-  if(ck('cCambioTOT')) add('','Cambio de tubo'+(v('fCambioTOTmot')?' · '+v('fCambioTOTmot'):''),'e2cTubo',()=>_e2Desmarcar('cCambioTOT',toggleCambioTOT));
-  if(ck('cPronoEv')) add(v('fPronoHora'),'Inicio de prono','e2cPos',()=>{ _e2Desmarcar('cPronoEv',()=>{hPos();_renderAutoProcs();}); });
-  if(ck('cSupinoEv')) add(v('fSupinoHora'),'Supinación','e2cPos',()=>{ _e2Desmarcar('cSupinoEv',()=>{hPos();_renderAutoProcs();}); });
+  if(ck('cProcRCP')&&!ligada('rcp')) add(v('fRCPhora'),'Paro cardiorrespiratorio'+(v('fRCPciclos')?' · '+v('fRCPciclos')+' ciclos':''),null,()=>_e2Desmarcar('cProcRCP',hRCP));
+  if(ck('cMue')) add(v('fCultHora'),'Toma de cultivo'+(v('fCultVal')?' · '+v('fCultVal'):''),null,()=>_e2Desmarcar('cMue',hMue));
+  if(ck('cCambioTOT')) add('','Cambio de tubo'+(v('fCambioTOTmot')?' · '+v('fCambioTOTmot'):''),null,()=>_e2Desmarcar('cCambioTOT',toggleCambioTOT));
+  if(ck('cPronoEv')) add(v('fPronoHora'),'Inicio de prono',null,()=>{ _e2Desmarcar('cPronoEv',()=>{hPos();_renderAutoProcs();}); });
+  if(ck('cSupinoEv')) add(v('fSupinoHora'),'Supinación',null,()=>{ _e2Desmarcar('cSupinoEv',()=>{hPos();_renderAutoProcs();}); });
   if(ck('cProcImagen')&&!ligada('imagen')) add('','Traslado a imagenología',null,()=>_e2Desmarcar('cProcImagen',_renderAutoProcs));
   if(ck('cProcPabellon')&&!ligada('pabellon')) add('','Traslado a pabellón',null,()=>_e2Desmarcar('cProcPabellon',_renderAutoProcs));
   if(ck('cProcAsistMed')&&!ligada('asist')) add('','Asistencia en procedimiento',null,()=>_e2Desmarcar('cProcAsistMed',_renderAutoProcs));
@@ -6312,8 +6314,9 @@ function _e2Locales(){
     if(ck('cTqtO')) add(v('fTqtHora'),'Traqueostomía','va');
     if(ck('cDecanOcurrio')) add(v('fDecanHora'),'Decanulación','va');
   }
-  const CK_LIG={rcp:['cProcRCP',hRCP],imagen:['cProcImagen'],pabellon:['cProcPabellon'],asist:['cProcAsistMed']};
-  (ANOTS||[]).forEach((x,i)=>add(x.h,x.t,x.k==='rcp'?'e2cRcp':null,()=>{ const l=CK_LIG[x.k]; anotQuitar(i); if(l) _e2Desmarcar(l[0],l[1]||_renderAutoProcs); }));
+  const CK_LIG={rcp:['cProcRCP',hRCP],imagen:['cProcImagen'],pabellon:['cProcPabellon'],asist:['cProcAsistMed'],ktm:null,ktmno:null};
+  if(_e2Ktm && !(ANOTS||[]).some(x=>x.k===_e2Ktm.c)) add(_e2Ktm.h,_e2Ktm.n,null,()=>{ _e2Ktm=null; });
+  (ANOTS||[]).forEach((x,i)=>add(x.h,x.t,null,()=>{ const l=CK_LIG[x.k]; anotQuitar(i); if(l) _e2Desmarcar(l[0],l[1]||_renderAutoProcs); }));
   (PROCS||[]).forEach((x,i)=>add('',x,null,()=>quitarProc(i)));
   return L;
 }
@@ -6327,7 +6330,9 @@ function _e2Eventos(){
   // Sin eventos del celular, la fila «¿Qué pasó hoy con la vía aérea?» vuelve: es para quien no usa la app.
   $('kf')?.classList.toggle('e2-con-cel', cel.length>0);
   // El cajón muestra el detalle de lo que está marcado (cultivo con su resultado, RCP, cambio de tubo, posición).
-  [['e2cRcp','cProcRCP'],['e2cCult','cMue'],['e2cTubo','cCambioTOT'],['e2cPos',null]].forEach(([w,c])=>{ const el=$(w); if(!el) return;
+  // 29-nov-2026 (Diego: «la zona de eventos limpia»): los bloques de detalle no se muestran; solo la posición
+  // del paciente que está en prono (sus horas), que es estado y no formulario.
+  [['e2cRcp','__nunca__'],['e2cCult','__nunca__'],['e2cTubo','__nunca__'],['e2cPos',null]].forEach(([w,c])=>{ const el=$(w); if(!el) return;
     const on=c ? !!($(c)&&$(c).checked) : !!(($('cProno')&&$('cProno').checked)||($('cPronoEv')&&$('cPronoEv').checked)||($('cSupinoEv')&&$('cSupinoEv').checked));
     if(on) el.classList.remove('hidden'); else if(!el.dataset.abierto) el.classList.add('hidden'); });
   const firma=JSON.stringify([cel.map(e=>[e.id,e.hora,e.corregido]),loc.map(x=>[x.h,x.n]),!!coord]);
@@ -6365,6 +6370,7 @@ const _E2_CAT=[
   ['Otro',[['otro','Otro evento (escribirlo)']]]
 ];
 let _e2Elegido=null;
+let _e2Ktm=null;   // la KTM agregada con el ＋ en esta sesión (sus datos viven en el bloque de Rehabilitación)
 function _e2MasAbrir(){
   const m=$('e2Menu'); if(!m) return;
   if(!m.classList.contains('hidden')){ m.classList.add('hidden'); return; }
@@ -6374,19 +6380,21 @@ function _e2MasAbrir(){
     '<div id="e2Form" class="e2-form hidden"></div>';
   m.classList.remove('hidden');
 }
-const _E2_DETALLE_PROPIO={ext:1,autoext:1,accid:1,reintub:1,intub:1,tqt:1,decan:1,pve:1,pveno:1,ktm:1,ktmno:1};
+// Solo la vía aérea y la PVE se completan en su propio detalle (motivo, con qué queda): el resto es hora + resultado/nota.
+const _E2_DETALLE_PROPIO={ext:1,autoext:1,accid:1,reintub:1,intub:1,tqt:1,decan:1,pve:1,pveno:1};
 function _e2Elegir(gi,ii){
   const [c,n]=_E2_CAT[gi][1][ii]; _e2Elegido={c,n};
   document.querySelectorAll('#e2Menu .e2-cat-op').forEach(b=>b.classList.toggle('on', b.textContent===n));
   const f=$('e2Form'); if(!f) return;
   const ahora=new Date(), hh=String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
   const propio=_E2_DETALLE_PROPIO[c];
+  // 29-nov-2026 (Diego): «una casilla de horario, procedimiento, horario y resultado, o una nota».
   f.innerHTML='<div class="e2-form-t">'+_escSt(n)+'</div>'+
     (propio?'<p class="e2-form-s">Se completa en su detalle (hora, motivo y con qué queda).</p>':
-      '<div class="e2-form-f"><input type="time" id="e2Hora" data-nodirty value="'+hh+'" aria-label="Hora del evento">'+
-      (c==='otro'?'<input type="text" id="e2Nom" data-nodirty maxlength="120" placeholder="¿Qué evento?" aria-label="Nombre del evento">':'')+
-      (c==='cult'?'</div><p class="e2-form-s">La técnica y el resultado (cuando llegue) se anotan en el bloque del cultivo, debajo.</p>':
-      '<input type="text" id="e2Det" data-nodirty maxlength="160" placeholder="Detalle (opcional)" aria-label="Detalle"></div>'))+
+      '<div class="e2-form-f"><label class="e2-lbl">Hora<input type="time" id="e2Hora" data-nodirty value="'+hh+'" aria-label="Hora del evento"></label>'+
+      (c==='otro'?'<label class="e2-lbl">Evento o procedimiento<input type="text" id="e2Nom" data-nodirty maxlength="120" placeholder="Ej.: Fibrobroncoscopía" aria-label="Nombre del evento"></label>':'')+
+      (c==='ktm'?'<label class="e2-lbl">Nivel de KTM<select id="e2Niv" data-nodirty aria-label="Nivel de KTM"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>':'')+
+      '<label class="e2-lbl">'+(c==='cult'?'Resultado (si ya está)':'Resultado o nota (opcional)')+'<input type="text" id="e2Det" data-nodirty maxlength="300" aria-label="Resultado o nota"></label></div>')+
     '<div class="e2-form-b"><button type="button" data-nodirty class="e2-ok" onclick="_e2Agregar()">Agregar</button><button type="button" data-nodirty class="e2-no" onclick="$(\'e2Menu\').classList.add(\'hidden\')">Cancelar</button></div>';
   f.classList.remove('hidden');
   const h=$('e2Nom')||$('e2Det'); if(h) h.focus();
@@ -6400,19 +6408,23 @@ function _e2Agregar(){
   if(c==='ext'||c==='autoext'||c==='accid'){ setEventoVA('ext'); }
   else if(c==='reintub'||c==='intub'||c==='tqt'||c==='decan'){ setEventoVA(c); }
   else if(c==='pve'||c==='pveno'){ _e2VA(true); const d=$('dPVE'); if(d) d.scrollIntoView({block:'center'}); }
-  else if(c==='ktm'||c==='ktmno'){ setKTMstate(c==='ktm'?'r':'n'); $('fcKtmCard')?.scrollIntoView({behavior:'smooth',block:'center'}); }
+  else if(c==='ktm'||c==='ktmno'){ setKTMstate(c==='ktm'?'r':'n'); const niv=v('e2Niv'); if(c==='ktm'&&niv){ try{ setKTMniv(niv); }catch(e){} }
+    // El bloque de Rehabilitación ya narra la KTM: aquí solo queda en la línea de tiempo; la nota, si hay, se narra.
+    _e2Ktm={h:hora,n:n+(c==='ktm'&&niv?' nivel '+niv:''),c};
+    if(det){ ANOTS=(ANOTS||[]).filter(x=>x.k!==c); ANOTS.push({t:n+': '+det,h:hora,k:c}); anotRender(); } }
   else if(c==='imt'){ marcar('cIMT',()=>show('dIMT')); $('fcKtmCard')?.scrollIntoView({behavior:'smooth',block:'center'}); }
   else if(c==='edu'){ marcar('cEduReal'); if(det||hora) ANOTS.push({t:'Educación'+(det?': '+det:''),h:hora}); anotRender(); }
   else if(c==='prono'){ marcar('cProno',()=>hPosEspecial('prono')); marcar('cPronoEv'); fijar('fPronoHora',hora); try{ hPos(); _updatePronoTip(); }catch(e){} abrir('e2cPos'); }
   else if(c==='supino'){ marcar('cSupino',()=>hPosEspecial('supino')); marcar('cSupinoEv'); fijar('fSupinoHora',hora); try{ hPos(); _updateSupinoTip(); }catch(e){} abrir('e2cPos'); }
-  else if(c==='cult'){ marcar('cMue',hMue); fijar('fCultHora',hora); abrir('e2cCult'); }
-  else if(c==='tubo'){ marcar('cCambioTOT',toggleCambioTOT); if(det){ fijar('fCambioTOTmot','Otro'); show('dCambioTOTdet'); fijar('fCambioTOTdet',det); } abrir('e2cTubo'); }
+  else if(c==='cult'){ marcar('cMue',hMue); fijar('fCultHora',hora);
+    if(det){ const t=$('fCultInput'); if(t){ t.value=det; try{ tiKeydown({key:'Enter',target:t,preventDefault(){}},'fCultTags','fCultVal','violet'); }catch(e){} } } }
+  else if(c==='tubo'){ marcar('cCambioTOT',toggleCambioTOT); if(det){ fijar('fCambioTOTmot','Otro'); show('dCambioTOTdet'); fijar('fCambioTOTdet',det); } }
   // RCP, traslados y asistencia: la casilla de siempre cuenta en las cifras; la anotación ligada (k) los narra
   // con su hora en el texto. En la línea de tiempo se ven como UN evento y se quitan juntos.
   else if(c==='rcp'||c==='imagen'||c==='pabellon'||c==='asist'){
     const ck={rcp:'cProcRCP',imagen:'cProcImagen',pabellon:'cProcPabellon',asist:'cProcAsistMed'}[c];
     marcar(ck, c==='rcp'?hRCP:null);
-    if(c==='rcp'){ fijar('fRCPhora',hora); fijar('fRCPdet',det); abrir('e2cRcp'); }
+    if(c==='rcp'){ fijar('fRCPhora',hora); fijar('fRCPdet',det); }
     ANOTS=(ANOTS||[]).filter(x=>x.k!==c); ANOTS.push({t:n+(det?': '+det:''),h:hora,k:c}); anotRender(); }
   else { // sin campo propio: anotación narrada con su hora (queda en el texto y en la historia clínica)
     const nom=c==='otro'?String(v('e2Nom')||'').trim():n;
@@ -6488,7 +6500,7 @@ function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
   kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
-  if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); _e2EvDe=undefined;
+  if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); _e2EvDe=undefined; _e2Ktm=null;
     ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); }
   if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
@@ -12101,13 +12113,15 @@ function genTexto() {
     // Cultivo nuevo en este turno (se integra al final de la línea KTR)
     const _res=(_tiState['fCultTags']||[]).filter(Boolean);
     _B('cult');
-    if(_res.length) L.push('Resultado de cultivo: '+_res.join(', ')+'.');
+    // 29-nov-2026: con la muestra de ESTE turno y su resultado ya escrito, el resultado va en la misma frase
+    // (antes decía «resultado pendiente» y además «Resultado de cultivo: X»).
+    if(_res.length && !$('cMue')?.checked) L.push('Resultado de cultivo: '+_res.join(', ')+'.');
     let _cultSuffix='';
     if($('cMue')?.checked){
       const _tipos=Array.from(document.querySelectorAll('input[name="mtest"]:checked')).map(c=>c.value);
       const _obj=v('fCultObj');
       const _cultLabel=_tipos.length?_tipos.join(', '):(_obj||'cultivo');
-    _cultSuffix=(_tipos.length>1?': Se toman muestras para ':': Se toma muestra para ')+_cultLabel+', resultado pendiente';
+    _cultSuffix=(_tipos.length>1?': Se toman muestras para ':': Se toma muestra para ')+_cultLabel+(_res.length?', resultado: '+_res.join(', '):', resultado pendiente');
     }
     // Línea KTR principal
     let ktrLine='';
