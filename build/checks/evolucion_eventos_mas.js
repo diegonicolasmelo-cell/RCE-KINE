@@ -40,17 +40,37 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   eq('salen las técnicas de aspiración (quedan las secreciones)', [await vis('#cSET'), await vis('#fSecrCar')], [false, true]);
   eq('salen las casillas fijas de eventos (imagenología, pabellón, RCP…)', await vis('#cProcImagen'), false);
   eq('el celular en la línea de tiempo, con su hora', await p.evaluate(() => [...document.querySelectorAll('#e2EvLista .e2-tl-cel .e2-ev-h')].map(x => x.textContent)), ['09:40', '13:05']);
-  const mas = async (nombre, llenar) => {
-    await p.click('#e2Mas'); await p.click('#e2Menu .e2-cat-op:text-is("' + nombre + '")');
-    if (llenar) await llenar(); await p.click('#e2Form .e2-ok'); await p.waitForTimeout(200);
+  // 29-nov-2026 (Diego): el ＋ abre una lista PLEGADA; se marcan varios, «Agregar», y después la hora de cada uno.
+  await p.click('#e2Mas');
+  const L = await p.evaluate(() => ({ grupos: [...document.querySelectorAll('#e2Menu .e2-grupo > summary')].map(x => x.textContent.trim()),
+    abiertos: document.querySelectorAll('#e2Menu .e2-grupo[open]').length, btn: $('e2AgregarSel').disabled }));
+  eq('el ＋ trae el catálogo del celular, agrupado igual y plegado (nada desplegado de una)', [L.grupos, L.abiertos, L.btn],
+    [['Vía aérea', 'Kinesiterapia', 'Posición', 'Procedimientos', 'Críticos', 'Otro'], 0, true]);
+  const marcar = async (grupo, nombre) => {
+    const g = p.locator('#e2Menu .e2-grupo', { has: p.locator('summary', { hasText: grupo }) });
+    if (!(await g.getAttribute('open'))) await g.locator('summary').click();
+    await g.locator('label.e2-op', { hasText: nombre }).locator('input').check();
   };
-  const cat = await p.evaluate(() => { $('e2Mas').click(); const r = [...document.querySelectorAll('#e2Menu .e2-cat-t')].map(x => x.textContent); $('e2Mas').click(); return r; });
-  eq('el ＋ trae el catálogo del celular, agrupado igual', cat, ['Vía aérea', 'Kinesiterapia', 'Posición', 'Procedimientos', 'Críticos', 'Otro']);
-  await mas('Paro cardiorrespiratorio', async () => { await p.fill('#e2Hora', '17:45'); await p.fill('#e2Det', 'FV, recupera'); });
-  await mas('Toma de cultivo', async () => { await p.fill('#e2Hora', '11:20'); await p.fill('#e2Det', 'Pseudomonas'); });
-  await mas('Terapia física (KTM)', async () => { await p.fill('#e2Hora', '15:00'); await p.selectOption('#e2Niv', '3'); });
-  await mas('Otro evento (escribirlo)', async () => { await p.fill('#e2Hora', '14:00'); await p.fill('#e2Nom', 'EEG'); await p.fill('#e2Det', 'evaluado por neurología'); });
-  await mas('Iniciar prono', async () => { await p.fill('#e2Hora', '16:00'); });
+  await marcar('Críticos', 'Paro cardiorrespiratorio');
+  await marcar('Procedimientos', 'Toma de cultivo');
+  await marcar('Kinesiterapia', 'Terapia física (KTM)');
+  await marcar('Otro', 'Otro evento (escribirlo)');
+  await marcar('Posición', 'Iniciar prono');
+  eq('el botón cuenta los elegidos', await p.textContent('#e2AgregarSel'), 'Agregar 5 eventos');
+  await p.click('#e2AgregarSel');
+  const fila = (n) => p.locator('#e2Menu .e2-pend-i', { has: p.locator('b', { hasText: n }) });
+  await fila('Paro cardiorrespiratorio').locator('input[type=time]').fill('17:45');
+  await fila('Paro cardiorrespiratorio').locator('input[type=text]').fill('FV, recupera');
+  await fila('Toma de cultivo').locator('input[type=time]').fill('11:20');
+  await fila('Toma de cultivo').locator('input[type=text]').fill('Pseudomonas');
+  await fila('Terapia física (KTM)').locator('input[type=time]').fill('15:00');
+  await fila('Terapia física (KTM)').locator('select').selectOption('3');
+  await fila('Otro evento').locator('input[type=time]').fill('14:00');
+  await fila('Otro evento').locator('input[placeholder="¿Qué evento?"]').fill('EEG');
+  await fila('Otro evento').locator('input[placeholder^="Resultado"]').fill('evaluado por neurología');
+  await fila('Iniciar prono').locator('input[type=time]').fill('16:00');
+  await p.click('#e2Menu .e2-ok');
+  await p.waitForTimeout(300);
   const R = await p.evaluate(() => ({ cultVal: v('fCultVal'), ktmNiv: v('fKTMniv'), cajon: [...document.querySelectorAll('#e2Cajon .e2-caj:not(.hidden)')].map(x => x.id), rcp: $('cProcRCP').checked, rcpHora: v('fRCPhora'), cult: $('cMue').checked, cultHora: v('fCultHora'), prono: $('cPronoEv').checked,
     lista: [...document.querySelectorAll('#e2EvLista li')].map(l => l.querySelector('.e2-ev-h').textContent + ' ' + l.querySelector('.e2-tl-n').textContent), texto: genTexto() }));
   eq('RCP y cultivo quedan en sus campos de siempre (cifras, entrega)', [R.rcp, R.rcpHora, R.cult, R.cultHora], [true, '17:45', true, '11:20']);

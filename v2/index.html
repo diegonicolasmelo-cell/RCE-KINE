@@ -1079,6 +1079,17 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .e2-form-b{display:flex;gap:6px}
 .e2-form-b button{flex:1;min-height:32px;border-radius:7px;font-weight:700;cursor:pointer;border:1px solid #0c8073}
 .e2-ok{background:#0c8073;color:#fff}.e2-no{background:#fff;color:#0c8073}
+.e2-lista{display:flex;flex-direction:column;gap:4px;max-height:320px;overflow-y:auto}
+.e2-grupo{border:1px solid #e3e9ef;border-radius:8px;background:#fff}
+.e2-grupo>summary{cursor:pointer;padding:7px 10px;font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#123a5c}
+.e2-gn{color:#0c8073}
+.e2-op{display:flex;align-items:center;gap:7px;padding:5px 12px;font-size:.8rem;cursor:pointer;border-top:1px solid #f0f3f6}
+.e2-op input{width:16px;height:16px;flex:0 0 auto}
+.e2-op.e2-rojo{color:#b42318;font-weight:700}
+.e2-pend{display:flex;flex-direction:column;gap:8px}
+.e2-pend-i{border:1px solid #e3e9ef;border-radius:8px;padding:7px 8px;background:#fff;display:flex;flex-direction:column;gap:5px;font-size:.8rem}
+.e2-pend-f{display:flex;flex-direction:column;gap:5px}
+.e2-pend-f input,.e2-pend-f select{height:32px;border:1px solid #d5dde6;border-radius:7px;padding:0 8px;font:inherit;font-size:.8rem;box-sizing:border-box;width:100%}
 .e2-cajon{display:flex;flex-direction:column;gap:8px}
 .e2-caj{border:1px solid #dde3ea;border-radius:10px;padding:8px;background:#fff}
 .e2-caj-t{font-size:.62rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#123a5c;margin-bottom:6px}
@@ -6383,44 +6394,64 @@ const _E2_CAT=[
 ];
 let _e2Elegido=null;
 let _e2Ktm=null;   // la KTM agregada con el ＋ en esta sesión (sus datos viven en el bloque de Rehabilitación)
+/* ＋ Agregar evento (29-nov-2026, Diego: «no me gustaría que apareciera todo desplegado de una… el más me abre una
+   lista desplegable, selecciono más de uno, los agrego, y luego les pongo horario»). Paso 1: la lista, plegada por
+   grupo, con casillas. Paso 2: cada elegido con su hora (la de ahora, editable) y resultado o nota. */
 function _e2MasAbrir(){
   const m=$('e2Menu'); if(!m) return;
   if(!m.classList.contains('hidden')){ m.classList.add('hidden'); return; }
-  _e2Elegido=null;
-  m.innerHTML=_E2_CAT.map(([g,items],gi)=>'<div class="e2-cat"><div class="e2-cat-t">'+_escSt(g)+'</div><div class="e2-cat-b">'+
-    items.map(([c,n],ii)=>'<button type="button" data-nodirty class="e2-cat-op'+(c==='rcp'?' e2-rojo':'')+'" onclick="_e2Elegir('+gi+','+ii+')">'+_escSt(n)+'</button>').join('')+'</div></div>').join('')+
-    '<div id="e2Form" class="e2-form hidden"></div>';
+  m.innerHTML='<div class="e2-lista" role="group" aria-label="Eventos para agregar">'+_E2_CAT.map(([g,items],gi)=>
+    '<details class="e2-grupo"><summary>'+_escSt(g)+' <span class="e2-gn" id="e2gn'+gi+'"></span></summary>'+
+    items.map(([c,n],ii)=>'<label class="e2-op'+(c==='rcp'?' e2-rojo':'')+'"><input type="checkbox" data-nodirty data-gi="'+gi+'" data-ii="'+ii+'" onchange="_e2Contar()"> '+_escSt(n)+'</label>').join('')+
+    '</details>').join('')+'</div>'+
+    '<div class="e2-form-b"><button type="button" data-nodirty class="e2-ok" id="e2AgregarSel" disabled onclick="_e2AgregarSel()">Agregar</button>'+
+    '<button type="button" data-nodirty class="e2-no" onclick="$(\'e2Menu\').classList.add(\'hidden\')">Cancelar</button></div>';
   m.classList.remove('hidden');
+}
+function _e2Contar(){
+  const sel=[...document.querySelectorAll('#e2Menu .e2-lista input:checked')];
+  _E2_CAT.forEach((_,gi)=>{ const k=sel.filter(x=>x.dataset.gi==String(gi)).length, e=$('e2gn'+gi); if(e) e.textContent=k?'· '+k:''; });
+  const b=$('e2AgregarSel'); if(b){ b.disabled=!sel.length; b.textContent=sel.length?'Agregar '+sel.length+(sel.length===1?' evento':' eventos'):'Agregar'; }
+}
+let _e2Pend=[];
+function _e2AgregarSel(){
+  const sel=[...document.querySelectorAll('#e2Menu .e2-lista input:checked')].map(x=>{ const [c,n]=_E2_CAT[+x.dataset.gi][1][+x.dataset.ii]; return {c,n}; });
+  if(!sel.length) return;
+  const ahora=new Date(), hh=String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
+  _e2Pend=sel;
+  const m=$('e2Menu');
+  m.innerHTML='<div class="e2-form-t">Hora de cada evento</div><div class="e2-pend">'+sel.map(({c,n},i)=>
+    '<div class="e2-pend-i"><b>'+_escSt(n)+'</b>'+
+    (_E2_DETALLE_PROPIO[c]?'<p class="e2-form-s">Se completa en su detalle (hora, motivo y con qué queda).</p>':
+      '<div class="e2-pend-f"><input type="time" data-nodirty id="e2H'+i+'" value="'+hh+'" aria-label="Hora de '+_escSt(n)+'">'+
+      (c==='otro'?'<input type="text" data-nodirty id="e2N'+i+'" maxlength="120" placeholder="¿Qué evento?" aria-label="Nombre del evento">':'')+
+      (c==='ktm'?'<select data-nodirty id="e2V'+i+'" aria-label="Nivel de KTM"><option value="">Nivel</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>':'')+
+      '<input type="text" data-nodirty id="e2D'+i+'" maxlength="300" placeholder="'+(c==='cult'?'Resultado (si ya está)':'Resultado o nota (opcional)')+'" aria-label="Resultado o nota de '+_escSt(n)+'"></div>')+
+    '</div>').join('')+'</div>'+
+    '<div class="e2-form-b"><button type="button" data-nodirty class="e2-ok" onclick="_e2Confirmar()">Listo</button><button type="button" data-nodirty class="e2-no" onclick="$(\'e2Menu\').classList.add(\'hidden\')">Cancelar</button></div>';
+  const f=m.querySelector('input[type=text],input[type=time]'); if(f) f.focus();
+}
+function _e2Confirmar(){
+  const p=_e2Pend.map((x,i)=>({c:x.c, n:x.n, hora:v('e2H'+i)||'', det:v('e2D'+i)||'', niv:v('e2V'+i)||'', nom:v('e2N'+i)||''}));
+  if(p.some(x=>x.c==='otro'&&!String(x.nom).trim())) return toast('Escribe qué evento fue en «Otro evento».');
+  // La vía aérea abre su detalle: va al final para que quede abierto encima.
+  const orden=[...p.filter(x=>!_E2_DETALLE_PROPIO[x.c]), ...p.filter(x=>_E2_DETALLE_PROPIO[x.c])];
+  for(const x of orden){ if(_e2Aplicar(x)===false) return; }
+  $('e2Menu')?.classList.add('hidden'); _e2Pend=[];
+  try{ $('kf').dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+  _e2Tocado();
 }
 // Solo la vía aérea y la PVE se completan en su propio detalle (motivo, con qué queda): el resto es hora + resultado/nota.
 const _E2_DETALLE_PROPIO={ext:1,autoext:1,accid:1,reintub:1,intub:1,tqt:1,decan:1,pve:1,pveno:1};
-function _e2Elegir(gi,ii){
-  const [c,n]=_E2_CAT[gi][1][ii]; _e2Elegido={c,n};
-  document.querySelectorAll('#e2Menu .e2-cat-op').forEach(b=>b.classList.toggle('on', b.textContent===n));
-  const f=$('e2Form'); if(!f) return;
-  const ahora=new Date(), hh=String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0');
-  const propio=_E2_DETALLE_PROPIO[c];
-  // 29-nov-2026 (Diego): «una casilla de horario, procedimiento, horario y resultado, o una nota».
-  f.innerHTML='<div class="e2-form-t">'+_escSt(n)+'</div>'+
-    (propio?'<p class="e2-form-s">Se completa en su detalle (hora, motivo y con qué queda).</p>':
-      '<div class="e2-form-f"><label class="e2-lbl">Hora<input type="time" id="e2Hora" data-nodirty value="'+hh+'" aria-label="Hora del evento"></label>'+
-      (c==='otro'?'<label class="e2-lbl">Evento o procedimiento<input type="text" id="e2Nom" data-nodirty maxlength="120" placeholder="Ej.: Fibrobroncoscopía" aria-label="Nombre del evento"></label>':'')+
-      (c==='ktm'?'<label class="e2-lbl">Nivel de KTM<select id="e2Niv" data-nodirty aria-label="Nivel de KTM"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>':'')+
-      '<label class="e2-lbl">'+(c==='cult'?'Resultado (si ya está)':'Resultado o nota (opcional)')+'<input type="text" id="e2Det" data-nodirty maxlength="300" aria-label="Resultado o nota"></label></div>')+
-    '<div class="e2-form-b"><button type="button" data-nodirty class="e2-ok" onclick="_e2Agregar()">Agregar</button><button type="button" data-nodirty class="e2-no" onclick="$(\'e2Menu\').classList.add(\'hidden\')">Cancelar</button></div>';
-  f.classList.remove('hidden');
-  const h=$('e2Nom')||$('e2Det'); if(h) h.focus();
-}
-function _e2Agregar(){
-  if(!_e2Elegido) return;
-  const {c,n}=_e2Elegido, hora=v('e2Hora')||'', det=String(v('e2Det')||'').trim();
+function _e2Aplicar(p){
+  const {c,n}=p, hora=p.hora||'', det=String(p.det||'').trim();
   const marcar=(id,fn)=>{ const e=$(id); if(e&&!e.checked){ e.checked=true; try{ fn&&fn(); }catch(x){} } };
   const fijar=(id,val)=>{ const e=$(id); if(e&&val!==undefined&&val!==''){ e.value=val; } };
   const abrir=w=>{ const el=$(w); if(el){ el.classList.remove('hidden'); } };
   if(c==='ext'||c==='autoext'||c==='accid'){ setEventoVA('ext'); }
   else if(c==='reintub'||c==='intub'||c==='tqt'||c==='decan'){ setEventoVA(c); }
   else if(c==='pve'||c==='pveno'){ _e2VA(true); const d=$('dPVE'); if(d) d.scrollIntoView({block:'center'}); }
-  else if(c==='ktm'||c==='ktmno'){ setKTMstate(c==='ktm'?'r':'n'); const niv=v('e2Niv'); if(c==='ktm'&&niv){ try{ setKTMniv(niv); }catch(e){} }
+  else if(c==='ktm'||c==='ktmno'){ setKTMstate(c==='ktm'?'r':'n'); const niv=p.niv||''; if(c==='ktm'&&niv){ try{ setKTMniv(niv); }catch(e){} }
     // El bloque de Rehabilitación ya narra la KTM: aquí solo queda en la línea de tiempo; la nota, si hay, se narra.
     _e2Ktm={h:hora,n:n+(c==='ktm'&&niv?' nivel '+niv:''),c};
     if(det){ ANOTS=(ANOTS||[]).filter(x=>x.k!==c); ANOTS.push({t:n+': '+det,h:hora,k:c}); anotRender(); } }
@@ -6439,14 +6470,12 @@ function _e2Agregar(){
     if(c==='rcp'){ fijar('fRCPhora',hora); fijar('fRCPdet',det); }
     ANOTS=(ANOTS||[]).filter(x=>x.k!==c); ANOTS.push({t:n+(det?': '+det:''),h:hora,k:c}); anotRender(); }
   else { // sin campo propio: anotación narrada con su hora (queda en el texto y en la historia clínica)
-    const nom=c==='otro'?String(v('e2Nom')||'').trim():n;
-    if(!nom){ toast('Escribe qué evento fue.'); return; }
-    if((ANOTS||[]).length>=8){ toast('⚠️ Máximo 8 eventos escritos por turno'); return; }
+    const nom=c==='otro'?String(p.nom||'').trim():n;
+    if(!nom){ toast('Escribe qué evento fue.'); return false; }
+    if((ANOTS||[]).length>=8){ toast('⚠️ Máximo 8 eventos escritos por turno'); return false; }
     ANOTS.push({t:nom+(det?': '+det:''),h:hora}); anotRender();
   }
-  $('e2Menu')?.classList.add('hidden'); _e2Elegido=null;
-  try{ $('kf').dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
-  _e2Tocado();
+  return true;
 }
 function _e2CorrAbrir(btn, anular){
   const li=btn.closest('li'); if(!li || li.querySelector('.e2-corr')) return;

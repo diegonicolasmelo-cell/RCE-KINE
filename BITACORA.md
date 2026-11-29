@@ -85,6 +85,12 @@ Solo cambia el index: sin esquema, sin servidor.
     sticky de la primera columna) y su rótulo vertical quedaba suelto en la esquina de la pantalla. Ahora es
     `relative`, y la prueba de punta a punta verifica que el rótulo quede pegado a su columna.
 
+- **＋ en dos pasos** (mismo día, Diego: «no me gustaría que apareciera todo desplegado de una… el más me abre una lista
+  desplegable, selecciono más de uno, los agrego y luego les pongo horario»): el ＋ abre la lista **plegada por
+  grupo** con casillas; el botón cuenta los elegidos («Agregar 3 eventos»); después cada uno pide su hora (la de
+  ahora, editable) y resultado o nota (KTM: nivel; «Otro»: el nombre). «Listo» los aplica todos con `_e2Aplicar`
+  (la vía aérea al final, para que su detalle quede abierto encima).
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.
