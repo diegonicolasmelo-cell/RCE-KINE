@@ -49,6 +49,12 @@ Solo cambia el index: sin esquema, sin servidor.
 - Guardias: `evolucion_eventos_mas.js` (nueva) y `evolucion_grilla.js` (al día con las pilas). Batería 159/160 (la
   roja es `hoja_registro_dia`, fuentes de esta máquina; igual sin el cambio).
 
+- **Historia de la entrega como texto libre** (mismo día, Diego: «mil palabras es muy poco, que sea texto libre, y
+  poder navegar con scroll»): el tope pasa de 1000 a 20 000 letras en los cuatro lados (RCE `HIST_MAX`, servidor
+  `HISTORIA_MAX`, celular `HISTORIA_MAX`); 20 000 solo protege la celda de la planilla (50 000). El contador dice
+  «N letras» sin tope a la vista. El modal del RCE es más ancho y su cuerpo hace scroll; el cuadro de texto crece
+  hasta 60 % de la pantalla y desde ahí se recorre. Se pega también **servicios** (cambió `svc_kaptus.gs`).
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.

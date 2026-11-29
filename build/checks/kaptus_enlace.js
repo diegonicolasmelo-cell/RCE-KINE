@@ -227,7 +227,7 @@ const H = (extra) => P(Object.assign({ accion: 'guardarHistoria', token: 'llave-
 eq('sin llave no', P({ accion: 'guardarHistoria', token: 'x', cama: 3, texto: 'a' }).error, 'TOKEN_INVALIDO');
 eq('vacía no borra la historia', H({ texto: '   ' }).error, 'HISTORIA_VACIA');
 eq('cama sin paciente se rechaza', H({ cama: 4, texto: 'Ingresa por neumonía.' }).error, 'CAMA_VACIA');
-eq('más de 1000 letras se rechaza', H({ texto: 'x'.repeat(1001) }).error, 'HISTORIA_LARGA');
+eq('más de 20000 letras se rechaza', H({ texto: 'x'.repeat(20001) }).error, 'HISTORIA_LARGA');
 r = H({ texto: 'Ingresa por neumonía grave, RUT 12.345.678-5. Intubado el 23-10.' });
 eq('se guarda con la firma de quien la dictó y sin el RUT', [r.ok, r.firma, /12\.345/.test(r.texto), cama(3).HISTORIA_FIRMA], [true, 'DMV', false, 'DMV']);
 eq('…y es la misma que lee la entrega', P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [3] }).historias[0].texto, r.texto);

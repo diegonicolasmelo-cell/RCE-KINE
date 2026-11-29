@@ -1,7 +1,7 @@
 // historia_entrega.js — Guardia de la «Historia para la entrega» (RCE by Kaptus,
 // 22-nov-2026). Fija las reglas que decidió Diego:
 //   1. Se guarda SIN nombre ni RUT: el RCE los reemplaza por «Paciente».
-//   2. Hasta 1000 letras (25-nov-2026); la firma no se pide (la pone el PC); texto vacío la borra.
+//   2. Texto libre: hasta 20 000 letras (29-nov-2026, «mil es muy poco»); la firma no se pide (la pone el PC); texto vacío la borra.
 //   3. Es del episodio: viaja en el traslado a cama vacía y se borra al egreso.
 //   4. La puerta para Kaptus exige la llave del enlace y el interruptor, y solo
 //      entrega camas ocupadas con historia.
@@ -40,9 +40,9 @@ eq('fecha de hoy', cama(5).HISTORIA_FECHA, SIM.fecha);
 
 console.log('\n2 · Tope, firma y borrar');
 { const antes = cama(5).HISTORIA_ENTREGA;
-  eq('1000 letras se aceptan (ya no hay tope de 600)', G({ idCama: '5', firma: 'MCC', texto: 'x'.repeat(1000) }).ok, true);
+  eq('5000 letras se aceptan (texto libre, ya no hay tope de 1000)', G({ idCama: '5', firma: 'MCC', texto: 'x'.repeat(5000) }).ok, true);
   cama(5).HISTORIA_ENTREGA = antes; }
-eq('más de 1000 se rechaza', G({ idCama: '5', firma: 'MCC', texto: 'x'.repeat(1001) }).ok, false);
+eq('más de 20000 se rechaza (protege la celda)', G({ idCama: '5', firma: 'MCC', texto: 'x'.repeat(20001) }).ok, false);
 { const antes = cama(5).HISTORIA_ENTREGA, fAntes = cama(5).HISTORIA_FIRMA;
   eq('sin firma se guarda igual (no se pide)', G({ idCama: '5', firma: '', texto: 'algo' }).ok, true);
   cama(5).HISTORIA_ENTREGA = antes; cama(5).HISTORIA_FIRMA = fAntes; }
