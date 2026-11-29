@@ -55,6 +55,20 @@ Solo cambia el index: sin esquema, sin servidor.
   «N letras» sin tope a la vista. El modal del RCE es más ancho y su cuerpo hace scroll; el cuadro de texto crece
   hasta 60 % de la pantalla y desde ahí se recorre. Se pega también **servicios** (cambió `svc_kaptus.gs`).
 
+- **Zona de eventos limpia** (mismo día, Diego: «debe estar limpia de cualquier rastro anterior… una casilla de
+  horario, procedimiento, horario y resultado, o una nota… la kine motora también como evento»): el ＋ pide
+  siempre lo mismo — hora · resultado o nota — y la KTM además su nivel. Los bloques de detalle (RCP, cultivo,
+  cambio de tubo) ya no se ven en la columna: el ＋ llena sus campos por detrás. Solo la vía aérea y la PVE abren
+  su detalle propio (motivo, con qué queda: lo exigen las cifras). Queda a la vista la franja de posición
+  únicamente mientras el paciente ESTÁ en prono (sus horas son estado, no formulario).
+  · Cultivo con resultado ya escrito: el texto dice «Se toma muestra para cultivo, resultado: X» y no «resultado
+    pendiente» + «Resultado de cultivo: X».
+  · KTM del ＋: la narra el bloque de Rehabilitación (no se repite); en la línea de tiempo queda con su hora
+    (marca local `_e2Ktm`, de la sesión).
+- **Kaptus · avisos de filtro con «Cambiar»**: en la campana, un aviso de HME/TrachCare/HEPA (vencido, por vencer
+  o hallado en la ronda) dice «Cambiar ›» en vez de «Monitorizar ›»; abre «Cambiado hoy · etiqueta dd-mm» (un
+  toque, con la fecha de HOY) o «Se cambió otro día». Registra el mismo evento que Eventos y el aviso se va solo.
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.

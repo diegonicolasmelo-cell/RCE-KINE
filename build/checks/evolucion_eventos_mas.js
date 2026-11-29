@@ -47,14 +47,18 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   const cat = await p.evaluate(() => { $('e2Mas').click(); const r = [...document.querySelectorAll('#e2Menu .e2-cat-t')].map(x => x.textContent); $('e2Mas').click(); return r; });
   eq('el ＋ trae el catálogo del celular, agrupado igual', cat, ['Vía aérea', 'Kinesiterapia', 'Posición', 'Procedimientos', 'Críticos', 'Otro']);
   await mas('Paro cardiorrespiratorio', async () => { await p.fill('#e2Hora', '17:45'); await p.fill('#e2Det', 'FV, recupera'); });
-  await mas('Toma de cultivo', async () => { await p.fill('#e2Hora', '11:20'); });
+  await mas('Toma de cultivo', async () => { await p.fill('#e2Hora', '11:20'); await p.fill('#e2Det', 'Pseudomonas'); });
+  await mas('Terapia física (KTM)', async () => { await p.fill('#e2Hora', '15:00'); await p.selectOption('#e2Niv', '3'); });
   await mas('Otro evento (escribirlo)', async () => { await p.fill('#e2Hora', '14:00'); await p.fill('#e2Nom', 'EEG'); await p.fill('#e2Det', 'evaluado por neurología'); });
   await mas('Iniciar prono', async () => { await p.fill('#e2Hora', '16:00'); });
-  const R = await p.evaluate(() => ({ rcp: $('cProcRCP').checked, rcpHora: v('fRCPhora'), cult: $('cMue').checked, cultHora: v('fCultHora'), prono: $('cPronoEv').checked,
+  const R = await p.evaluate(() => ({ cultVal: v('fCultVal'), ktmNiv: v('fKTMniv'), cajon: [...document.querySelectorAll('#e2Cajon .e2-caj:not(.hidden)')].map(x => x.id), rcp: $('cProcRCP').checked, rcpHora: v('fRCPhora'), cult: $('cMue').checked, cultHora: v('fCultHora'), prono: $('cPronoEv').checked,
     lista: [...document.querySelectorAll('#e2EvLista li')].map(l => l.querySelector('.e2-ev-h').textContent + ' ' + l.querySelector('.e2-tl-n').textContent), texto: genTexto() }));
   eq('RCP y cultivo quedan en sus campos de siempre (cifras, entrega)', [R.rcp, R.rcpHora, R.cult, R.cultHora], [true, '17:45', true, '11:20']);
+eq('29-nov: el ＋ es hora + resultado/nota; el cultivo guarda su resultado y la KTM su nivel', [R.cultVal, R.ktmNiv], ['Pseudomonas', '3']);
+  eq('29-nov: la zona queda limpia: sin bloques de detalle (RCP, cultivo, tubo) a la vista', R.cajon.filter(x => x !== 'e2cPos'), []);
   eq('la línea de tiempo queda en orden de hora, sin repetir el prono que ya trajo el celular', R.lista,
-    ['09:40 PVE superada', '11:20 Toma de cultivo', '13:05 Iniciar prono', '14:00 EEG: evaluado por neurología', '17:45 Paro cardiorrespiratorio: FV, recupera']);
+    ['09:40 PVE superada', '11:20 Toma de cultivo · Pseudomonas', '13:05 Iniciar prono', '14:00 EEG: evaluado por neurología', '15:00 Terapia física (KTM) nivel 3', '17:45 Paro cardiorrespiratorio: FV, recupera']);
+  eq('el texto no repite la KTM y el cultivo dice su resultado (no «pendiente»)', [(R.texto.match(/KTM/g) || []).length, /Se toma muestra para cultivo, resultado: Pseudomonas/.test(R.texto), /resultado pendiente/.test(R.texto)], [1, true, false]);
   eq('los eventos agregados arman el texto con su hora', [/EEG: evaluado por neurología a las 14:00/.test(R.texto), /Paro cardiorrespiratorio: FV, recupera a las 17:45/.test(R.texto), /cultivo/.test(R.texto)], [true, true, true]);
   const Q = await p.evaluate(() => { const li = [...document.querySelectorAll('#e2EvLista li')].find(l => /Paro/.test(l.textContent)); li.querySelector('button[title="Quitar este evento"]').click();
     return { rcp: $('cProcRCP').checked, anots: ANOTS.map(a => a.t) }; });
