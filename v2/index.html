@@ -3081,14 +3081,14 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
      los valores ya están guardados, aquí solo se les pone la cama. -->
 <!-- 📝 HISTORIA PARA LA ENTREGA (RCE by Kaptus, 22-nov-2026, Diego): el resumen que
      se copia de ALMA. El teléfono lo muestra en la Entrega. Se guarda sin nombre ni RUT. -->
-<div class="tlmodal" id="histMod" role="dialog" aria-modal="true" aria-labelledby="histTit" style="width:min(620px,94vw);max-height:92vh;">
+<div class="tlmodal" id="histMod" role="dialog" aria-modal="true" aria-labelledby="histTit" style="width:min(760px,94vw);max-height:92vh;display:flex;flex-direction:column;">
   <div class="phdr">
     <div class="ptitle" id="histTit">📝 Historia para la entrega</div>
     <button class="xbtn" onclick="historiaCerrar()" aria-label="Cerrar">×</button>
   </div>
-  <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;">
+  <div style="padding:12px 16px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;">
     <div style="font-size:.78rem;color:#475569;">Pega el resumen de ALMA o escribe un punteo: quién es y por qué está en la UCI. Se ve en la Entrega del celular. Al guardar, el nombre y el RUT del paciente se cambian por «Paciente».</div>
-    <textarea id="histTxt" rows="10" maxlength="1000" style="width:100%;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
+    <textarea id="histTxt" rows="14" maxlength="20000" style="width:100%;box-sizing:border-box;min-height:220px;max-height:60vh;overflow-y:auto;font:inherit;font-size:.88rem;padding:8px;border:1px solid #cbd5e1;border-radius:8px;resize:vertical;" oninput="historiaContar()"></textarea>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <span id="histCnt" style="font-size:.75rem;color:#64748b;">0 letras</span>
       <span id="histSello" style="font-size:.75rem;color:#64748b;"></span>
@@ -20123,10 +20123,10 @@ function historiaFirma(){
   if(!f) try{ f=localStorage.getItem('rce_firma_tarjeta')||''; }catch(e){}
   return String(f).trim();
 }
-const HIST_MAX=1000;   // 25-nov-2026 (Diego): «aumenta… a 1000 letras»
+const HIST_MAX=20000;  // 29-nov-2026 (Diego): «mil palabras es muy poco, que sea texto libre» (tope = celda de la planilla)
 function historiaContar(){
   const n=($('histTxt').value||'').trim().length, e=$('histCnt');
-  e.textContent=n+' / '+HIST_MAX+' letras'; e.style.color=n>HIST_MAX?'#b91c1c':'#64748b';
+  e.textContent=n+' letras'; e.style.color=n>HIST_MAX?'#b91c1c':'#64748b';
 }
 /** Datos personales que no son clínicos (Diego, 22-nov-2026): la historia de la entrega debe ser
  *  clínica. No bloquea: avisa qué encontró y pregunta. El nombre y el RUT los quita el servidor. */

@@ -7778,7 +7778,9 @@ function kaptusGenerarLlaveEnlace() {
 //     ninguno de los dos la guarda.
 
 // 24-nov-2026 (Diego: «600 caracteres se hace muy corto»). 25-nov-2026: «a 1000 letras».
-var HISTORIA_MAX = 1000;
+// 29-nov-2026 (Diego: «mil palabras es muy poco, que sea texto libre»): el tope solo protege la celda de
+// la planilla (50 000 caracteres).
+var HISTORIA_MAX = 20000;
 var _RE_RUT_TEXTO = /\b\d{1,2}\.?\d{3}\.?\d{3}\s*-?\s*[\dkK]\b/g;
 
 /** Quita el nombre (completo y cada parte de 3+ letras) y cualquier RUT. */
