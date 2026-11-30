@@ -1132,6 +1132,10 @@ table.rhb2 .rl{width:128px;text-align:left;}
 #gSASmeta{display:none !important}
 #kf.evo-grilla #fcUpot{display:none !important}
 #dCuff{display:none !important}   /* 30-nov-2026 (Diego): el cuff sale por ahora; vuelve con la pauta de prevención de NAVM de coordinación */
+/* 🌬️ Ventilación en resumen: la línea y, si hay paciente en prono, nada más (la posición vive en eventos). La
+   desvinculación es evento (columna de eventos y ＋). */
+#fcVent2.e2-res > .fcard-body > *:not(#e2VentRes){display:none !important}
+#kf.evo-grilla #dDesvincSec{display:none !important}
 /* 🫁 Vía aérea en resumen: la línea y el botón de detalle (para quien anota sin celular). */
 #fcGen.e2-res > .fcard-body > *:not(#e2VARes):not(:has(#e2VAbtn)):not(#e2VAbtn){display:none !important}
 #fcGen.e2-res :has(> #e2VAbtn) > *:not(#e2VAbtn):not(#e2VARes){display:none !important}
@@ -1151,6 +1155,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .e2-vista button{border:1px solid #c7d3d6;background:#fff;color:#1c2733;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.78rem;cursor:pointer}
 .e2-vista button.on{background:#0c8073;border-color:#0c8073;color:#fff}
 .e2nr-sep{color:#9aa8aa}
+.e2nr-gsa{border-left:3px solid #dde3ea;padding-left:8px;font-size:.88rem}
 #fcSed.e2-res .e2-coop-fila:not(.falta-s5q){display:none !important}
 #fcSed.e2-res .e2-coop-fila > .col:not(#gS5Qw){display:none !important}
 .e2-neuro-res{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
@@ -6347,7 +6352,7 @@ function _e2Locales(){
   const cel=_e2Cel(), L=[], ck=id=>!!($(id)&&$(id).checked), hay=cel.length>0;
   // Lo que el celular ya trae (y prellenó en el formulario) no se repite como evento agregado aquí.
   const celN=cel.map(e=>String(e.nombre||e.codigo||'').toLowerCase()).join(' | ');
-  const DUP=[/prono|pronaci/,/supin/,/cultivo/,/cambio de tubo/,/paro|rcp/,/imagenolog/,/pabell/,/asistencia/];
+  const DUP=[/gsa|gasometr/,/desvincul/,/reconex/,/prono|pronaci/,/supin/,/cultivo/,/cambio de tubo/,/paro|rcp/,/imagenolog/,/pabell/,/asistencia/];
   const add=(h,n,abrir,quitar)=>{ const nl=String(n).toLowerCase(); if(DUP.some(r=>r.test(nl)&&r.test(celN))) return; L.push({h:h||'',n,abrir,quitar,loc:true}); };
   const ligada=k=>(ANOTS||[]).some(x=>x.k===k);
   if(ck('cProcRCP')&&!ligada('rcp')) add(v('fRCPhora'),'Paro cardiorrespiratorio'+(v('fRCPciclos')?' · '+v('fRCPciclos')+' ciclos':''),null,()=>_e2Desmarcar('cProcRCP',hRCP));
@@ -6355,6 +6360,9 @@ function _e2Locales(){
   if(ck('cCambioTOT')) add('','Cambio de tubo'+(v('fCambioTOTmot')?' · '+v('fCambioTOTmot'):''),null,()=>_e2Desmarcar('cCambioTOT',toggleCambioTOT));
   if(ck('cPronoEv')) add(v('fPronoHora'),'Inicio de prono',null,()=>{ _e2Desmarcar('cPronoEv',()=>{hPos();_renderAutoProcs();}); });
   if(ck('cSupinoEv')) add(v('fSupinoHora'),'Supinación',null,()=>{ _e2Desmarcar('cSupinoEv',()=>{hPos();_renderAutoProcs();}); });
+  if(ck('cGSA')) add(v('fGsaHora'),'Gasometría arterial'+(v('r_pafi')?' · PaFi '+v('r_pafi'):''),null,()=>_e2Desmarcar('cGSA',hGSA));
+  if(ck('cDesvinc')) add(v('fDesvincHora'),'Desvinculación de VM'+(v('fDesvincA')?' a '+v('fDesvincA'):''),null,()=>{ _e2Desmarcar('cDesvincRecon',hDesvincRecon); _e2Desmarcar('cDesvinc',hDesvinc); });
+  if(ck('cDesvincRecon')) add(v('fDesvincHoraRecon'),'Reconexión a VM',null,()=>_e2Desmarcar('cDesvincRecon',hDesvincRecon));
   if(ck('cUPOT')&&!ligada('upot')) add('','Seguimiento por UPOT'+(v('fApneaTest')?' · test de apnea '+v('fApneaTest').toLowerCase():''),null,()=>{ _e2Desmarcar('cUPOT',()=>hide('dUpotDet')); const m=$('cUPOTmed'); if(m) m.checked=false; });
   if(ck('cProcImagen')&&!ligada('imagen')) add('','Traslado a imagenología',null,()=>_e2Desmarcar('cProcImagen',_renderAutoProcs));
   if(ck('cProcPabellon')&&!ligada('pabellon')) add('','Traslado a pabellón',null,()=>_e2Desmarcar('cProcPabellon',_renderAutoProcs));
@@ -6414,10 +6422,10 @@ function _e2AbrirDet(i){ const w=_e2Abrir[i]; if(w==='va'){ _e2VA(true); return;
 const _E2_CAT=[
   ['Vía aérea',[['ext','Extubación'],['ext','Extubación fuera de protocolo'],['autoext','Autoextubación'],['accid','Extubación accidental'],
     ['reintub','Reintubación'],['intub','Intubación'],['tqt','Traqueostomía'],['decan','Decanulación'],['pve','PVE'],['pveno','PVE no realizada'],
-    ['tubo','Cambio de tubo'],['anot','Ajustar posición del tubo'],['anot','Cambio de cánula']]],
+    ['tubo','Cambio de tubo'],['desvinc','Desvinculación de VM (tubo T / HME)'],['recon','Reconexión a VM'],['anot','Ajustar posición del tubo'],['anot','Cambio de cánula']]],
   ['Kinesiterapia',[['ktm','Terapia física (KTM)'],['ktmno','Terapia física no realizada'],['imt','IMT (entrenamiento muscular inspiratorio)'],['edu','Educación']]],
   ['Posición',[['prono','Iniciar prono'],['supino','Supinar']]],
-  ['Procedimientos',[['anot','Asistencia en fibrobroncoscopía'],['cult','Toma de cultivo'],['imagen','Traslado a imagenología'],['pabellon','Traslado a pabellón'],
+  ['Procedimientos',[['anot','Asistencia en fibrobroncoscopía'],['cult','Toma de cultivo'],['gsa','Gasometría arterial (GSA)'],['imagen','Traslado a imagenología'],['pabellon','Traslado a pabellón'],
     ['asist','Asistencia en procedimiento'],['anot','Cambio de filtro HME'],['anot','Cambio de TrachCare'],['anot','Cambio de filtro HEPA']]],
   ['Críticos',[['rcp','Paro cardiorrespiratorio'],['upot','Seguimiento por UPOT'],['anot','Evento centinela u otro evento adverso']]],
   ['Otro',[['otro','Otro evento (escribirlo)']]]
@@ -6486,6 +6494,10 @@ function _e2Aplicar(p){
     // El bloque de Rehabilitación ya narra la KTM: aquí solo queda en la línea de tiempo; la nota, si hay, se narra.
     _e2Ktm={h:hora,n:n+(c==='ktm'&&niv?' nivel '+niv:''),c};
     if(det){ ANOTS=(ANOTS||[]).filter(x=>x.k!==c); ANOTS.push({t:n+': '+det,h:hora,k:c}); anotRender(); } }
+  else if(c==='gsa'){ // 30-nov-2026 (Diego: «la gasometría sí se queda con un más»): abre sus casillas en Ventilación.
+    marcar('cGSA',hGSA); fijar('fGsaHora',hora); const vc=$('fcVent2'); if(vc){ vc.dataset.corregir='1'; setTimeout(()=>$('fGsaPh')?.scrollIntoView({behavior:'smooth',block:'center'}),50); } }
+  else if(c==='desvinc'){ marcar('cDesvinc',hDesvinc); fijar('fDesvincHora',hora); if(det) fijar('fDesvincDet',det); }
+  else if(c==='recon'){ marcar('cDesvinc',hDesvinc); marcar('cDesvincRecon',hDesvincRecon); fijar('fDesvincHoraRecon',hora); }
   else if(c==='upot'){ // 29-nov-2026 (Diego): UPOT como evento; los campos de siempre por detrás.
     marcar('cUPOT',()=>show('dUpotDet')); if(p.niv) fijar('fApneaTest',p.niv); const m=$('cUPOTmed'); if(m) m.checked=true;
     if(det||hora){ ANOTS=(ANOTS||[]).filter(x=>x.k!=='upot'); ANOTS.push({t:'Seguimiento por UPOT'+(p.niv?', test de apnea '+p.niv.toLowerCase():'')+(det?': '+det:''),h:hora,k:'upot'}); anotRender(); } }
@@ -6646,11 +6658,45 @@ function _e2VAResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
+/** 🌬️ Ventilación como resumen para confirmar (30-nov-2026, Diego): tres líneas como en la hoja — soporte y modo
+ *  con la sincronía; los parámetros que usa el modo; la mecánica. ΔP y compliance solo en modo CONTROLADO y
+ *  sincrónico (en CPAP/PS no hay meseta: no aplican). La GSA, si la hay, en su línea con la PaFi ANOTADA. */
+function _e2VentResumen(){
+  const card=$('fcVent2'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
+  const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
+  let res=$('e2VentRes');
+  if(!res){ res=document.createElement('div'); res.id='e2VentRes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
+  const k=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||null, d=(k&&k.datos)||{};
+  const kap=!!(d.VENT_SOPORTE||d.VENT_MODO), corr=card.dataset.corregir==='1', form=_e2Vista()==='form';
+  const on=kap && !corr && !form;
+  card.classList.toggle('e2-res', on);
+  const num=x=>String(x).replace('.',','), val=id=>{ const e=$(id); return e ? String(e.value||'').trim() : ''; };
+  const it=(et,x,u)=>x!==''&&x!==undefined&&x!==null?'<span>'+et+' <b>'+_escSt(num(x))+'</b>'+(u?_escSt(u):'')+'</span>':'';
+  const modo=v('fModo')||d.VENT_MODO||'', sop=v('fSop')||d.VENT_SOPORTE||'';
+  const asinc=(v('sAdapt')||'')==='Asincrónico' || d.KAP_ASINCRONICO===true || String(d.KAP_ASINCRONICO).toLowerCase()==='true';
+  const ctrl=['ACVC','ACPC'].includes(modo);
+  const mlkg=d.CALC_ML_KG?' <span class="e2nr-m">('+_escSt(num(d.CALC_ML_KG))+' ml/kg)</span>':'';
+  const vt=val('r_vt'), fr=val('r_fr');
+  const l2=[vt?'<span>VT <b>'+_escSt(vt)+'</b>'+mlkg+'</span>':'', it('FR',fr), it('PS',val('r_ps')), it('PEEP',val('r_peep')), it('IPAP',val('r_ipap')), it('EPAP',val('r_epap')),
+    it('Flujo',val('r_flujo'),' L/min'), it('O₂',val('r_litros'),' L/min'), it('FiO₂',val('r_fio2'),'%'), it('SpO₂',val('r_spo2'),'%')].join('');
+  const l3=[it('Pmax',val('r_pmax')), ctrl&&!asinc?it('Ppl',val('r_ppl')):'', ctrl&&!asinc?it('ΔP',d.CALC_DP):'', ctrl&&!asinc?it('Cest',d.CALC_CESR):'',
+    it('Vol. min',d.CALC_VOL_MIN), !ctrl?it('Tobin',d.CALC_TOBIN):''].join('');
+  const gsa=$('cGSA')?.checked ? [it('pH',val('fGsaPh')),it('PaO₂',val('fGsaPao2')),it('PaCO₂',val('fGsaPaco2')),it('HCO₃',val('fGsaHco3')),it('Lactato',val('fGsaLact'))].join('') : '';
+  const pafi=val('r_pafi');
+  const html=on
+    ? '<div class="e2nr-l"><b>'+_escSt([sop,modo].filter(Boolean).join(' · '))+'</b>'+(modo?'<span class="e2nr-m"'+(asinc?' style="color:#9a5b00;font-weight:700"':'')+'>'+(asinc?'asincrónico':'sincrónico')+'</span>':'')+'</div>'+
+      (l2?'<div class="e2nr-l">'+l2+'</div>':'')+(l3?'<div class="e2nr-l">'+l3+'</div>':'')+
+      ((gsa||pafi)?'<div class="e2nr-l e2nr-gsa"><span class="e2nr-m">GSA'+(val('fGsaHora')?' '+_escSt(val('fGsaHora')):'')+'</span>'+gsa+(pafi?'<span>PaFi <b>'+_escSt(num(pafi))+'</b></span>':'')+'</div>':'')+
+      '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcVent2\').dataset.corregir=\'1\';_e2VentResumen()">Corregir</button>'
+    : (kap&&corr&&!form ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcVent2\').dataset.corregir=\'\';_e2VentResumen()">Ver resumen</button>' : '');
+  if(res.innerHTML!==html) res.innerHTML=html;
+  res.classList.toggle('hidden', !html);
+}
 /** Cómo prefiere evolucionar quien usa ESTE navegador (30-nov-2026, Diego: «a los que ocupan el RCE, la
  *  posibilidad de evolucionar como el RCE antiguo o desde el celular»): «cel» = resúmenes del celular para
  *  confirmar; «form» = el formulario completo de siempre. Se recuerda en el navegador. */
 function _e2Vista(){ try{ return localStorage.getItem('rceVistaEvo')==='form'?'form':'cel'; }catch(e){ return 'cel'; } }
-function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo','fcGen'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); }
+function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo','fcGen','fcVent2'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); }
 function _e2VistaSwitch(){
   const evo=$('evo2'); if(!evo) return;
   let w=$('e2Vista');
@@ -6701,13 +6747,13 @@ function _e2NeuroResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); } }catch(e){} }, 1000);
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
   kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
   if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); _e2EvDe=undefined; _e2Ktm=null;
-    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); ['fcSed','fcHemo','fcGen'].forEach(id=>{ const c=$(id); if(c){ c.dataset.corregir=''; c.dataset.estadoTocado=''; } }); const ht=$('cHTrend'); if(ht&&ht.checked){ ht.checked=false; ht.dispatchEvent(new Event('change',{bubbles:true})); } const htt=$('fHTT'); if(htt) htt.value=''; }
+    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); ['fcSed','fcHemo','fcGen','fcVent2'].forEach(id=>{ const c=$(id); if(c){ c.dataset.corregir=''; c.dataset.estadoTocado=''; } }); const ht=$('cHTrend'); if(ht&&ht.checked){ ht.checked=false; ht.dispatchEvent(new Event('change',{bubbles:true})); } const htt=$('fHTT'); if(htt) htt.value=''; }
   if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
     if(typeof setRuidosExtra==='function') setRuidosExtra('');
@@ -7694,6 +7740,14 @@ function _kaptusEventosAlFormulario(k){
   [['fTOTn',dk.KAP_TOT_N],['fTOTcm',dk.KAP_TOT_CM],['fTQTn',dk.KAP_TQT_N],['fTQTt',dk.KAP_TQT_TIPO]].forEach(([id,val])=>{
     if(val===undefined||val===null||val==='') return; const e=$(id); if(!e || v(id)) return;
     if(e.tagName==='SELECT'){ const t=String(val).replace(',','.'); const t2=/^\d+$/.test(t)?t+'.0':t; if(!opcion(id,t)) opcion(id,t2); } else { e.value=String(val); marca(id); } });
+  // 30-nov-2026: la gasometría anotada en el celular llena la GSA y la PaFi (anotada, no calculada).
+  const gsa=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='GSA').pop();
+  if(gsa){ const g=gsa.datos||{}, pon=(id,x)=>{ const e=$(id); if(e && x!==undefined && x!==null && x!=='' && !String(e.value||'').trim()){ e.value=String(x); marca(id); return true; } return false; };
+    const hayGas=['gsa_ph','gsa_pao2','gsa_paco2','gsa_hco3','gsa_eb','gsa_lact','gsa_sao2','gsa_fio2'].some(x=>g[x]!==undefined);
+    if(hayGas){ const c=$('cGSA'); if(c && !c.checked){ c.checked=true; try{ hGSA(); }catch(x){} }
+      pon('fGsaHora',gsa.hora); pon('fGsaPh',g.gsa_ph); pon('fGsaPao2',g.gsa_pao2); pon('fGsaPaco2',g.gsa_paco2); pon('fGsaHco3',g.gsa_hco3);
+      pon('fGsaEb',g.gsa_eb); pon('fGsaLact',g.gsa_lact); pon('fGsaSao2',g.gsa_sao2); pon('fGsaFio2',g.gsa_fio2); try{ interpGSA(); }catch(x){} }
+    if(pon('r_pafi',g.gsa_pafi)) hecho.push('PaFi '+g.gsa_pafi); else if(hayGas) hecho.push('GSA '+gsa.hora); }
   // 29-nov-2026: el S5Q volvió al celular como evaluación; ≥3 coopera.
   const s5q=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='S5Q').pop();
   if(s5q && !v('fS5Q')){

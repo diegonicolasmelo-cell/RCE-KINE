@@ -141,6 +141,16 @@ Solo cambia el index: sin esquema, sin servidor.
     ajustable — en el celular (TQT y cambio de cánula) y en el RCE (sin el 6,0).
   · **Cuff fuera** por ahora: vuelve con la pauta de prevención de NAVM que hará coordinación.
 
+- **Ventilación depurada (30-nov-2026)**, decisiones de Diego sobre https://claude.ai/artifact/9G6hzxcVEHScGJwhn8MWea:
+  · **Resumen** (`_e2VentResumen`): soporte · modo · sincronía; los parámetros que usa el modo; la mecánica. **ΔP y
+    Cest solo en modo controlado (ACVC/ACPC) y sincrónico** (en CPAP/PS no hay meseta); Tobin fuera del controlado.
+  · **Gasometría**: evaluación nueva del celular (pestaña «Gases»: pH, PaO₂, PaCO₂, HCO₃, EB, lactato, SaO₂, FiO₂ y
+    **PaFi anotada, no calculada** — basta la PaFi). Viaja con sus valores (`gsa_*`) y llena la GSA y `r_pafi` si
+    están vacías. En el RCE también entra con el ＋ («Gasometría arterial», abre sus casillas).
+  · **Desvinculación / reconexión**: solo como evento (columna y ＋); `#dDesvincSec` fuera del bloque. En el celular
+    ya se genera al cambiar el modo en la monitorización o desde Eventos.
+  · Guardia nueva `evolucion_vent_resumen.js`.
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.
