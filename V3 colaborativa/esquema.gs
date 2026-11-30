@@ -394,6 +394,11 @@ const ESQUEMA = {
     // guardar). Es del EPISODIO: viaja con los traslados y se borra al egreso.
     // El teléfono la ve en la Entrega y no la guarda. — SIEMPRE AL FINAL
     ['HISTORIA_ENTREGA','texto'],['HISTORIA_FIRMA','texto'],['HISTORIA_FECHA','texto'],
+    // 🔁 Vía aérea ida y vuelta con el celular (30-nov-2026, Diego: «la idea de la interacción es un ida y
+    // vuelta»): los días de vía aérea artificial ANTES de la UCI (se anotan en el PC y se ven en el celular), y
+    // CUÁNDO el RCE cambió por última vez el tubo/cánula (N°, cm, calibre, tipo): con eso el celular sabe si la
+    // corrección del PC es más nueva que su último evento de tubo. — SIEMPRE AL FINAL
+    ['VA_PREV_DIAS','entero'],['TS_DATOS_VA','texto'],
   ]},
   EVOLUCIONES:         { headerRows: 3, cols: _COLS_EVOLUCIONES },
   EVOLUCIONES_ARCHIVO: { headerRows: 3, cols: _COLS_EVOLUCIONES },
