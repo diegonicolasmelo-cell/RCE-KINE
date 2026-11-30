@@ -1132,7 +1132,11 @@ table.rhb2 .rl{width:128px;text-align:left;}
 #gSASmeta{display:none !important}
 #kf.evo-grilla #fcUpot{display:none !important}
 /* 🧠 Neuro en resumen: solo la línea, los sedantes del celular y, si falta, el S5Q. */
-#fcSed.e2-res > .fcard-body > *:not(#e2NeuroRes):not(#e2Sedantes):not(.e2-coop-fila){display:none !important}
+#fcSed.e2-res > .fcard-body > *:not(#e2NeuroRes):not(.e2-coop-fila){display:none !important}   /* los sedantes ya van en la línea */
+.e2-vista{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem;color:#5d6b7a}
+.e2-vista button{border:1px solid #c7d3d6;background:#fff;color:#1c2733;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.78rem;cursor:pointer}
+.e2-vista button.on{background:#0c8073;border-color:#0c8073;color:#fff}
+.e2nr-sep{color:#9aa8aa}
 #fcSed.e2-res .e2-coop-fila:not(.falta-s5q){display:none !important}
 #fcSed.e2-res .e2-coop-fila > .col:not(#gS5Qw){display:none !important}
 .e2-neuro-res{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
@@ -6555,26 +6559,58 @@ function _e2Origen(){
 /** 🧠 Neuro y sedación como RESUMEN PARA CONFIRMAR (29-nov-2026, Diego eligió la opción A). Si el bloque vino
  *  del celular, se ve una línea con lo que trajo; «Corregir» abre los mismos campos de siempre. Lo que falta (el
  *  S5Q, si el celular no lo mandó) queda a la vista. La cooperación se calcula sola y aquí solo se lee. */
+/** Cómo prefiere evolucionar quien usa ESTE navegador (30-nov-2026, Diego: «a los que ocupan el RCE, la
+ *  posibilidad de evolucionar como el RCE antiguo o desde el celular»): «cel» = resúmenes del celular para
+ *  confirmar; «form» = el formulario completo de siempre. Se recuerda en el navegador. */
+function _e2Vista(){ try{ return localStorage.getItem('rceVistaEvo')==='form'?'form':'cel'; }catch(e){ return 'cel'; } }
+function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} const fs=$('fcSed'); if(fs) fs.dataset.corregir=''; _e2NeuroResumen(); }
+function _e2VistaSwitch(){
+  const evo=$('evo2'); if(!evo) return;
+  let w=$('e2Vista');
+  if(!w){ w=document.createElement('div'); w.id='e2Vista'; w.className='e2-vista'; const rel=$('e2Relojes'); evo.insertBefore(w, rel||evo.firstChild); }
+  const v0=_e2Vista(), html='<span>Evolucionar con</span>'+
+    '<button type="button" data-nodirty class="'+(v0==='cel'?'on':'')+'" aria-pressed="'+(v0==='cel')+'" onclick="_e2VistaPoner(\'cel\')">Lo del celular</button>'+
+    '<button type="button" data-nodirty class="'+(v0==='form'?'on':'')+'" aria-pressed="'+(v0==='form')+'" onclick="_e2VistaPoner(\'form\')">Formulario completo</button>';
+  if(w.innerHTML!==html) w.innerHTML=html;
+}
+/** Los sedantes del celular, uno por uno: «Fentanilo 100 mcg/h (esc. 3)» → {nombre, dosis, esc}. */
+function _e2Sedantes(){
+  const d=((typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||{}).datos||{};
+  return String(d.KAP_SED_DETALLE||'').split(' · ').map(x=>x.trim()).filter(Boolean).map(x=>{
+    const m=x.match(/^(.*?)\s+([\d.,]+\s*\S+)(?:\s*\(esc\.\s*(\d)\))?$/);
+    return m ? {nombre:m[1], dosis:m[2], esc:m[3]||''} : {nombre:x, dosis:'', esc:''};
+  });
+}
+/** 🧠 Neuro y sedación como RESUMEN PARA CONFIRMAR (29-nov-2026, opción A). 30-nov-2026 (Diego): el escalón es
+ *  de CADA sedante según su dosis — «escalón 3 fentanilo, escalón 2 propofol, SAS X» y las dosis debajo — y sin
+ *  sedantes no va el SAS sino el estado de conciencia que anotó el celular (vigil, somnoliento…). */
 function _e2NeuroResumen(){
+  _e2VistaSwitch();
   const card=$('fcSed'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
   const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
   const coop=$('gS5Qw')?.parentElement; if(coop) coop.classList.add('e2-coop-fila');
   let res=$('e2NeuroRes');
   if(!res){ res=document.createElement('div'); res.id='e2NeuroRes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
-  const kap=card.querySelector('.desde-kaptus'), corr=card.dataset.corregir==='1';
-  const on=!!kap && !corr;
+  const kap=card.querySelector('.desde-kaptus'), corr=card.dataset.corregir==='1', form=_e2Vista()==='form';
+  const on=!!kap && !corr && !form;
   card.classList.toggle('e2-res', on);
   if(coop) coop.classList.toggle('falta-s5q', !v('fS5Q'));
   const gcs=($('lblGCS')?.textContent||'').trim();
   const cam={pos:'positivo',neg:'negativo',ne:'no evaluable'}[v('fCAMICU')]||'';
   const s5={lt3:'<3',gte3:'≥3'}[v('fS5Q')]||'';
+  const sed=_e2Sedantes(), d=((typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||{}).datos||{};
+  const l1 = sed.length
+    ? sed.map(x=>'<b>'+(x.esc?'Escalón '+_escSt(x.esc)+' ':'')+_escSt(x.nombre)+(x.esc?'':' (fuera de escalón)')+'</b>').join('<span class="e2nr-sep">·</span>')+
+      (v('fSAS')?'<span>SAS <b>'+_escSt(v('fSAS'))+'</b></span>':'')
+    : '<b>Sin sedación</b>'+(d.KAP_VIGILIA?'<span>Conciencia: <b>'+_escSt(d.KAP_VIGILIA)+'</b></span>':'');
+  const dosis = sed.some(x=>x.dosis) ? '<div class="e2nr-l e2nr-m">'+sed.filter(x=>x.dosis).map(x=>_escSt(x.nombre)+' '+_escSt(x.dosis)).join(' · ')+'</div>' : '';
   const html=on
-    ? '<div class="e2nr-l"><b>'+_escSt(v('fSed')||'Sin dato de sedación')+'</b>'+(v('fSAS')?'<span>SAS <b>'+_escSt(v('fSAS'))+'</b></span>':'')+($('cBNM')?.checked?'<span class="e2nr-bnm">BNM</span>':'')+'</div>'+
+    ? '<div class="e2nr-l">'+l1+($('cBNM')?.checked?'<span class="e2nr-bnm">BNM</span>':'')+'</div>'+dosis+
       '<div class="e2nr-l"><span>GCS <b>'+_escSt(gcs)+'</b></span><span class="e2nr-m">O'+_escSt(v('fGCSO'))+' · V'+_escSt(v('fGCSV'))+' · M'+_escSt(v('fGCSM'))+'</span>'+
         (cam?'<span>CAM-ICU <b>'+cam+'</b></span>':'')+(s5?'<span>S5Q <b>'+_escSt(s5)+'</b></span>':'')+'</div>'+
       '<div class="e2nr-coop">Cooperación: <b>'+_escSt(v('fCoop')||'sin evaluar')+'</b></div>'+
       '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcSed\').dataset.corregir=\'1\';_e2NeuroResumen()">Corregir</button>'
-    : (kap&&corr ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcSed\').dataset.corregir=\'\';_e2NeuroResumen()">Ver resumen</button>' : '');
+    : (kap&&corr&&!form ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcSed\').dataset.corregir=\'\';_e2NeuroResumen()">Ver resumen</button>' : '');
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }

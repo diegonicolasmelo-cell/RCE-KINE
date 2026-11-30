@@ -37,7 +37,7 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   // UPOT como evento del ＋ y la meta SAS fuera.
   await p.evaluate(([previa]) => {
     window._EVO = { actual: null, previa, kaptus: { hora: '10:40',
-      datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', SED_TIPO: 'Escalón 3', SED_SAS: '2', SED_GCS_O: '2', SED_GCS_V: '1T', SED_GCS_M: '5' },
+      datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', SED_TIPO: 'Escalón 3', SED_SAS: '2', SED_GCS_O: '2', SED_GCS_V: '1T', SED_GCS_M: '5', KAP_SED_DETALLE: 'Fentanilo 100 mcg/h (esc. 3) · Propofol 20 ml/h (esc. 2)' },
       eventos: [{ id: 's', hora: '09:20', codigo: 'EVALUACION', nombre: 'S5Q', datos: { escala: 'S5Q', total: 1 } },
                 { id: 'c', hora: '09:15', codigo: 'EVALUACION', nombre: 'CAM-ICU', datos: { escala: 'CAM_ICU', total: null } }] } };
     DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM' }]; abrirPanel('4', false);
@@ -47,8 +47,19 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
     sedVisible: !!$('fSed').getClientRects().length, s5q: v('fS5Q'), meta: getComputedStyle($('gSASmeta')).display }));
   eq('con datos del celular, el bloque es un resumen (los campos no se ven)', [N.res, N.sedVisible], [true, false]);
   eq('el S5Q llega del celular (1/5 ⇒ <3)', N.s5q, 'lt3');
-  eq('la línea dice lo que trajo el celular', [/Escalón 3/.test(N.linea), /SAS 2/.test(N.linea), /S5Q <3/.test(N.linea), /Cooperación/.test(N.linea)], [true, true, true, true]);
+  eq('la línea dice lo que trajo el celular', [/SAS 2/.test(N.linea), /S5Q <3/.test(N.linea), /Cooperación/.test(N.linea)], [true, true, true]);
+  eq('30-nov: el escalón es de cada sedante, con las dosis debajo', [/Escalón 3 Fentanilo · Escalón 2 Propofol/.test(N.linea), /Fentanilo 100 mcg\/h · Propofol 20 ml\/h/.test(N.linea)], [true, true]);
   eq('la meta SAS ya no existe en pantalla', N.meta, 'none');
+  // 30-nov: sin sedantes no va el SAS sino la conciencia que anotó el celular.
+  const V = await p.evaluate(() => { const d = _kaptusTurno.datos, antes = { ...d }; d.KAP_SED_DETALLE = ''; d.KAP_VIGILIA = 'Somnoliento / Sopor superficial';
+    const sed = $('fSed').value; $('fSed').value = 'Sin sedación'; _e2NeuroResumen(); const t = $('e2NeuroRes').innerText.replace(/\s+/g, ' ');
+    Object.assign(d, antes); $('fSed').value = sed; _e2NeuroResumen(); return t; });
+  eq('sin sedantes: «Sin sedación · Conciencia: Somnoliento…», sin SAS', [/Sin sedación/.test(V), /Conciencia: Somnoliento/.test(V), /SAS/.test(V)], [true, true, false]);
+  // 30-nov: cada quien elige cómo evolucionar (se recuerda en el navegador).
+  await p.click('#e2Vista button:has-text("Formulario completo")');
+  eq('«Formulario completo» muestra los campos de siempre', await p.evaluate(() => !$('fcSed').classList.contains('e2-res') && !!$('fSed').getClientRects().length), true);
+  await p.click('#e2Vista button:has-text("Lo del celular")');
+  eq('«Lo del celular» vuelve al resumen', await p.evaluate(() => $('fcSed').classList.contains('e2-res')), true);
   await p.click('#e2NeuroRes .e2nr-btn');
   eq('«Corregir» abre los campos de siempre', await p.evaluate(() => !!$('fSed').getClientRects().length && !$('fcSed').classList.contains('e2-res')), true);
   // UPOT como evento del ＋
