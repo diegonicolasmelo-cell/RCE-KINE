@@ -1136,6 +1136,15 @@ table.rhb2 .rl{width:128px;text-align:left;}
    desvinculación es evento (columna de eventos y ＋). */
 #fcVent2.e2-res > .fcard-body > *:not(#e2VentRes){display:none !important}
 #kf.evo-grilla #dDesvincSec{display:none !important}
+/* 📋 Pegar informe del laboratorio */
+.lab-pegar{position:fixed;inset:0;z-index:700;background:rgba(15,30,40,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+.lab-pegar.hidden{display:none}
+.lab-caja{background:#fff;color:#13262a;border-radius:12px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:16px;box-shadow:0 18px 50px rgba(18,58,92,.28);display:flex;flex-direction:column;gap:10px}
+.lab-t{font-weight:800;font-size:1rem}.lab-s{margin:0;font-size:.8rem;color:#5a6d70}.lab-av{margin:0;font-weight:700;color:#9a5b00}
+.lab-caja textarea{width:100%;font:13px/1.4 inherit;border:1px solid #d8e2e0;border-radius:8px;padding:8px}
+.lab-res table{border-collapse:collapse;width:100%;font-size:.86rem}.lab-res td{border-bottom:1px solid #eef2f5;padding:4px 6px}
+.lab-bot{display:flex;justify-content:flex-end;gap:8px}.lab-ok{background:#0c8073;color:#fff}
+
 /* 30-nov-2026 (Diego): inhaloterapia y posicionamiento salen (no se usan). */
 .row:has(> .check > #cInhalo),div:has(> #bPosToggle){display:none !important}
 #fcSecr2.e2-res > .fcard-body > *:not(#e2TRRes){display:none}
@@ -4211,6 +4220,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
                 <label style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:8px;font-size:.8rem;font-weight:700;color:#475569;cursor:pointer;">
                   <input type="checkbox" id="cGSA" onchange="hGSA()"> 🩸 Gases arteriales (GSA)
                 </label>
+                <button type="button" class="e2nr-btn" data-nodirty onclick="labPegarAbrir()" style="margin-left:6px">📋 Pegar informe del laboratorio</button>
                 <div id="dGSA" class="hidden" style="margin-top:8px;padding:9px 11px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;">
                   <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px;">
                     <div class="col wa"><label>Hora</label><input type="time" id="fGsaHora" style="height:30px;"></div>
@@ -6690,7 +6700,8 @@ function _e2VentResumen(){
     ? '<div class="e2nr-l"><b>'+_escSt([sop,modo].filter(Boolean).join(' · '))+'</b>'+(modo?'<span class="e2nr-m"'+(asinc?' style="color:#9a5b00;font-weight:700"':'')+'>'+(asinc?'asincrónico':'sincrónico')+'</span>':'')+'</div>'+
       (l2?'<div class="e2nr-l">'+l2+'</div>':'')+(l3?'<div class="e2nr-l">'+l3+'</div>':'')+
       ((gsa||pafi)?'<div class="e2nr-l e2nr-gsa"><span class="e2nr-m">GSA'+(val('fGsaHora')?' '+_escSt(val('fGsaHora')):'')+'</span>'+gsa+(pafi?'<span>PaFi <b>'+_escSt(num(pafi))+'</b></span>':'')+'</div>':'')+
-      '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcVent2\').dataset.corregir=\'1\';_e2VentResumen()">Corregir</button>'
+      '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcVent2\').dataset.corregir=\'1\';_e2VentResumen()">Corregir</button>'+
+      ' <button type="button" class="e2nr-btn" data-nodirty onclick="labPegarAbrir()">📋 Pegar informe</button>'
     : (kap&&corr&&!form ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcVent2\').dataset.corregir=\'\';_e2VentResumen()">Ver resumen</button>' : '');
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
@@ -7786,7 +7797,10 @@ function _kaptusEventosAlFormulario(k){
     if(hayGas){ const c=$('cGSA'); if(c && !c.checked){ c.checked=true; try{ hGSA(); }catch(x){} }
       pon('fGsaHora',gsa.hora); pon('fGsaPh',g.gsa_ph); pon('fGsaPao2',g.gsa_pao2); pon('fGsaPaco2',g.gsa_paco2); pon('fGsaHco3',g.gsa_hco3);
       pon('fGsaEb',g.gsa_eb); pon('fGsaLact',g.gsa_lact); pon('fGsaSao2',g.gsa_sao2); pon('fGsaFio2',g.gsa_fio2); try{ interpGSA(); }catch(x){} }
-    if(pon('r_pafi',g.gsa_pafi)) hecho.push('PaFi '+g.gsa_pafi); else if(hayGas) hecho.push('GSA '+gsa.hora); }
+    if(pon('r_pafi',g.gsa_pafi)) hecho.push('PaFi '+g.gsa_pafi); else if(hayGas) hecho.push('GSA '+gsa.hora); 
+    // 30-nov-2026: Hb y K⁺ del informe (pegado o fotografiado en el celular) van como anotación del turno.
+    const _lb=[['gsa_hb','Hb'],['gsa_k','K']].filter(([x])=>g[x]!==undefined&&g[x]!==null&&g[x]!=='').map(([x,e])=>e+' '+String(g[x]).replace('.',','));
+    if(_lb.length && typeof ANOTS!=='undefined' && !ANOTS.some(a=>a.k==='lab')){ ANOTS.push({t:'Laboratorio: '+_lb.join(', '),h:gsa.hora||'',k:'lab'}); try{ anotRender(); }catch(x){} } }
   // 29-nov-2026: el S5Q volvió al celular como evaluación; ≥3 coopera.
   const s5q=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='S5Q').pop();
   if(s5q && !v('fS5Q')){
@@ -14445,6 +14459,76 @@ function hVfon(){
   else { hide('dVfonDet'); ['fVfonMin','fVfonTol','fVfonDet'].forEach(id=>{ const e=$(id); if(e) e.value=''; }); }
 }
 // ── Gases arteriales: bloque opcional que se despliega con la casilla ──
+/* 📋 Pegar el informe del laboratorio (30-nov-2026, Diego: «selecciono el texto del PDF, copio, pego y que salga en
+   un formato amigable»). Espejo de gsaParsear (svc_gsa.gs) en el cliente. El texto pegado trae nombre y RUT:
+   se lee AQUÍ y se borra al instante; no se guarda, no viaja y el RUT ni siquiera se busca. */
+const _LAB_CAMPOS=[
+  ['PH',/^\s*\*?\s*pH\s/m,'pH'],['PACO2',/Presi[oó]n\s+CO2|\bpCO2\b|PaCO2/i,'PaCO₂'],['PAO2',/Presi[oó]n\s+O2|\bpO2\b(?!\s*\/)|PaO2/i,'PaO₂'],
+  ['HCO3',/Bicarbonato|HCO3/i,'HCO₃'],['EB',/Exceso de Base|\bBE\b/i,'EB'],['LACTATO',/^\s*\*?\s*Lactato\b/im,'Lactato'],
+  ['SATO2',/Saturaci[oó]n de O2|\bsO2\b/i,'SaO₂'],['FIO2',/^\s*FIO2\b/im,'FiO₂'],['PAFI',/PO2\s*\/\s*FIO2/i,'PaFi'],
+  ['HB',/^\s*\*?\s*Hemoglobina\b/im,'Hb'],['HTO',/^\s*\*?\s*Hematocrito\b/im,'Hto'],['PLAQUETAS',/Plaquetas/i,'Plaquetas'],
+  ['INR',/^\s*INR\b/m,'INR'],['NA',/^\s*Na\+/m,'Na⁺'],['K',/^\s*K\+/m,'K⁺'],['GLICEMIA',/^\s*\*?\s*Glucosa\b/im,'Glicemia'],
+  ['PCR',/Prote[ií]na C Reactiva/i,'PCR']];
+function _labDesdoblar(t,crit){ const n=t.length; if(/^-?\d+([.,]\d+)?$/.test(t)&&!crit) return t;
+  if(n>=2&&n%2===0&&t.slice(0,n/2)===t.slice(n/2)) return t.slice(0,n/2); return t; }
+function _labNumTras(T,re){
+  const m=T.match(re); if(!m) return null;
+  const resto=T.slice(m.index+m[0].length, m.index+m[0].length+160).split(/\s+/).filter(t=>t&&t!==':'&&t!=='-');
+  let crit=false;
+  for(const c of resto){ if(/^\*+$/.test(c)){ crit=c.length>=2; continue; }
+    const t=_labDesdoblar(c,crit), x=t.replace(',','.');
+    if(/^-?\d+(\.\d+)?$/.test(x)) return parseFloat(x);
+    if(/[A-Za-zµ%\/]/.test(t)) return null; }
+  return null;
+}
+function labParsear(texto){
+  const T=String(texto||'').replace(/\r/g,''); const val={};
+  _LAB_CAMPOS.forEach(([k,re])=>{ const n=_labNumTras(T,re); if(n!==null) val[k]=n; });
+  if(val.PAFI!==undefined && val.PAFI<10) val.PAFI=Math.round(val.PAFI*100);
+  if(val.PAFI===undefined && val.PAO2!==undefined && val.FIO2>0) val.PAFI=Math.round(val.PAO2/(val.FIO2/100));
+  const x=T.match(/Fecha de Ingreso\s*:?\s*\d{2}\/\d{2}\/\d{4}\s*(\d{1,2}):(\d{2})/i);
+  return { hora: x?('0'+x[1]).slice(-2)+':'+x[2]:'', valores: val, venoso: /Gases Venosos/i.test(T)&&!/Gases Arteriales/i.test(T) };
+}
+let _labLeido=null;
+function labPegarAbrir(){
+  let m=$('labPegar');
+  if(!m){ m=document.createElement('div'); m.id='labPegar'; m.className='lab-pegar';
+    m.innerHTML='<div class="lab-caja"><div class="lab-t">📋 Pegar informe del laboratorio</div>'+
+      '<p class="lab-s">Selecciona el texto del PDF (puede ir con todo lo demás), cópialo y pégalo aquí. Se queda solo con los gases y los valores importantes; el resto, nombre y RUT incluidos, se borra al instante.</p>'+
+      '<textarea id="labTxt" rows="6" placeholder="Pega aquí (Ctrl+V)…" oninput="labLeer()"></textarea>'+
+      '<div id="labRes" class="lab-res"></div>'+
+      '<div class="lab-bot"><button type="button" class="e2nr-btn" data-nodirty onclick="labCerrar()">Cancelar</button>'+
+      '<button type="button" id="labUsar" class="e2nr-btn lab-ok" data-nodirty disabled onclick="labUsar()">Usar estos valores</button></div></div>';
+    document.body.appendChild(m); }
+  _labLeido=null; $('labTxt').value=''; $('labRes').innerHTML=''; $('labUsar').disabled=true; m.classList.remove('hidden'); setTimeout(()=>$('labTxt').focus(),30);
+}
+function labCerrar(){ const m=$('labPegar'); if(m) m.classList.add('hidden'); if($('labTxt')) $('labTxt').value=''; }
+function labLeer(){
+  const ta=$('labTxt'); if(!ta.value.trim()) return;
+  _labLeido=labParsear(ta.value); ta.value='';   // el texto crudo (con nombre y RUT) no se conserva
+  const v=_labLeido.valores, ks=Object.keys(v);
+  const num=x=>String(x).replace('.',',');
+  $('labRes').innerHTML=!ks.length?'<p class="lab-s">No encontré valores en lo pegado. Prueba copiando de nuevo desde el PDF.</p>'
+    :(_labLeido.venoso?'<p class="lab-av">⚠️ El informe dice gases VENOSOS.</p>':'')+
+     '<table><tbody>'+(_labLeido.hora?'<tr><td>Hora de la toma</td><td><b>'+_labLeido.hora+'</b></td></tr>':'')+
+     _LAB_CAMPOS.filter(c=>v[c[0]]!==undefined).map(c=>'<tr><td>'+c[2]+'</td><td><b>'+num(v[c[0]])+'</b></td></tr>').join('')+'</tbody></table>';
+  $('labUsar').disabled=!ks.length;
+}
+function labUsar(){
+  const L=_labLeido; if(!L) return; const v=L.valores;
+  const pon=(id,x)=>{ const e=$(id); if(e && x!==undefined){ e.value=String(x); e.dispatchEvent(new Event('input',{bubbles:true})); } };
+  const gas=['PH','PACO2','PAO2','HCO3','EB','LACTATO','SATO2','PAFI'].some(k=>v[k]!==undefined);
+  if(gas){ if($('cGSA') && !$('cGSA').checked){ $('cGSA').checked=true; try{ hGSA(); }catch(e){} }
+    pon('fGsaHora',L.hora||undefined); pon('fGsaPh',v.PH); pon('fGsaPao2',v.PAO2); pon('fGsaPaco2',v.PACO2); pon('fGsaHco3',v.HCO3);
+    pon('fGsaEb',v.EB); pon('fGsaLact',v.LACTATO); pon('fGsaSao2',v.SATO2); pon('fGsaFio2',v.FIO2); pon('r_pafi',v.PAFI); try{ interpGSA(); }catch(e){} }
+  // Los demás valores (Hb, K⁺…) no tienen casilla: van como anotación narrada del turno.
+  const num=x=>String(x).replace('.',',');
+  const lab=[['HB','Hb'],['HTO','Hto'],['PLAQUETAS','plaquetas'],['INR','INR'],['NA','Na'],['K','K'],['GLICEMIA','glicemia'],['PCR','PCR']]
+    .filter(([k])=>v[k]!==undefined).map(([k,e])=>e+' '+num(v[k]));
+  if(lab.length && typeof ANOTS!=='undefined'){ ANOTS=(ANOTS||[]).filter(x=>x.k!=='lab'); ANOTS.push({t:'Laboratorio: '+lab.join(', '),h:L.hora||'',k:'lab'}); try{ anotRender(); }catch(e){} }
+  _labLeido=null; labCerrar();
+  try{ toast('📋 Valores del laboratorio cargados. Revisa y guarda.'); }catch(e){}
+}
 function hGSA(){
   const on=!!$('cGSA')?.checked;
   if(on) show('dGSA');
