@@ -37,6 +37,9 @@ const { chromium } = require('playwright-core');
     eval(src.replace(/^[\s\S]*?function obtenerEvoTurno/, 'function obtenerEvoTurno').replace(/function obtenerEvolucionesRecientes[\s\S]*$/, ''));
     eval(src.match(/function obtenerEvolucionPrevia[\s\S]*?\n}\n/)[0]);
     const r = obtenerEvoTurno('4', '2026-08-09-Dia', 'p4');
+    // 30-nov-2026: la serie de los 3 últimos controles viaja aparte (estado hemodinámico); aquí se miran los datos.
+    eq('viajan los 3 últimos controles para el estado hemodinámico', (r.data.kaptus.serie || []).length, 3);
+    delete r.data.kaptus.serie;
     eq('de cada dato, el último anotado EN ESTE turno (la secreción de las 08:00 sigue)', r.data.kaptus, { hora: '10:40', firma: 'ABC', datos: { VENT_PEEP: 7, RESP_SECR_QTY: 'moderada' } });
     eq('…pero las bombas valen las del ÚLTIMO control: la noradrenalina de las 08:00 ya se suspendió', r.data.kaptus.datos.HEMO_DVA, undefined);
     eq('sin controles en el turno, no trae nada', obtenerEvoTurno('4', '2026-08-10-Dia', 'p4').data.kaptus, null);
