@@ -7258,7 +7258,7 @@ var KAPTUS_EVENTOS = {
   ANULACION: 'Evento anulado',
   // Coordinación corrige la hora de un evento, en el celular o en el RCE (26-nov-2026): marca, no se muestra.
   CORRECCION: 'Hora corregida',
-  PRONO: 'Inicio de ciclo de prono', SUPINO: 'Supinación', KTM: 'Terapia física (KTM)', IMT: 'Entrenamiento muscular inspiratorio (IMT)', EDUCACION: 'Educación a la familia',
+  PRONO: 'Inicio de ciclo de prono', SUPINO: 'Supinación', KTM: 'Terapia física (KTM)', AET: 'Adecuación del esfuerzo terapéutico', IMT: 'Entrenamiento muscular inspiratorio (IMT)', EDUCACION: 'Educación a la familia',
   // RCE by Kaptus (22-nov-2026): el resto de la primera tanda del PRD de eventos oficiales.
   EXTUBACION_ACCIDENTAL: 'Extubación accidental', FALLA_POST_EXTUB: 'Falla post extubación',
   PVE_FIN: 'Fin de PVE', PVE_NO_REALIZADA: 'PVE no realizada', PVE_SIN_EXTUBAR: 'PVE superada sin extubar',
