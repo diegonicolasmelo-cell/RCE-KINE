@@ -1129,7 +1129,18 @@ table.rhb2 .rl{width:128px;text-align:left;}
 #kf.evo-grilla #fcFase>.fcard-body{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-end}
 #kf.evo-grilla #fcFase>.fcard-body>*{margin:0 !important}
 /* Diego (25-nov): «más que la meta me importa el SAS actual». */
-#kf.evo-grilla #gSASmeta{display:none !important}
+#gSASmeta{display:none !important}
+#kf.evo-grilla #fcUpot{display:none !important}
+/* 🧠 Neuro en resumen: solo la línea, los sedantes del celular y, si falta, el S5Q. */
+#fcSed.e2-res > .fcard-body > *:not(#e2NeuroRes):not(#e2Sedantes):not(.e2-coop-fila){display:none !important}
+#fcSed.e2-res .e2-coop-fila:not(.falta-s5q){display:none !important}
+#fcSed.e2-res .e2-coop-fila > .col:not(#gS5Qw){display:none !important}
+.e2-neuro-res{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.e2nr-l{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;font-size:.95rem;color:#1c2733}
+.e2nr-m{font-size:.8rem;color:#5d6b7a}
+.e2nr-bnm{font-size:.72rem;font-weight:800;color:#b42318;border:1px solid #f1c2bb;border-radius:999px;padding:0 8px}
+.e2nr-coop{font-size:.82rem;color:#5d6b7a;border-left:3px solid #dde3ea;padding:2px 8px}
+.e2nr-btn{align-self:flex-start;border:1px solid #0c8073;color:#0c8073;background:#fff;border-radius:8px;padding:4px 12px;font-weight:700;font-size:.8rem;cursor:pointer}   /* 29-nov-2026: UPOT pasó a ser un evento del ＋ */   /* 29-nov-2026: la meta SAS se quitó del todo */
 @media (max-width:1100px){ .e2-wrap{grid-template-columns:1fr} .e2-lado{position:static} }
 .e2-relojes span{font:500 12.5px/1 ui-monospace,Consolas,monospace;border:1px dashed #b9c4cf;border-radius:7px;padding:6px 9px;background:#fff;color:#5d6b7a}
 .e2-relojes b{color:#1c2733;font-weight:700}
@@ -6326,6 +6337,7 @@ function _e2Locales(){
   if(ck('cCambioTOT')) add('','Cambio de tubo'+(v('fCambioTOTmot')?' · '+v('fCambioTOTmot'):''),null,()=>_e2Desmarcar('cCambioTOT',toggleCambioTOT));
   if(ck('cPronoEv')) add(v('fPronoHora'),'Inicio de prono',null,()=>{ _e2Desmarcar('cPronoEv',()=>{hPos();_renderAutoProcs();}); });
   if(ck('cSupinoEv')) add(v('fSupinoHora'),'Supinación',null,()=>{ _e2Desmarcar('cSupinoEv',()=>{hPos();_renderAutoProcs();}); });
+  if(ck('cUPOT')&&!ligada('upot')) add('','Seguimiento por UPOT'+(v('fApneaTest')?' · test de apnea '+v('fApneaTest').toLowerCase():''),null,()=>{ _e2Desmarcar('cUPOT',()=>hide('dUpotDet')); const m=$('cUPOTmed'); if(m) m.checked=false; });
   if(ck('cProcImagen')&&!ligada('imagen')) add('','Traslado a imagenología',null,()=>_e2Desmarcar('cProcImagen',_renderAutoProcs));
   if(ck('cProcPabellon')&&!ligada('pabellon')) add('','Traslado a pabellón',null,()=>_e2Desmarcar('cProcPabellon',_renderAutoProcs));
   if(ck('cProcAsistMed')&&!ligada('asist')) add('','Asistencia en procedimiento',null,()=>_e2Desmarcar('cProcAsistMed',_renderAutoProcs));
@@ -6337,7 +6349,7 @@ function _e2Locales(){
     if(ck('cTqtO')) add(v('fTqtHora'),'Traqueostomía','va');
     if(ck('cDecanOcurrio')) add(v('fDecanHora'),'Decanulación','va');
   }
-  const CK_LIG={rcp:['cProcRCP',hRCP],imagen:['cProcImagen'],pabellon:['cProcPabellon'],asist:['cProcAsistMed'],ktm:null,ktmno:null};
+  const CK_LIG={upot:['cUPOT',()=>{ hide('dUpotDet'); const m=$('cUPOTmed'); if(m) m.checked=false; }],rcp:['cProcRCP',hRCP],imagen:['cProcImagen'],pabellon:['cProcPabellon'],asist:['cProcAsistMed'],ktm:null,ktmno:null};
   if(_e2Ktm && !(ANOTS||[]).some(x=>x.k===_e2Ktm.c)) add(_e2Ktm.h,_e2Ktm.n,null,()=>{ _e2Ktm=null; });
   (ANOTS||[]).forEach((x,i)=>add(x.h,x.t,null,()=>{ const l=CK_LIG[x.k]; anotQuitar(i); if(l) _e2Desmarcar(l[0],l[1]||_renderAutoProcs); }));
   (PROCS||[]).forEach((x,i)=>add('',x,null,()=>quitarProc(i)));
@@ -6389,7 +6401,7 @@ const _E2_CAT=[
   ['Posición',[['prono','Iniciar prono'],['supino','Supinar']]],
   ['Procedimientos',[['anot','Asistencia en fibrobroncoscopía'],['cult','Toma de cultivo'],['imagen','Traslado a imagenología'],['pabellon','Traslado a pabellón'],
     ['asist','Asistencia en procedimiento'],['anot','Cambio de filtro HME'],['anot','Cambio de TrachCare'],['anot','Cambio de filtro HEPA']]],
-  ['Críticos',[['rcp','Paro cardiorrespiratorio'],['anot','Evento centinela u otro evento adverso']]],
+  ['Críticos',[['rcp','Paro cardiorrespiratorio'],['upot','Seguimiento por UPOT'],['anot','Evento centinela u otro evento adverso']]],
   ['Otro',[['otro','Otro evento (escribirlo)']]]
 ];
 let _e2Elegido=null;
@@ -6425,6 +6437,7 @@ function _e2AgregarSel(){
     (_E2_DETALLE_PROPIO[c]?'<p class="e2-form-s">Se completa en su detalle (hora, motivo y con qué queda).</p>':
       '<div class="e2-pend-f"><input type="time" data-nodirty id="e2H'+i+'" value="'+hh+'" aria-label="Hora de '+_escSt(n)+'">'+
       (c==='otro'?'<input type="text" data-nodirty id="e2N'+i+'" maxlength="120" placeholder="¿Qué evento?" aria-label="Nombre del evento">':'')+
+      (c==='upot'?'<select data-nodirty id="e2V'+i+'" aria-label="Test de apnea"><option value="">Test de apnea: no realizado</option><option>Positivo</option><option>Negativo</option></select>':'')+
       (c==='ktm'?'<select data-nodirty id="e2V'+i+'" aria-label="Nivel de KTM"><option value="">Nivel</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>':'')+
       '<input type="text" data-nodirty id="e2D'+i+'" maxlength="300" placeholder="'+(c==='cult'?'Resultado (si ya está)':'Resultado o nota (opcional)')+'" aria-label="Resultado o nota de '+_escSt(n)+'"></div>')+
     '</div>').join('')+'</div>'+
@@ -6455,6 +6468,9 @@ function _e2Aplicar(p){
     // El bloque de Rehabilitación ya narra la KTM: aquí solo queda en la línea de tiempo; la nota, si hay, se narra.
     _e2Ktm={h:hora,n:n+(c==='ktm'&&niv?' nivel '+niv:''),c};
     if(det){ ANOTS=(ANOTS||[]).filter(x=>x.k!==c); ANOTS.push({t:n+': '+det,h:hora,k:c}); anotRender(); } }
+  else if(c==='upot'){ // 29-nov-2026 (Diego): UPOT como evento; los campos de siempre por detrás.
+    marcar('cUPOT',()=>show('dUpotDet')); if(p.niv) fijar('fApneaTest',p.niv); const m=$('cUPOTmed'); if(m) m.checked=true;
+    if(det||hora){ ANOTS=(ANOTS||[]).filter(x=>x.k!=='upot'); ANOTS.push({t:'Seguimiento por UPOT'+(p.niv?', test de apnea '+p.niv.toLowerCase():'')+(det?': '+det:''),h:hora,k:'upot'}); anotRender(); } }
   else if(c==='imt'){ marcar('cIMT',()=>show('dIMT')); $('fcKtmCard')?.scrollIntoView({behavior:'smooth',block:'center'}); }
   else if(c==='edu'){ marcar('cEduReal'); if(det||hora) ANOTS.push({t:'Educación'+(det?': '+det:''),h:hora}); anotRender(); }
   else if(c==='prono'){ marcar('cProno',()=>hPosEspecial('prono')); marcar('cPronoEv'); fijar('fPronoHora',hora); try{ hPos(); _updatePronoTip(); }catch(e){} abrir('e2cPos'); }
@@ -6536,13 +6552,39 @@ function _e2Origen(){
     chip.className='e2-origen '+cls;
   });
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); } }catch(e){} }, 1000);
+/** 🧠 Neuro y sedación como RESUMEN PARA CONFIRMAR (29-nov-2026, Diego eligió la opción A). Si el bloque vino
+ *  del celular, se ve una línea con lo que trajo; «Corregir» abre los mismos campos de siempre. Lo que falta (el
+ *  S5Q, si el celular no lo mandó) queda a la vista. La cooperación se calcula sola y aquí solo se lee. */
+function _e2NeuroResumen(){
+  const card=$('fcSed'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
+  const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
+  const coop=$('gS5Qw')?.parentElement; if(coop) coop.classList.add('e2-coop-fila');
+  let res=$('e2NeuroRes');
+  if(!res){ res=document.createElement('div'); res.id='e2NeuroRes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
+  const kap=card.querySelector('.desde-kaptus'), corr=card.dataset.corregir==='1';
+  const on=!!kap && !corr;
+  card.classList.toggle('e2-res', on);
+  if(coop) coop.classList.toggle('falta-s5q', !v('fS5Q'));
+  const gcs=($('lblGCS')?.textContent||'').trim();
+  const cam={pos:'positivo',neg:'negativo',ne:'no evaluable'}[v('fCAMICU')]||'';
+  const s5={lt3:'<3',gte3:'≥3'}[v('fS5Q')]||'';
+  const html=on
+    ? '<div class="e2nr-l"><b>'+_escSt(v('fSed')||'Sin dato de sedación')+'</b>'+(v('fSAS')?'<span>SAS <b>'+_escSt(v('fSAS'))+'</b></span>':'')+($('cBNM')?.checked?'<span class="e2nr-bnm">BNM</span>':'')+'</div>'+
+      '<div class="e2nr-l"><span>GCS <b>'+_escSt(gcs)+'</b></span><span class="e2nr-m">O'+_escSt(v('fGCSO'))+' · V'+_escSt(v('fGCSV'))+' · M'+_escSt(v('fGCSM'))+'</span>'+
+        (cam?'<span>CAM-ICU <b>'+cam+'</b></span>':'')+(s5?'<span>S5Q <b>'+_escSt(s5)+'</b></span>':'')+'</div>'+
+      '<div class="e2nr-coop">Cooperación: <b>'+_escSt(v('fCoop')||'sin evaluar')+'</b></div>'+
+      '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcSed\').dataset.corregir=\'1\';_e2NeuroResumen()">Corregir</button>'
+    : (kap&&corr ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcSed\').dataset.corregir=\'\';_e2NeuroResumen()">Ver resumen</button>' : '');
+  if(res.innerHTML!==html) res.innerHTML=html;
+  res.classList.toggle('hidden', !html);
+}
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
   kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
   if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); _e2EvDe=undefined; _e2Ktm=null;
-    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); }
+    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); const fs=$('fcSed'); if(fs) fs.dataset.corregir=''; }
   if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
     if(typeof setRuidosExtra==='function') setRuidosExtra('');
@@ -7523,6 +7565,12 @@ function _kaptusEventosAlFormulario(k){
     if(kd.ems===true || kd.ems==='true'){ const c=$('cEMS'); if(c && !c.checked){ c.checked=true; show('dEMS'); marca('cEMS'); hecho.push('EMS'); } }
   }
   if(imt){ const c=$('cIMT'); if(c && !c.checked){ c.checked=true; show('dIMT'); marca('cIMT'); hecho.push('IMT'); } }
+  // 29-nov-2026: el S5Q volvió al celular como evaluación; ≥3 coopera.
+  const s5q=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='S5Q').pop();
+  if(s5q && !v('fS5Q')){
+    const t=Number((s5q.datos||{}).total);
+    if(!isNaN(t) && opcion('fS5Q', t>=3?'gte3':'lt3')){ marca('fS5Q'); hecho.push('S5Q '+t+'/5'); try{ autoCoopera(); }catch(e){} }
+  }
   if(cam && !v('fCAMICU')){
     const t=(cam.datos||{}).total, val=(t===1||t==='1')?'pos':(t===0||t==='0')?'neg':'ne';
     if(opcion('fCAMICU',val)){ marca('fCAMICU'); hecho.push('CAM-ICU '+(val==='pos'?'(+)':val==='neg'?'(−)':'no evaluable')); }
@@ -7633,7 +7681,7 @@ function fillForm(s) {
   if(s.DIAS_VNI!==''&&s.DIAS_VNI!=null) _diasVNISellado=s.DIAS_VNI;
   if(s.VA_EXTERNO_DIAS!==undefined){ set('fVAExtDias',s.VA_EXTERNO_DIAS||0); actualizarDiasVA(); }
   set('fSed',s.SED_TIPO); set('fSAS',s.SED_SAS); set('fS5Q',s.SED_S5Q); set('fCoop',s.SED_COOPERACION);
-  set('fSASmeta',s.SED_SAS_META); chk('cSedVigil',s.SED_VIGIL);
+  set('fSASmeta',''); chk('cSedVigil',s.SED_VIGIL);
   try{ _sedFarmSet(JSON.parse(s.SED_FARMACOS||'[]')||[]); }catch(e){ _sedFarmSet([]); }
   set('fGCSO',s.SED_GCS_O); set('fGCSV',s.SED_GCS_V); set('fGCSM',s.SED_GCS_M);
   chk('cBNM',s.SED_BNM);
@@ -7864,7 +7912,7 @@ function fillFormReplica(s) {
 
   // Sedación / neurológico
   set('fSed',s.SED_TIPO); set('fSAS',s.SED_SAS); set('fS5Q',s.SED_S5Q); set('fCoop',s.SED_COOPERACION);
-  set('fSASmeta',s.SED_SAS_META); chk('cSedVigil',s.SED_VIGIL);
+  set('fSASmeta',''); chk('cSedVigil',s.SED_VIGIL);
   try{ _sedFarmSet(JSON.parse(s.SED_FARMACOS||'[]')||[]); }catch(e){ _sedFarmSet([]); }
   set('fGCSO',s.SED_GCS_O); set('fGCSV',s.SED_GCS_V); set('fGCSM',s.SED_GCS_M);
   chk('cBNM',s.SED_BNM);
@@ -8893,7 +8941,7 @@ function guardar() {
     AET_NIVEL:         v('fAETnivel')||'',
     SED_TIPO:v('fSed'), SED_SAS:v('fSAS'), SED_S5Q:v('fS5Q'), SED_COOPERACION:v('fCoop'),
     // `SED_SAS` es el ACTUAL; la meta viaja aparte (ago-2026, ver PRD_SAS_REAL.md)
-    SED_SAS_META:v('fSASmeta'),
+    SED_SAS_META:'',   // 29-nov-2026 (Diego: «borra meta SAS»): ya no se registra
     SED_VIGIL:bv('cSedVigil'),
     SED_FARMACOS:JSON.stringify(_sedFarmLista()),
     SED_CAM_ICU:       v('fCAMICU'),

@@ -70,8 +70,10 @@ eq('hay un casillero para la meta', /id="fSASmeta"/.test(idx), true);
 eq('hay casilla de sedación vigil', /id="cSedVigil"/.test(idx), true);
 ['Fentanyl', 'Propofol', 'Midazolam', 'Ketamina', 'Precedex'].forEach(f =>
   eq('  sedante ' + f, new RegExp('data-f="' + f + '"').test(idx), true));
-eq('los tres viajan en el guardado',
-  /SED_SAS_META:v\('fSASmeta'\)/.test(idx) && /SED_VIGIL:bv\('cSedVigil'\)/.test(idx) &&
+// 29-nov-2026 (Diego: «borra meta SAS»): la columna queda en la hoja, pero el guardado ya no la llena.
+eq('la meta SAS ya no se registra (va vacía)', /SED_SAS_META:''/.test(idx), true);
+eq('vigil y sedantes siguen viajando en el guardado',
+  /SED_VIGIL:bv\('cSedVigil'\)/.test(idx) &&
   /SED_FARMACOS:JSON\.stringify\(_sedFarmLista\(\)\)/.test(idx), true);
 // Sin sedación no hay meta ni sedantes que declarar.
 eq('«Sin sedación» limpia y esconde el bloque',
