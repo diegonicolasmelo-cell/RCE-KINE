@@ -53,7 +53,7 @@ var KAPTUS_CAMPOS = [
   'RESP_SECR_REOL', 'RESP_SECR_CAR', 'RESP_SECR_QTY', 'KTM_NIVEL_KTR',
   // 28-nov-2026 (Diego: «que los datos que guardo sean los que realmente viajan»): lo que el celular anotaba
   // y no llegaba. DVE, manejo de secreciones (tos, flujo pico, deglución), asincronía, IPAP máx. y la nota.
-  'KAP_DVE', 'KAP_DVE_ALT', 'KAP_TOS', 'KAP_PFT', 'KAP_DEGLUCION', 'KAP_ASINCRONICO', 'VENT_IPAP_MAX', 'KAP_OBS',
+  'KAP_DVE', 'KAP_DVE_ALT', 'KAP_TOS', 'KAP_PFT', 'KAP_DEGLUCION', 'KAP_POCL', 'KAP_TEST_AZUL', 'KAP_ASINCRONICO', 'VENT_IPAP_MAX', 'KAP_OBS',
 ];
 
 /** Eventos que puede anotar el teléfono (solo se muestran en la sábana: el

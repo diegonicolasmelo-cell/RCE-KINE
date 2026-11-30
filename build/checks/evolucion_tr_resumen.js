@@ -85,6 +85,16 @@ Fecha de Informe:   04/09/2026   04:41:48
   eq('lee los gases con su hora', [/pH\s*7,482/.test(L.tabla), /PaFi\s*234/.test(L.tabla), /03:40/.test(L.tabla), /K⁺\s*3,2/.test(L.tabla), /Hb\s*6,8/.test(L.tabla)], [true, true, true, true, true]);
   const U = await p.evaluate(() => { labUsar(); return { gsa: $('cGSA').checked, ph: v('fGsaPh'), hora: v('fGsaHora'), pafi: v('r_pafi'), lab: (ANOTS.find(a => a.k === 'lab') || {}).t }; });
   eq('«Usar» llena la GSA, la PaFi y deja Hb/K como anotación', [U.gsa, U.ph, U.hora, U.pafi, /Hb 6,8/.test(U.lab), /K 3,2/.test(U.lab)], [true, '7.482', '03:40', '234', true, true]);
+  // 30-nov-2026: válvula de fonación (P ocluida, corte 12; test de azul) y KTM rápida del celular con su descripción.
+  await p.evaluate((previa) => {
+    window._EVO = { actual: null, previa, kaptus: { hora: '10:40', nControles: 1, datos: { VENT_VIA_AEREA: 'TQT', VENT_MODO: 'Válvula de fonación', KAP_POCL: 14, KAP_TEST_AZUL: 'negativo' },
+      eventos: [{ id: 'k', hora: '11:00', codigo: 'KTM', nombre: 'KTM nivel 3', datos: { realizada: true, estado: 'REALIZADA', nivel: 3, borg: 4, minutos: 20, asistencia: 'Mínima', ims: 3 } }] } };
+    DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TQT', SOPORTE: 'Ambiente' }]; abrirPanel('4', false);
+  }, previa);
+  await p.waitForTimeout(1500);
+  const V = await p.evaluate(() => ({ t: $('e2TRRes').innerText.replace(/\s+/g, ' '), vfon: $('cVfon').checked, niv: v('fKTMniv'), borg: v('fBorg'), min: v('fKTMt'), asis: v('fKTMasis'), cant: v('fKtmCant') }));
+  eq('válvula: P ocluida 14 = no tolera, y el test de azul', [/P vía aérea ocluida 14 cmH₂O \(no tolera\)/.test(V.t), /Test de azul negativo/.test(V.t), V.vfon], [true, true, true]);
+  eq('KTM del celular con su descripción y N° de sesiones', [V.niv, V.borg, V.min, V.asis, V.cant], ['3', '4', '20', 'Mínima', '1']);
   eq('sin errores de página', errs, []);
   await b.close();
   console.log(fails.length ? '\n❌ ' + fails.length + ' fallas' : '\n✅ Terapia respiratoria en resumen: todo en orden');

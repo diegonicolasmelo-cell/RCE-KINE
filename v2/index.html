@@ -6714,6 +6714,10 @@ function _e2TRTosDeg(d){
   if(_E2_TOS[tos]) p.push(['Tos',_E2_TOS[tos],'']);
   if(d.KAP_PFT!==undefined && d.KAP_PFT!==null && d.KAP_PFT!=='') p.push(['Flujo pico de tos',String(d.KAP_PFT),' L/min']);
   if(_E2_DEG[deg]) p.push(['Deglución',_E2_DEG[deg],'']);
+  // 30-nov-2026 (Diego): con válvula de fonación, la presión ocluida (corte 12 cmH₂O) y el test de azul.
+  if(d.KAP_POCL!==undefined && d.KAP_POCL!==null && d.KAP_POCL!==''){ const n=Number(String(d.KAP_POCL).replace(',','.'));
+    p.push(['P vía aérea ocluida',String(d.KAP_POCL),' cmH₂O ('+(n<=12?'tolera':'no tolera')+')']); }
+  const az=String(d.KAP_TEST_AZUL||'').toLowerCase(); if(az==='positivo'||az==='negativo') p.push(['Test de azul',az,'']);
   return p;
 }
 function _e2TRResumen(){
@@ -6722,7 +6726,7 @@ function _e2TRResumen(){
   let res=$('e2TRRes');
   if(!res){ res=document.createElement('div'); res.id='e2TRRes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
   const k=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||null, d=(k&&k.datos)||{};
-  const kap=!!(d.RESP_SECR_CAR||d.RESP_SECR_QTY||d.KAP_TOS||d.KAP_DEGLUCION||d.KAP_PFT||(k&&k.nControles));
+  const kap=!!(d.RESP_SECR_CAR||d.RESP_SECR_QTY||d.KAP_TOS||d.KAP_DEGLUCION||d.KAP_PFT||d.KAP_POCL||d.KAP_TEST_AZUL||(k&&k.nControles));
   const corr=card.dataset.corregir==='1', form=_e2Vista()==='form', on=kap && !corr && !form;
   card.classList.toggle('e2-res', on);
   const qty=v('fSecrQty'), car=v('fSecrCar'), reol=v('fSecrReol');
@@ -7779,14 +7783,27 @@ function _kaptusEventosAlFormulario(k){
   const cam=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='CAM_ICU').pop();
   if(ktm && !v('fKTMniv')){
     const kd=ktm.datos||{};
-    if(kd.realizada===false || kd.realizada==='false'){ setKTMstate('n'); marca('bKTMn'); hecho.push('KTM no realizada'); }
-    else if(kd.nivel){ setKTMstate('r'); setKTMniv(String(kd.nivel)); marca('bKTMr'); hecho.push('KTM nivel '+kd.nivel); }
+    if(kd.realizada===false || kd.realizada==='false'){
+      // 30-nov-2026 (Diego): desde la monitorización la KTM viene «suspendida» o «contraindicada» con su motivo.
+      if(kd.estado==='SUSPENDIDA'){ setKTMstate('s'); marca('bKTMs'); hecho.push('KTM suspendida'); }
+      else { setKTMstate('n'); marca('bKTMn'); hecho.push(kd.estado==='CONTRAINDICADA'?'KTM contraindicada':'KTM no realizada'); }
+      if(kd.motivo){ const sel=$(kd.estado==='SUSPENDIDA'?'fKTMcontra':'fKTMnoRaz'); if(sel && !v(sel.id)){ if(!opcion(sel.id,String(kd.motivo))){ const c=$('fKTMnoCom'); if(c && !c.value){ c.value=String(kd.motivo); marca('fKTMnoCom'); } } } } }
+    else if(kd.nivel){ setKTMstate('r'); setKTMniv(String(kd.nivel)); marca('bKTMr'); hecho.push('KTM nivel '+kd.nivel);
+      // La descripción opcional (Borg, IMS, tiempo, asistencia) y el N° de sesiones = las KTM realizadas del turno.
+      const pn=(id,x)=>{ const e=$(id); if(e && x!==undefined && x!==null && x!=='' && !String(e.value||'').trim()){ e.value=String(x); marca(id); } };
+      pn('fBorg',kd.borg); pn('fKTMt',kd.minutos);
+      if(kd.asistencia && typeof setKTMasis==='function' && !v('fKTMasis')) try{ setKTMasis(String(kd.asistencia)); }catch(x){}
+      if(kd.ims!==undefined && kd.ims!==null && kd.ims!=='' && typeof setIMS==='function' && !v('fIMS')) try{ setIMS(Number(kd.ims)); }catch(x){}
+      const nk=evs.filter(e=>e.codigo==='KTM' && !((e.datos||{}).realizada===false || (e.datos||{}).realizada==='false')).length;
+      if(nk && $('fKtmCant') && (!v('fKtmCant')||v('fKtmCant')==='0')){ $('fKtmCant').value=String(Math.min(10,nk)); marca('fKtmCant'); } }
     if(kd.ems===true || kd.ems==='true'){ const c=$('cEMS'); if(c && !c.checked){ c.checked=true; show('dEMS'); marca('cEMS'); hecho.push('EMS'); } }
   }
   if(imt){ const c=$('cIMT'); if(c && !c.checked){ c.checked=true; show('dIMT'); marca('cIMT'); hecho.push('IMT'); } }
   // 30-nov-2026 (Diego: «TOT N° y cm desde el celular, y se puede corregir desde el computador»): el tubo y la
   // cánula del celular llenan los campos si están vacíos; lo escrito en el PC manda.
   const dk=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno&&_kaptusTurno.datos)||{};
+  // 30-nov-2026 (Diego: «la válvula de fonación es un modo»): si el celular la usó en el turno, se marca aquí.
+  if(/fonaci/i.test(String(dk.VENT_MODO||'')) && $('cVfon') && !$('cVfon').checked){ $('cVfon').checked=true; try{ hVfon(); }catch(x){} marca('cVfon'); hecho.push('válvula de fonación'); }
   [['fTOTn',dk.KAP_TOT_N],['fTOTcm',dk.KAP_TOT_CM],['fTQTn',dk.KAP_TQT_N],['fTQTt',dk.KAP_TQT_TIPO]].forEach(([id,val])=>{
     if(val===undefined||val===null||val==='') return; const e=$(id); if(!e || v(id)) return;
     if(e.tagName==='SELECT'){ const t=String(val).replace(',','.'); const t2=/^\d+$/.test(t)?t+'.0':t; if(!opcion(id,t)) opcion(id,t2); } else { e.value=String(val); marca(id); } });
@@ -12478,7 +12495,7 @@ function genTexto() {
     // 30-nov-2026 (Diego): tos, flujo pico de tos y deglución del celular, en la evolución.
     { const _kd=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno&&_kaptusTurno.datos)||null;
       const _td=_kd?_e2TRTosDeg(_kd):[];
-      if(_td.length && qty!=='auto'){ const _f=_td.map(([e,x,u])=>(e==='Tos'?'tos':e==='Deglución'?'deglución':'flujo pico de tos')+' '+x+u).join(', ');
+      if(_td.length && qty!=='auto'){ const _f=_td.map(([e,x,u])=>(e==='Tos'?'tos':e==='Deglución'?'deglución':e==='Flujo pico de tos'?'flujo pico de tos':e.charAt(0).toLowerCase()+e.slice(1))+' '+x+u).join(', ');
         L.push(_f.charAt(0).toUpperCase()+_f.slice(1)+'.'); } }
     // Inhaloterapia
     _B('inhalo');
