@@ -3,6 +3,41 @@
 const path = require('path');
 const { chromium } = require('playwright-core');
 const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JSON.stringify(w); console.log((okk ? '✅' : '❌') + ' ' + l + ': ' + JSON.stringify(g)); if (!okk) fails.push(l); };
+const INFORME = (rut, pet, fechaHora, extra) => `
+                         SERVICIO DE SALUD COQUIMBO
+                          LABORATORIO CLINICO
+                                                                     Nº Petición  : ${pet}
+  Nombre          : PACIENTE , DE PRUEBA                    Procedencia                      : HOSP. UCI
+   Nº RUT             :  ${rut}                                     Fecha de Ingreso              :  ${fechaHora}
+  Edad                :  49
+ QUIMICA SANGUINEA
+  Proteina C Reactiva                       *  175.0                      mg/l         0.0 - 5.0           Inmunoturbidimétrico
+ HEMATOLOGÍA
+  Hemoglobina                               **  ${extra.hb}${extra.hb}                            g/dlg/dl         14.014.0 -- 17.517.5         ColorimetríaColorimetría
+  Hematocrito                                **  20.220.2            %%           38.038.0 -- 52.052.0        ImpedanciaImpedancia
+  Rcto. Plaquetas                           *  ${extra.plaq}                        x10³/µL     150 - 450         Impedancia
+ PRUEBAS DE COAGULACIÓN
+ INR                                     1.07
+ PH Y GASES EN SANGRE
+  Analizador RapidPoint 500          Muestra: Sangre Heparina
+ Gases Arteriales                                    -
+ pH                                           *  7.482                                7.350 - 7.450      Potenciometría
+  Presión CO2                               *  31.6                 mm/Hg      35.0 - 45.0        Potenciometría modificada
+  Exceso de Base                          0.8                   mmoL/L      -2.0 - 3.0
+  Bicarbonato                             25.1                  mmoL/L     21.0 - 28.0
+  Presión O2                             93.70                mm/Hg      80.00 - 100.00    Medida amperométrica
+  FIO2                                   40.00
+ PO2 / FIO2                              2.34                mmHg/%                      Calculado Automático
+ COOXIMETRIA
+  Saturacion de O2                          *  98.1            %           97.0 - 98.0
+ OTROS PARAMETROS
+ Na+                                   142.00                  mmol/L     135.00 - 145.00    Potenciometría
+ K+                                     ${extra.k}                    mmol/L      3.50 - 5.00        Potenciometría
+  Glucosa                                     *  141.00                    mg/dl       70.00 - 110.00     Glucosa oxidada
+  Lactato                                      *  0.70                    mmol/L      1.00 - 1.80
+* Valor fuera de Rangos de Referencia
+Fecha de Informe:   04/09/2026   04:41:48
+`;
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const p = await b.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -43,6 +78,13 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   await p.waitForTimeout(1500);
   const B = await p.evaluate(() => $('e2TRRes').innerText.replace(/\s+/g, ' '));
   eq('«tose, moviliza y deglute» del celular', /Tose, moviliza y deglute/.test(B), true);
+  // 📋 Pegar el informe del laboratorio (30-nov-2026): solo gases y valores importantes; el texto crudo se borra.
+  await p.evaluate((t) => { labPegarAbrir(); const ta = $('labTxt'); ta.value = t; labLeer(); }, INFORME('11111111-1', '9040527', '04/09/2026  03:40:04', { hb: '6.8', plaq: '55', k: '3.20' }));
+  const L = await p.evaluate(() => ({ crudo: $('labTxt').value, tabla: $('labRes').innerText, rut: /11111111/.test(document.body.innerHTML) }));
+  eq('el texto pegado (con nombre y RUT) se borra al leerlo', [L.crudo, L.rut, /PACIENTE/.test(L.tabla)], ['', false, false]);
+  eq('lee los gases con su hora', [/pH\s*7,482/.test(L.tabla), /PaFi\s*234/.test(L.tabla), /03:40/.test(L.tabla), /K⁺\s*3,2/.test(L.tabla), /Hb\s*6,8/.test(L.tabla)], [true, true, true, true, true]);
+  const U = await p.evaluate(() => { labUsar(); return { gsa: $('cGSA').checked, ph: v('fGsaPh'), hora: v('fGsaHora'), pafi: v('r_pafi'), lab: (ANOTS.find(a => a.k === 'lab') || {}).t }; });
+  eq('«Usar» llena la GSA, la PaFi y deja Hb/K como anotación', [U.gsa, U.ph, U.hora, U.pafi, /Hb 6,8/.test(U.lab), /K 3,2/.test(U.lab)], [true, '7.482', '03:40', '234', true, true]);
   eq('sin errores de página', errs, []);
   await b.close();
   console.log(fails.length ? '\n❌ ' + fails.length + ' fallas' : '\n✅ Terapia respiratoria en resumen: todo en orden');
