@@ -5242,7 +5242,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
 
       <!-- PLANES Y PENDIENTES — ancho completo -->
       <div class="fcard fc-g">
-        <div class="fcard-hdr"><span class="fcard-title">📋 Planes y Pendientes</span></div>
+        <div class="fcard-hdr"><span class="fcard-title">📋 Para el próximo turno</span></div>
         <div class="fcard-body">
           <!-- Pendientes predefinidos: recordatorios del turno (sin fecha, NO se
                replican; llegan a la ficha de la entrega para el que recibe) -->
@@ -6362,7 +6362,7 @@ function _e2Mudar(){
 }
 let _e2EvDe=undefined;
 let _e2EvCoord=null;
-const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','ANULACION','CORRECCION','APK'];
+const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','NOTA_ENTREGA','ANULACION','CORRECCION','APK'];
 function _e2Cel(){ const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
   return ((k&&k.eventos)||[]).filter(e=>_E2_FUERA.indexOf(String(e.codigo))===-1); }
 /** Lo agregado aquí, leído de los campos del formulario (la verdad sigue estando en ellos). */
@@ -7836,6 +7836,11 @@ function _kaptusEventosAlFormulario(k){
   // evento, EMS como evento dentro de KTM»). Lo ya marcado en el PC manda.
   const ktm=ult(['KTM']), imt=ult(['IMT']);
   // 30-nov-2026 (Diego: «AET como evento»): la AET del celular marca el grupo en el RCE.
+  // 30-nov-2026 (Diego: «que llegue pre-rellenado»): lo anotado al recibir en el celular pasa a «Anotaciones del turno»
+  // (texto libre, no son eventos) y la firma es la de quien evolucionó en el celular. Lo ya escrito en el PC manda.
+  evs.filter(e=>e.codigo==='NOTA_ENTREGA').forEach(e=>{ const t=String((e.datos||{}).descripcion||'').trim();
+    if(t && typeof ANOTS!=='undefined' && !ANOTS.some(a=>a.t===t)){ ANOTS.push({t:t,h:e.hora||''}); try{ anotRender(); }catch(x){} hecho.push('anotación del celular'); } });
+  if(k.firma && $('fFirma') && !v('fFirma')){ const f=$('fFirma'), op=[...f.options].find(x=>String(x.value||x.textContent).toUpperCase().indexOf(String(k.firma).toUpperCase())!==-1); if(op){ f.value=op.value||op.textContent; marca('fFirma'); } }
   const aetEv=ult(['AET']); if(aetEv && (aetEv.datos||{}).grupo){ _e2AetPoner(String(aetEv.datos.grupo)); hecho.push('AET grupo '+aetEv.datos.grupo); }
   const cam=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='CAM_ICU').pop();
   if(ktm && !v('fKTMniv')){
@@ -11410,7 +11415,7 @@ const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTU
 /* 29-nov-2026 (Diego): en la sábana solo lo CLÍNICO. Los movimientos de equipos, la ronda y los cambios de cama
    quedan en la ronda/bodega, no aquí. Y cada evento con su color: rojo lo crítico (vía aérea, prono, paro,
    traslados), azul la kinesiterapia motora, verde el cultivo, ámbar el destete (PVE) y gris lo demás. */
-const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1};
+const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1,NOTA_ENTREGA:1};
 function _sabCat(cod, txt){
   const c=String(cod||''), t=String(txt||'').toLowerCase();
   if(/^(INTUBACION|EXTUBACION|REINTUBACION|AUTOEXTUBACION|EXTUBACION_ACCIDENTAL|DECANULACION|TQT|PRONO|SUPINO|IMAGEN|PCR|FALLA_POST_EXTUB)$/.test(c)

@@ -107,6 +107,17 @@ Fecha de Informe:   04/09/2026   04:41:48
   eq('la AET del celular marca el grupo IIIC (sin KTM)', [F.aet, F.g, /Grupo IIIC/.test(F.av)], [true, 'IIIC', true]);
   await p.evaluate(() => { const b = [...document.querySelectorAll('#e2FaseAv button')].find(x => x.textContent === 'Cambiar'); b.click(); });
   eq('«Cambiar» pone la fase sugerida y el aviso se va', await p.evaluate(() => [[...FASES_SEL][0], /¿Cambiar/.test($('e2FaseAv').innerText)]), ['Protección pulmonar', false]);
+  // 30-nov-2026 · Para el próximo turno: lo anotado al recibir llega a «Anotaciones del turno» y la firma es la del celular.
+  await p.evaluate((previa) => {
+    window._EVO = { actual: null, previa, kaptus: { hora: '10:40', firma: 'MCC', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM' },
+      eventos: [{ id: 'n', hora: '15:30', codigo: 'NOTA_ENTREGA', nombre: 'Anotado al recibir', datos: { descripcion: 'Vomitó mucho en la tarde' } }] } };
+    DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM' }]; abrirPanel('4', false);
+    const f = $('fFirma'); if (f && ![...f.options].some(o => /MCC/.test(o.value))) f.add(new Option('MCC', 'MCC'));
+  }, previa);
+  await p.waitForTimeout(1500);
+  const N = await p.evaluate(() => ({ an: (ANOTS || []).map(a => a.t), tl: [...document.querySelectorAll('#e2EvLista li')].map(l => l.querySelector('.e2-tl-n').textContent), texto: genTexto() }));
+  eq('lo anotado al recibir llega a Anotaciones del turno (sin duplicarse como evento del celular)', [N.an, N.tl.length], [['Vomitó mucho en la tarde'], 1]);
+  eq('y se narra en el texto, limpio (sin etiquetas de origen)', [/Vomitó mucho en la tarde/.test(N.texto), /celular|escrito a mano/i.test(N.texto)], [true, false]);
   eq('sin errores de página', errs, []);
   await b.close();
   console.log(fails.length ? '\n❌ ' + fails.length + ' fallas' : '\n✅ Terapia respiratoria en resumen: todo en orden');
