@@ -105,6 +105,13 @@ Solo cambia el index: sin esquema, sin servidor.
     `sas_real.js` actualizada a la regla nueva.
   · Guardia nueva `evolucion_neuro_resumen.js`.
 
+- **Neuro, segunda vuelta (30-nov-2026)**: el escalón es de CADA sedante según su dosis (Diego: «escalón 3
+  fentanilo, escalón 2 propofol, SAS X» con las dosis debajo), leído de `KAP_SED_DETALLE`; sin sedantes no va el SAS
+  sino «Conciencia: Vigil / Somnoliento…» (`KAP_VIGILIA`, nuevo: el celular lo manda; agregado a la lista blanca de
+  `svc_kaptus.gs` y a lo que vale «del último control» en `svc_evoluciones.gs`). Interruptor **«Evolucionar con: Lo
+  del celular / Formulario completo»** arriba de la grilla, recordado por navegador (`rceVistaEvo`): para quien
+  prefiere el RCE de siempre. Por ahora afecta a neuro; cada bloque que se depure lo respetará.
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.
