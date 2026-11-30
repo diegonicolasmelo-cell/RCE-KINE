@@ -91,6 +91,20 @@ Solo cambia el index: sin esquema, sin servidor.
   ahora, editable) y resultado o nota (KTM: nivel; «Otro»: el nombre). «Listo» los aplica todos con `_e2Aplicar`
   (la vía aérea al final, para que su detalle quede abierto encima).
 
+- **Neuro y sedación, primer bloque depurado** (mismo día; Diego eligió en el mockup
+  https://claude.ai/artifact/Jf4WgpZz3SeXDo8ttA1NV4 «A, S5Q vuelve al celular, UPOT como evento, borra meta SAS»):
+  · **Resumen para confirmar** (`_e2NeuroResumen`): si el bloque vino del celular se ve una línea — sedación, SAS,
+    BNM, GCS con O/V/M, CAM-ICU, S5Q — y la cooperación (calculada, solo lectura). «Corregir» abre los campos de
+    siempre; «Ver resumen» vuelve. Si falta el S5Q, su casillero queda a la vista. Sin datos del celular, el bloque
+    es el formulario de siempre.
+  · **S5Q en el celular**: evaluación de la pestaña «Conciencia» (antes «Delirio») con las 5 órdenes; ≥3 coopera.
+    Llega al RCE como el CAM-ICU (evento EVALUACION) y llena `fS5Q` (<3 / ≥3).
+  · **UPOT**: evento del ＋ (Críticos), con el test de apnea; marca `cUPOT`/`cUPOTmed` y se narra. La tarjeta
+    aparte sale del modal en grilla.
+  · **Meta SAS fuera**: no se carga ni se guarda (`SED_SAS_META:''`); la columna queda en la hoja (sin esquema).
+    `sas_real.js` actualizada a la regla nueva.
+  · Guardia nueva `evolucion_neuro_resumen.js`.
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.
