@@ -1131,6 +1131,16 @@ table.rhb2 .rl{width:128px;text-align:left;}
 /* Diego (25-nov): «más que la meta me importa el SAS actual». */
 #gSASmeta{display:none !important}
 #kf.evo-grilla #fcUpot{display:none !important}
+/* ❤️ Hemodinamia en resumen (30-nov-2026); la tendencia se quitó (sale de los parámetros) y la DVE del neuromonitoreo. */
+#fcHemo.e2-res > .fcard-body > *:not(#e2HemoRes){display:none !important}
+.check:has(#cHTrend),#gHTT{display:none !important}
+#fcNeuro .check:has(#cDVE),#gDVEalt{display:none !important}
+.e2h-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.e2h-t{font-size:.64rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#5d6b7a;min-width:64px}
+.e2h-op{border:1px solid #d5dde6;background:#fff;border-radius:999px;padding:3px 11px;font-size:.78rem;cursor:pointer;color:#1c2733}
+.e2h-op.on{background:#123a5c;border-color:#123a5c;color:#fff}
+.e2h-op.ok.on{background:#1f8a4c;border-color:#1f8a4c} .e2h-op.mal.on{background:#b42318;border-color:#b42318}
+.e2h-sug{font-size:.74rem;color:#5d6b7a}
 /* 🧠 Neuro en resumen: solo la línea, los sedantes del celular y, si falta, el S5Q. */
 #fcSed.e2-res > .fcard-body > *:not(#e2NeuroRes):not(.e2-coop-fila){display:none !important}   /* los sedantes ya van en la línea */
 .e2-vista{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.78rem;color:#5d6b7a}
@@ -6559,11 +6569,60 @@ function _e2Origen(){
 /** 🧠 Neuro y sedación como RESUMEN PARA CONFIRMAR (29-nov-2026, Diego eligió la opción A). Si el bloque vino
  *  del celular, se ve una línea con lo que trajo; «Corregir» abre los mismos campos de siempre. Lo que falta (el
  *  S5Q, si el celular no lo mandó) queda a la vista. La cooperación se calcula sola y aquí solo se lee. */
+/** ❤️ Estado hemodinámico deducido de los 3 últimos controles del celular (30-nov-2026, Diego: «si se mantiene
+ *  con la presión baja a pesar de DVA en dosis alta, o varía la presión —muy hipertenso, después hipotenso—,
+ *  inestable; estable cuando mantiene rangos similares, sobre todo con presión normal o sobre lo normal»).
+ *  Es una SUGERENCIA: el kinesiólogo la cambia con un toque. */
+function _e2EstadoHemo(serie){
+  const pam=x=>{ const m=Number(String(x.pam||'').replace(',','.')); if(m>0) return m;
+    const a=Number(x.pas), b=Number(x.pad); return (a>0&&b>0) ? Math.round((a+2*b)/3) : NaN; };
+  const s=(serie||[]).map(x=>({p:pam(x), dva:String(x.dva||'')})).filter(x=>x.p>0);
+  if(!s.length) return null;
+  const ps=s.map(x=>x.p), min=Math.min(...ps), max=Math.max(...ps), n=s.length;
+  const rango=n>1?'PAM '+min+'–'+max:'PAM '+min, de=' ('+n+(n===1?' control)':' controles)');
+  if(s.some(x=>x.p<65 && (x.dva==='ALTA'||x.dva==='MEDIA'))) return {e:'Inestable', r:'PAM bajo 65 pese a DVA '+(s.some(x=>x.dva==='ALTA')?'en dosis alta':'en dosis media')+de};
+  if(n>1 && (max-min>=25 || (min<65 && max>110))) return {e:'Inestable', r:rango+': la presión oscila'+de};
+  if(min<60) return {e:'Inestable', r:rango+': presión baja'+de};
+  return {e:'Estable', r:rango+': rangos similares'+de};
+}
+/** ❤️ Hemodinamia como resumen para confirmar (30-nov-2026, igual que neuro): las drogas con su dosis, FC/PA/PAM,
+ *  el estado sugerido por la tendencia y la arritmia en botones. «Corregir» abre lo de siempre. */
+function _e2HemoResumen(){
+  const card=$('fcHemo'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
+  const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
+  let res=$('e2HemoRes');
+  if(!res){ res=document.createElement('div'); res.id='e2HemoRes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
+  const k=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||null, d=(k&&k.datos)||{};
+  const kap=card.querySelector('.desde-kaptus')||!!(d.KAP_FC||d.KAP_PAS), corr=card.dataset.corregir==='1', form=_e2Vista()==='form';
+  const on=!!kap && !corr && !form;
+  card.classList.toggle('e2-res', on);
+  // Estado sugerido: solo si nadie lo eligió todavía.
+  const sug=_e2EstadoHemo(k&&k.serie);
+  if(sug && !v('fHEst') && !card.dataset.estadoTocado){ const e=$('fHEst'); if(e){ e.value=sug.e; e.dispatchEvent(new Event('change',{bubbles:true})); } }
+  const dvaTxt={BAJA:'DVA dosis baja',MEDIA:'DVA dosis media',ALTA:'DVA dosis alta'}[d.KAP_DVA_NIVEL]||(d.KAP_DVA_DETALLE?'Con DVA':'Sin DVA');
+  const drogas=String(d.KAP_DVA_DETALLE||'').split(' · ').filter(Boolean).map(x=>x.replace(/\s*\(esc\.\s*\d\)\s*$/,''));
+  const est=v('fHEst'), arr=v('fArrSel');
+  const boton=(val,txt,act,fn,cls)=>'<button type="button" data-nodirty class="e2h-op'+(act?' on':'')+(cls?' '+cls:'')+'" onclick="'+fn+'">'+_escSt(txt)+'</button>';
+  const html=on
+    ? '<div class="e2nr-l"><b>'+_escSt(dvaTxt)+'</b>'+(drogas.length>1?'<span class="e2nr-m">'+drogas.length+' drogas</span>':'')+'</div>'+
+      (drogas.length?'<div class="e2nr-l e2nr-m">'+drogas.map(_escSt).join(' · ')+'</div>':'')+
+      '<div class="e2nr-l"><span>FC <b>'+_escSt(v('fFC')||'—')+'</b></span><span>PA <b>'+_escSt(v('fPA')||'—')+'</b></span><span>PAM <b>'+_escSt(v('fPAMv')||'—')+'</b></span></div>'+
+      '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcHemo\').dataset.corregir=\'1\';_e2HemoResumen()">Corregir</button>'+
+      '<div class="e2h-g"><span class="e2h-t">Estado</span>'+boton('Estable','Estable',est==='Estable',"_e2HemoEstado('Estable')",'ok')+boton('Inestable','Inestable',est==='Inestable',"_e2HemoEstado('Inestable')",'mal')+
+        (sug?'<span class="e2h-sug">Sugerido: '+_escSt(sug.e.toLowerCase())+' · '+_escSt(sug.r)+'</span>':'')+'</div>'+
+      '<div class="e2h-g"><span class="e2h-t">Arritmia</span>'+[['','Sin arritmia'],['FA','FA'],['Flutter auricular','Flutter'],['Extrasístoles','Extrasístoles'],['TSV','TSV'],['Bradiarritmia','Bradiarritmia']]
+        .map(([val,txt])=>boton(val,txt,arr===val,"_e2HemoArr('"+val+"')")).join('')+'</div>'
+    : (kap&&corr&&!form ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcHemo\').dataset.corregir=\'\';_e2HemoResumen()">Ver resumen</button>' : '');
+  if(res.innerHTML!==html) res.innerHTML=html;
+  res.classList.toggle('hidden', !html);
+}
+function _e2HemoEstado(x){ const e=$('fHEst'), c=$('fcHemo'); if(c) c.dataset.estadoTocado='1'; if(e){ e.value=x; e.dispatchEvent(new Event('change',{bubbles:true})); } _e2HemoResumen(); }
+function _e2HemoArr(x){ const e=$('fArrSel'); if(e){ e.value=x; try{ hArrSel(); }catch(er){} e.dispatchEvent(new Event('change',{bubbles:true})); } _e2HemoResumen(); }
 /** Cómo prefiere evolucionar quien usa ESTE navegador (30-nov-2026, Diego: «a los que ocupan el RCE, la
  *  posibilidad de evolucionar como el RCE antiguo o desde el celular»): «cel» = resúmenes del celular para
  *  confirmar; «form» = el formulario completo de siempre. Se recuerda en el navegador. */
 function _e2Vista(){ try{ return localStorage.getItem('rceVistaEvo')==='form'?'form':'cel'; }catch(e){ return 'cel'; } }
-function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} const fs=$('fcSed'); if(fs) fs.dataset.corregir=''; _e2NeuroResumen(); }
+function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); }
 function _e2VistaSwitch(){
   const evo=$('evo2'); if(!evo) return;
   let w=$('e2Vista');
@@ -6614,13 +6673,13 @@ function _e2NeuroResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); } }catch(e){} }, 1000);
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
   kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
   if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); _e2EvDe=undefined; _e2Ktm=null;
-    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); const fs=$('fcSed'); if(fs) fs.dataset.corregir=''; }
+    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); ['fcSed','fcHemo'].forEach(id=>{ const c=$(id); if(c){ c.dataset.corregir=''; c.dataset.estadoTocado=''; } }); const ht=$('cHTrend'); if(ht&&ht.checked){ ht.checked=false; ht.dispatchEvent(new Event('change',{bubbles:true})); } const htt=$('fHTT'); if(htt) htt.value=''; }
   if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
     if(typeof setRuidosExtra==='function') setRuidosExtra('');
@@ -16447,6 +16506,8 @@ function hKTMnoRaz(){
 }
 
 //  Gates Neuro / UPOT / S5Q-CAM (según SAS, GCS, VA, sedación y Dx)
+// 30-nov-2026: el neuromonitoreo depende también del grupo REM y de estar ventilado: se recalcula al cambiarlos.
+document.addEventListener('change', e=>{ const id=e.target&&e.target.id; if(id==='fRem'||id==='fVA'||id==='fSop'){ try{ aplicarGatesNeuro(); }catch(x){} } }, true);
 function aplicarGatesNeuro(){
   const sas=parseInt(v('fSAS'));
   const gcs=parseInt($('lblGCS')?.textContent)||15;
@@ -16473,7 +16534,11 @@ function aplicarGatesNeuro(){
   const dx=(v('fDx')||'').toUpperCase();
   const esNeuro=/HSA|ACV|TEC|MENINGIOMA|POLITRAUMA|SUBARACNOIDEA|CEREBRO|CRANEO|CRÁNEO|NEURO/.test(dx)
     || (typeof FASES_SEL!=='undefined' && FASES_SEL.has('Neuroprotección'));
-  const nc=$('fcNeuro'); if(nc) nc.classList.toggle('hidden', !esNeuro);
+  // 30-nov-2026 (Diego): PIC/PPC solo en el neurocrítico VENTILADO; el grupo REM también lo define (ACV, TEC, LM,
+  // otras neurológicas). Al extubarse, la tarjeta se va.
+  const remNeuro=/^(ACV|TEC|LM|Otras neurológicas)$/.test(v('fRem')||'');
+  const ventilado=(v('fVA')==='TOT'||v('fVA')==='TQT') && v('fSop')==='VM';
+  const nc=$('fcNeuro'); if(nc) nc.classList.toggle('hidden', !((esNeuro||remNeuro) && ventilado));
   if(esNeuro) hNeuroDisp(false);   // sin limpiar: puede venir de una evolución cargada
 }
 
