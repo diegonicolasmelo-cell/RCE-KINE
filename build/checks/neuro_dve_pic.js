@@ -56,6 +56,9 @@ const v2 = path.resolve(__dirname, '..', '..', 'v2');
   console.log('1 · Cuándo se ve la tarjeta 🧠 Neurología');
   const T = await p.evaluate(() => {
     const estado = () => document.getElementById('fcNeuro').classList.contains('hidden');
+    // 30-nov-2026 (Diego): PIC/PPC solo en el neurocrítico VENTILADO. Paciente en VM por TOT.
+    const ventilar = () => { $('fVA').value = 'TOT'; const s = $('fSop'); if (![...s.options].some(o => o.value === 'VM')) s.insertAdjacentHTML('beforeend', '<option>VM</option>'); s.value = 'VM'; };
+    ventilar();
     $('fDx').value = 'NAC grave'; FASES_SEL = new Set(); aplicarGatesNeuro();
     const sinNada = estado();
     FASES_SEL = new Set(['Neuroprotección']); aplicarGatesNeuro();
@@ -64,16 +67,20 @@ const v2 = path.resolve(__dirname, '..', '..', 'v2');
     const conDx = estado();
     $('fDx').value = 'HSA Fisher IV'; FASES_SEL = new Set(['Protección pulmonar']); aplicarGatesNeuro();
     const conDxYOtraFase = estado();
-    return { sinNada, conFase, conDx, conDxYOtraFase };
+    $('fVA').value = 'Natural'; aplicarGatesNeuro(); const extubado = estado(); ventilar();
+    $('fDx').value = 'NAC grave'; FASES_SEL = new Set(); $('fRem').value = 'TEC'; aplicarGatesNeuro(); const porRem = estado(); $('fRem').value = '';
+    return { sinNada, conFase, conDx, conDxYOtraFase, extubado, porRem };
   });
   si('sin Dx neuro ni fase, la tarjeta NO se ve', T.sinNada);
   si('con la fase «Neuroprotección» aparece', !T.conFase);
   si('con Dx neuro sigue apareciendo como siempre (no regresión)', !T.conDx);
   si('…y con Dx neuro aunque la fase sea otra', !T.conDxYOtraFase);
+  si('30-nov: extubado, la tarjeta se va', T.extubado);
+  si('30-nov: el grupo REM (TEC) también la muestra', !T.porRem);
 
   /* ══ 2 · LOS DISPOSITIVOS ABREN Y CIERRAN SUS CAMPOS ══════════════════ */
   console.log('\n2 · DVE ↔ altura · captor ↔ PIC y PPC');
-  await p.evaluate(() => { $('fDx').value = 'TEC grave'; FASES_SEL = new Set(); aplicarGatesNeuro();
+  await p.evaluate(() => { $('fVA').value = 'TOT'; $('fSop').value = 'VM'; $('fDx').value = 'TEC grave'; FASES_SEL = new Set(); aplicarGatesNeuro();
     __chk('cDVE', false); __chk('cPICcaptor', false); __H(); });
   si('sin DVE no se pide la altura', await oculto('gDVEalt'));
   si('sin captor no se pide la PIC', await oculto('gPIC'));

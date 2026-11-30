@@ -112,6 +112,20 @@ Solo cambia el index: sin esquema, sin servidor.
   del celular / Formulario completo»** arriba de la grilla, recordado por navegador (`rceVistaEvo`): para quien
   prefiere el RCE de siempre. Por ahora afecta a neuro; cada bloque que se depure lo respetará.
 
+- **Hemodinamia depurada (30-nov-2026)**, decisiones de Diego sobre el mockup https://claude.ai/artifact/KkAFzzmsd1EVR2Ez5GBvKu:
+  · **Resumen para confirmar** (`_e2HemoResumen`, respeta «Formulario completo»): nivel de DVA y cada droga con su
+    dosis, FC/PA/PAM, y abajo en botones el **estado** y la **arritmia**.
+  · **Estado deducido de la tendencia de los 3 últimos controles** (`_e2EstadoHemo`; el servidor manda
+    `kaptus.serie` con PAS/PAD/PAM y nivel de DVA): inestable si PAM <65 pese a DVA media/alta, si la PAM oscila ≥25
+    o cruza <65 y >110, o si es <60; si no, estable (también hipertenso con rangos parejos). Es sugerencia: un toque
+    la cambia y no se vuelve a pisar.
+  · **Tendencia** (HTA, hipotensión, taqui, bradi) **fuera**: sale de los parámetros.
+  · **Neuromonitoreo**: PIC/PPC solo en el **neurocrítico ventilado** (grupo REM ACV/TEC/LM/otras neurológicas, o
+    el diagnóstico/fase de siempre) **y** con TOT/TQT en VM; al extubarse se va. **DVE fuera** (no la monitorea kine).
+  · **Meta PAM**: queda solo en «Formulario completo». Diego propuso metas por paciente configurables en la tarjeta
+    (Meta PAM y otras): pendiente de mockup.
+  · Guardias: `evolucion_hemo_resumen.js` (nueva); `neuro_dve_pic.js` y `evolucion_desde_kaptus.js` al día.
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.

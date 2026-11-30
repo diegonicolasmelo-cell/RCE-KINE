@@ -5906,6 +5906,13 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
         if (ud[c] === '' || ud[c] === null || ud[c] === undefined) delete datosTurno[c]; else datosTurno[c] = ud[c];
       });
       if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: datosTurno };
+      // 30-nov-2026 (Diego: «el estado se deduce de la tendencia de los 3 controles»): los 3 últimos controles
+      // del episodio hasta este turno, con presión y nivel de DVA. El cliente deduce estable / inestable.
+      if (kaptus) {
+        const hasta = kaptusControlesDeEpisodio(_pidK).filter(function (k) { return k.ESTADO !== 'anulado' && String(k.TURNO_KEY) <= tk; });
+        kaptus.serie = hasta.slice(-3).map(function (k) { const d = k.datos || {};
+          return { hora: String(k.HORA_TOMA).slice(11, 16), pas: d.KAP_PAS, pad: d.KAP_PAD, pam: d.KAP_PAM, dva: d.KAP_DVA_NIVEL || '' }; });
+      }
       // Los eventos de vía aérea que el celular registró en este turno: el formulario los nombra
       // cuando la vía aérea del celular no es la que trae el RCE.
       if (typeof kaptusEventosDeEpisodio === 'function') {
