@@ -7268,6 +7268,8 @@ var KAPTUS_EVENTOS = {
   TRASLADO: 'Traslado de cama', EQUIPOS: 'Cambio de equipos', FILTRO: 'Cambio de filtro', RONDA: 'Ronda de equipos',
   // Evento escrito a mano en el teléfono (22-nov-2026): en la sábana se ve su texto, no «Nota».
   NOTA: 'Nota',
+  // 30-nov-2026 (Diego): lo anotado al recibir en el celular llega al RCE como anotación del turno.
+  NOTA_ENTREGA: 'Anotado al recibir',
   // Pauta de cotejo APK firmada en el celular (28-nov-2026, Diego: «el APK en ambos»): la sábana la nombra
   // y la hoja APK del historial sale con las marcas puestas. No es un evento clínico ni cuenta para cifras.
   APK: 'APK',
