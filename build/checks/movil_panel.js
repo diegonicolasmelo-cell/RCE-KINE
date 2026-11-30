@@ -92,7 +92,7 @@ const MONTAR = () => {
     const k = Object.keys(porTitulo);
     const sed = porTitulo[k.find(x => /Sedaci/i.test(x))];
     const aus = porTitulo[k.find(x => /Auscultaci/i.test(x))];
-    const plan = porTitulo[k.find(x => /Planes/i.test(x))];
+    const plan = porTitulo[k.find(x => /Planes|pr[oó]ximo turno/i.test(x))];
     const disp = porTitulo[k.find(x => /Dispositivos/i.test(x))];
     return { sed, aus, plan, disp, todas: k.length };
   });
