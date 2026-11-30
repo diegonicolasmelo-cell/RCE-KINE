@@ -1136,6 +1136,9 @@ table.rhb2 .rl{width:128px;text-align:left;}
    desvinculación es evento (columna de eventos y ＋). */
 #fcVent2.e2-res > .fcard-body > *:not(#e2VentRes){display:none !important}
 #kf.evo-grilla #dDesvincSec{display:none !important}
+/* 30-nov-2026 (Diego): inhaloterapia y posicionamiento salen (no se usan). */
+.row:has(> .check > #cInhalo),div:has(> #bPosToggle){display:none !important}
+#fcSecr2.e2-res > .fcard-body > *:not(#e2TRRes){display:none}
 /* 🫁 Vía aérea en resumen: la línea y el botón de detalle (para quien anota sin celular). */
 #fcGen.e2-res > .fcard-body > *:not(#e2VARes):not(:has(#e2VAbtn)):not(#e2VAbtn){display:none !important}
 #fcGen.e2-res :has(> #e2VAbtn) > *:not(#e2VAbtn):not(#e2VARes){display:none !important}
@@ -6692,11 +6695,44 @@ function _e2VentResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
+/** 🫁 Terapia respiratoria en resumen (30-nov-2026, Diego): secreciones, tos, flujo pico y deglución del celular,
+ *  y KTR = número de controles del turno (se corrige si hubo más terapias). Sin inhaloterapia ni posicionamiento. */
+const _E2_TOS={eficiente:'eficiente',deficiente:'deficiente'}, _E2_DEG={presente:'presente',esporadica:'esporádica',ausente:'ausente'};
+function _e2TRTosDeg(d){
+  const p=[]; const tos=String(d.KAP_TOS||'').toLowerCase(), deg=String(d.KAP_DEGLUCION||'').toLowerCase();
+  if(_E2_TOS[tos]) p.push(['Tos',_E2_TOS[tos],'']);
+  if(d.KAP_PFT!==undefined && d.KAP_PFT!==null && d.KAP_PFT!=='') p.push(['Flujo pico de tos',String(d.KAP_PFT),' L/min']);
+  if(_E2_DEG[deg]) p.push(['Deglución',_E2_DEG[deg],'']);
+  return p;
+}
+function _e2TRResumen(){
+  const card=$('fcSecr2'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
+  const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
+  let res=$('e2TRRes');
+  if(!res){ res=document.createElement('div'); res.id='e2TRRes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
+  const k=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||null, d=(k&&k.datos)||{};
+  const kap=!!(d.RESP_SECR_CAR||d.RESP_SECR_QTY||d.KAP_TOS||d.KAP_DEGLUCION||d.KAP_PFT||(k&&k.nControles));
+  const corr=card.dataset.corregir==='1', form=_e2Vista()==='form', on=kap && !corr && !form;
+  card.classList.toggle('e2-res', on);
+  const qty=v('fSecrQty'), car=v('fSecrCar'), reol=v('fSecrReol');
+  const QT={'+':'escasas','++':'moderadas','+++':'abundantes'};
+  const secr=qty==='-'?'Sin secreciones':qty==='auto'?'Tose, moviliza y deglute secreciones'
+    :(car||reol||QT[qty]?'Secreciones '+[car,reol,QT[qty]].filter(Boolean).join(', ').toLowerCase():'');
+  const td=_e2TRTosDeg(d).map(([e,x,u])=>'<span>'+e+' <b>'+_escSt(x)+'</b>'+_escSt(u)+'</span>').join('');
+  const ktr=v('fKTRcnt')||'0', nc=k&&k.nControles;
+  const html=on
+    ? (secr?'<div class="e2nr-l"><b>'+_escSt(secr)+'</b></div>':'')+(td?'<div class="e2nr-l">'+td+'</div>':'')+
+      '<div class="e2nr-l"><span>KTR <b>'+_escSt(ktr)+'</b></span>'+(nc?'<span class="e2nr-m">'+nc+' control'+(nc>1?'es':'')+' en el turno</span>':'')+'</div>'+
+      '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcSecr2\').dataset.corregir=\'1\';_e2TRResumen()">Corregir</button>'
+    : (kap&&corr&&!form ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcSecr2\').dataset.corregir=\'\';_e2TRResumen()">Ver resumen</button>' : '');
+  if(res.innerHTML!==html) res.innerHTML=html;
+  res.classList.toggle('hidden', !html);
+}
 /** Cómo prefiere evolucionar quien usa ESTE navegador (30-nov-2026, Diego: «a los que ocupan el RCE, la
  *  posibilidad de evolucionar como el RCE antiguo o desde el celular»): «cel» = resúmenes del celular para
  *  confirmar; «form» = el formulario completo de siempre. Se recuerda en el navegador. */
 function _e2Vista(){ try{ return localStorage.getItem('rceVistaEvo')==='form'?'form':'cel'; }catch(e){ return 'cel'; } }
-function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo','fcGen','fcVent2'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); }
+function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo','fcGen','fcVent2','fcSecr2'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); }
 function _e2VistaSwitch(){
   const evo=$('evo2'); if(!evo) return;
   let w=$('e2Vista');
@@ -6747,7 +6783,7 @@ function _e2NeuroResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); } }catch(e){} }, 1000);
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
@@ -7616,7 +7652,10 @@ function _kaptusAlFormulario(k){
   _kaptusBombas(d);
   // Cantidad de secreción: escasa/moderada/abundante del celular = +/++/+++ del RCE.
   const _q={escasa:'+',moderada:'++',abundante:'+++'}[String(d.RESP_SECR_QTY||'').toLowerCase()];
-  if(_q && typeof hSecrQty==='function'){ if(_secrQty!==_q) hSecrQty(_q); marca('secrQtyRow'); }
+  const _q2=_q || (String(d.RESP_SECR_QTY||'').toLowerCase()==='auto'?'auto':'');
+  if(_q2 && typeof hSecrQty==='function'){ if(_secrQty!==_q2) hSecrQty(_q2); marca('secrQtyRow'); }
+  // 30-nov-2026 (Diego: «una terapia respiratoria = un control; con un corregir por si hice más»).
+  if(k.nControles && $('fKTRcnt') && (!v('fKTRcnt') || v('fKTRcnt')==='0')){ $('fKTRcnt').value=String(Math.min(10, Number(k.nControles))); marca('fKTRcnt'); }
   _kaptusTurno=k;
   _kaptusAviso(k, n, false);
   return n;
@@ -12422,6 +12461,11 @@ function genTexto() {
     _B('ktr');
     if(ktrLine){ L.push(ktrLine+(_cultSuffix||'')+'.'); }
     else if(_cultSuffix){ L.push(_cultSuffix.replace(/^: /,'')+'.'); }
+    // 30-nov-2026 (Diego): tos, flujo pico de tos y deglución del celular, en la evolución.
+    { const _kd=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno&&_kaptusTurno.datos)||null;
+      const _td=_kd?_e2TRTosDeg(_kd):[];
+      if(_td.length && qty!=='auto'){ const _f=_td.map(([e,x,u])=>(e==='Tos'?'tos':e==='Deglución'?'deglución':'flujo pico de tos')+' '+x+u).join(', ');
+        L.push(_f.charAt(0).toUpperCase()+_f.slice(1)+'.'); } }
     // Inhaloterapia
     _B('inhalo');
     if($('cInhalo')?.checked) L.push('Se administra inhaloterapia según indicación médica (SOS).');

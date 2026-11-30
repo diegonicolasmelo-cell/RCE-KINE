@@ -5911,7 +5911,8 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
         const ud = (u && u.datos) || {};
         if (ud[c] === '' || ud[c] === null || ud[c] === undefined) delete datosTurno[c]; else datosTurno[c] = ud[c];
       });
-      if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: datosTurno };
+      if (u) kaptus = { hora: String(u.HORA_TOMA).slice(11, 16), firma: u.FIRMA, datos: datosTurno, nControles: delTurno.length };
+      // 30-nov-2026 (Diego): «KTR = número de controles» por defecto; nControles lo trae al formulario.
       // 30-nov-2026 (Diego: «el estado se deduce de la tendencia de los 3 controles»): los 3 últimos controles
       // del episodio hasta este turno, con presión y nivel de DVA. El cliente deduce estable / inestable.
       if (kaptus) {
