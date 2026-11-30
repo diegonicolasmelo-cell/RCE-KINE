@@ -1131,6 +1131,10 @@ table.rhb2 .rl{width:128px;text-align:left;}
 /* Diego (25-nov): «más que la meta me importa el SAS actual». */
 #gSASmeta{display:none !important}
 #kf.evo-grilla #fcUpot{display:none !important}
+#dCuff{display:none !important}   /* 30-nov-2026 (Diego): el cuff sale por ahora; vuelve con la pauta de prevención de NAVM de coordinación */
+/* 🫁 Vía aérea en resumen: la línea y el botón de detalle (para quien anota sin celular). */
+#fcGen.e2-res > .fcard-body > *:not(#e2VARes):not(:has(#e2VAbtn)):not(#e2VAbtn){display:none !important}
+#fcGen.e2-res :has(> #e2VAbtn) > *:not(#e2VAbtn):not(#e2VARes){display:none !important}
 /* ❤️ Hemodinamia en resumen (30-nov-2026); la tendencia se quitó (sale de los parámetros) y la DVE del neuromonitoreo. */
 #fcHemo.e2-res > .fcard-body > *:not(#e2HemoRes){display:none !important}
 .check:has(#cHTrend),#gHTT{display:none !important}
@@ -3799,7 +3803,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
               <!-- TQT -->
               <div id="dTQT" class="row hidden" style="margin-bottom:6px;align-items:flex-end;">
                 <div class="col wa"><label>Calibre</label>
-                  <select id="fTQTn" class="bold tc" style="height:34px;"><option value="">--</option><option>6.0</option><option>6.5</option><option>7.0</option><option>7.5</option><option>8.0</option><option>8.5</option></select></div>
+                  <select id="fTQTn" class="bold tc" style="height:34px;"><option value="">--</option><option>6.5</option><option>7.0</option><option>7.5</option><option>8.0</option><option>8.5</option></select></div>
                 <div class="col grow"><label>Tipo</label>
                   <select id="fTQTt" style="height:34px;">
                     <option value="">-- seleccionar --</option>
@@ -6618,11 +6622,35 @@ function _e2HemoResumen(){
 }
 function _e2HemoEstado(x){ const e=$('fHEst'), c=$('fcHemo'); if(c) c.dataset.estadoTocado='1'; if(e){ e.value=x; e.dispatchEvent(new Event('change',{bubbles:true})); } _e2HemoResumen(); }
 function _e2HemoArr(x){ const e=$('fArrSel'); if(e){ e.value=x; try{ hArrSel(); }catch(er){} e.dispatchEvent(new Event('change',{bubbles:true})); } _e2HemoResumen(); }
+/** 🫁 Vía aérea como resumen para confirmar (30-nov-2026, igual que neuro y hemodinamia): la vía, el tubo o la
+ *  cánula, los días y los días previos a la UCI. «Corregir» abre lo de siempre (ahí se corrige el N° y los cm, que
+ *  vuelven al celular). Los eventos (PVE, extubación, TQT…) viven en la columna de eventos y en su detalle. */
+function _e2VAResumen(){
+  const card=$('fcGen'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
+  const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
+  let res=$('e2VARes');
+  if(!res){ res=document.createElement('div'); res.id='e2VARes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
+  const k=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||null, d=(k&&k.datos)||{};
+  const kap=!!d.VENT_VIA_AEREA, corr=card.dataset.corregir==='1', form=_e2Vista()==='form';
+  const on=kap && !corr && !form;
+  card.classList.toggle('e2-res', on);
+  const va=v('fVA')||'—', num=x=>String(x||'').replace('.',',');
+  let l1='<b>'+_escSt(va)+'</b>';
+  if(va==='TOT'){ if(v('fTOTn')) l1='<b>TOT '+_escSt(num(v('fTOTn')))+'</b>'; if(v('fTOTcm')) l1+='<span>'+_escSt(v('fTOTcm'))+' cm arcada dental</span>'; if(v('fDiasTOT')) l1+='<span>día <b>'+_escSt(v('fDiasTOT'))+'</b></span>'; }
+  else if(va==='TQT'){ if(v('fTQTn')) l1='<b>TQT '+_escSt(num(v('fTQTn')))+'</b>'; if(v('fTQTt')) l1+='<span>'+_escSt(v('fTQTt'))+'</span>'; if(v('fDiasTQT')) l1+='<span>día <b>'+_escSt(v('fDiasTQT'))+'</b></span>'; }
+  else if(va==='Natural') l1='<b>Vía aérea natural</b>';
+  const prev=$('cVAExtPrev')?.checked && +v('fVAExtDias')>0 ? '<div class="e2nr-l e2nr-m">+'+_escSt(v('fVAExtDias'))+' días de vía aérea artificial antes de la UCI</div>' : '';
+  const html=on
+    ? '<div class="e2nr-l">'+l1+'</div>'+prev+'<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcGen\').dataset.corregir=\'1\';_e2VAResumen()">Corregir</button>'
+    : (kap&&corr&&!form ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcGen\').dataset.corregir=\'\';_e2VAResumen()">Ver resumen</button>' : '');
+  if(res.innerHTML!==html) res.innerHTML=html;
+  res.classList.toggle('hidden', !html);
+}
 /** Cómo prefiere evolucionar quien usa ESTE navegador (30-nov-2026, Diego: «a los que ocupan el RCE, la
  *  posibilidad de evolucionar como el RCE antiguo o desde el celular»): «cel» = resúmenes del celular para
  *  confirmar; «form» = el formulario completo de siempre. Se recuerda en el navegador. */
 function _e2Vista(){ try{ return localStorage.getItem('rceVistaEvo')==='form'?'form':'cel'; }catch(e){ return 'cel'; } }
-function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); }
+function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo','fcGen'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); }
 function _e2VistaSwitch(){
   const evo=$('evo2'); if(!evo) return;
   let w=$('e2Vista');
@@ -6673,13 +6701,13 @@ function _e2NeuroResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); } }catch(e){} }, 1000);
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
   kf.classList.toggle('evo-grilla', !!on); $('sp')?.classList.toggle('evo2-on', !!on);
   if(esIng!==undefined){ kf.classList.toggle('evo-ing', !!esIng); _e2VA(false); _e2EvDe=undefined; _e2Ktm=null;
-    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); ['fcSed','fcHemo'].forEach(id=>{ const c=$(id); if(c){ c.dataset.corregir=''; c.dataset.estadoTocado=''; } }); const ht=$('cHTrend'); if(ht&&ht.checked){ ht.checked=false; ht.dispatchEvent(new Event('change',{bubbles:true})); } const htt=$('fHTT'); if(htt) htt.value=''; }
+    ['e2Bombas','e2Sedantes'].forEach(id=>{ const e=$(id); if(e){ e.classList.add('hidden'); e.innerHTML=''; } }); ['fcSed','fcHemo','fcGen'].forEach(id=>{ const c=$(id); if(c){ c.dataset.corregir=''; c.dataset.estadoTocado=''; } }); const ht=$('cHTrend'); if(ht&&ht.checked){ ht.checked=false; ht.dispatchEvent(new Event('change',{bubbles:true})); } const htt=$('fHTT'); if(htt) htt.value=''; }
   if(on && turnoNuevo){
     ['fMPVal','fMPCalidad','fMPLoc','fRuidosVal','fRuidosLoc'].forEach(i=>{ const e=$(i); if(e) e.value=''; });
     if(typeof setRuidosExtra==='function') setRuidosExtra('');
@@ -7660,6 +7688,12 @@ function _kaptusEventosAlFormulario(k){
     if(kd.ems===true || kd.ems==='true'){ const c=$('cEMS'); if(c && !c.checked){ c.checked=true; show('dEMS'); marca('cEMS'); hecho.push('EMS'); } }
   }
   if(imt){ const c=$('cIMT'); if(c && !c.checked){ c.checked=true; show('dIMT'); marca('cIMT'); hecho.push('IMT'); } }
+  // 30-nov-2026 (Diego: «TOT N° y cm desde el celular, y se puede corregir desde el computador»): el tubo y la
+  // cánula del celular llenan los campos si están vacíos; lo escrito en el PC manda.
+  const dk=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno&&_kaptusTurno.datos)||{};
+  [['fTOTn',dk.KAP_TOT_N],['fTOTcm',dk.KAP_TOT_CM],['fTQTn',dk.KAP_TQT_N],['fTQTt',dk.KAP_TQT_TIPO]].forEach(([id,val])=>{
+    if(val===undefined||val===null||val==='') return; const e=$(id); if(!e || v(id)) return;
+    if(e.tagName==='SELECT'){ const t=String(val).replace(',','.'); const t2=/^\d+$/.test(t)?t+'.0':t; if(!opcion(id,t)) opcion(id,t2); } else { e.value=String(val); marca(id); } });
   // 29-nov-2026: el S5Q volvió al celular como evaluación; ≥3 coopera.
   const s5q=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='S5Q').pop();
   if(s5q && !v('fS5Q')){

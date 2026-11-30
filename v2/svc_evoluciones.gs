@@ -818,6 +818,12 @@ function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, pati
     TOT_CM_LABIO: val(evo.INTUB_TOT_CM, val(evo.VENT_TOT_CM, cama.TOT_CM_LABIO)),
     TQT_TIPO: val(evo.VENT_TQT_TIPO, cama.TQT_TIPO),
     TQT_CALIBRE: val(evo.VENT_TQT_CALIBRE, cama.TQT_CALIBRE), SOPORTE: sopNew, MODO: val(modoFin, cama.MODO),
+    // 30-nov-2026: días de vía aérea previos a la UCI (ida y vuelta con el celular).
+    VA_PREV_DIAS: esVerdadero(evo.VA_EXTERNO) ? (parseInt(evo.VA_EXTERNO_DIAS, 10) || 0) : (evo.VA_EXTERNO === undefined ? (cama.VA_PREV_DIAS || '') : 0),
+    // y cuándo cambió el RCE el tubo/cánula: solo si este guardado lo cambió.
+    TS_DATOS_VA: [['TOT_NUMERO', val(evo.INTUB_TOT_N, val(evo.VENT_TOT_NUM, cama.TOT_NUMERO))], ['TOT_CM_LABIO', val(evo.INTUB_TOT_CM, val(evo.VENT_TOT_CM, cama.TOT_CM_LABIO))],
+      ['TQT_TIPO', val(evo.VENT_TQT_TIPO, cama.TQT_TIPO)], ['TQT_CALIBRE', val(evo.VENT_TQT_CALIBRE, cama.TQT_CALIBRE)]]
+      .some(function (x) { return String(x[1] || '') !== String(cama[x[0]] || ''); }) ? _tsAhora() : (cama.TS_DATOS_VA || ''),
     FASE_JSON: val(evo.FASE_JSON, cama.FASE_JSON),
     KTM_NIVEL: esVerdadero(evo.KTM_REALIZADA) ? (evo.KTM_NIVEL_KTR || '') : (turno === 'Noche' ? (cama.KTM_NIVEL || '') : ''),
     KTM_SUSP: esVerdadero(evo.KTM_SUSPENDIDA),

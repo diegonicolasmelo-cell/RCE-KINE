@@ -327,6 +327,8 @@ Object.assign(cama(11), { DISP_HME_FECHA: hace(1) });
 const c11f = ((P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11] }).censo || [])[0] || {}).filtros || {};
 eq('el censo trae la fecha de etiqueta del HME editada en el RCE', c11f.hme, hace(1));
 si('el censo no trae nombre ni RUT', !/Paciente Ficticia|11\.111/.test(JSON.stringify(r.censo)));
+// 30-nov-2026 (ida y vuelta de la vía aérea): días previos a la UCI, tipo de cánula y cuándo el RCE cambió el tubo.
+eq('el censo trae días previos y la marca del tubo', ['vaPrevDias' in c11, 'tsDatosVa' in c11, 'tqtTipo' in c11], [true, true, true]);
 eq('una cama libre va como libre', ((r.censo || []).find(x => x.cama === 12) || {}).ocupada, false);
 eq('el alta sin el episodio correcto no toca nada', P({ accion: 'egresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-999', destino: 'Medicina' }).estado, 'ya_estaba');
 eq('…y la cama sigue ocupada', String(cama(11).OCUPADA), 'true');

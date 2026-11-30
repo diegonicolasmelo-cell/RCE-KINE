@@ -126,6 +126,21 @@ Solo cambia el index: sin esquema, sin servidor.
     (Meta PAM y otras): pendiente de mockup.
   · Guardias: `evolucion_hemo_resumen.js` (nueva); `neuro_dve_pic.js` y `evolucion_desde_kaptus.js` al día.
 
+- **Vía aérea depurada, ida y vuelta con el celular (30-nov-2026)**, decisiones de Diego sobre
+  https://claude.ai/artifact/6tGypzmL8Q6fYDKSwSpXew:
+  · **Resumen** (`_e2VAResumen`): «TOT 8,0 · 25 cm arcada dental · día N» o «TQT 8,0 · tipo · día N», y «+N días de
+    vía aérea artificial antes de la UCI». «Corregir» abre lo de siempre; queda el botón de detalle (PVE/extubación).
+  · **TOT N° y cm, calibre y tipo de cánula vienen del celular** (`KAP_TOT_N/CM`, `KAP_TQT_N/TIPO`, en la lista
+    blanca) y llenan los campos vacíos; lo escrito en el PC manda.
+  · **Vuelta al celular**: CAMAS_ESTADO suma al final `VA_PREV_DIAS` y `TS_DATOS_VA` (⇒ `crearORepararEstructura()`).
+    El guardado estampa `TS_DATOS_VA` solo si cambió el tubo/cánula. El censo manda `tqtTipo`, `vaPrevDias` y
+    `tsDatosVa`; el celular aplica la corrección (acción `DATOS_VIA`, sin evento clínico) solo si es MÁS NUEVA que
+    su último evento de tubo (cambio de tubo/cánula, ajuste, reintubación, TQT) — así una corrección vieja no pisa
+    un cambio de tubo reciente. Los días previos vienen siempre del PC y la tarjeta los muestra («+3 d previos»).
+  · **Cánulas** (todas con balón): ID 6,5 a 8,5 y tipo convencional, con puerto subglótico, XL proximal, XL distal,
+    ajustable — en el celular (TQT y cambio de cánula) y en el RCE (sin el 6,0).
+  · **Cuff fuera** por ahora: vuelve con la pauta de prevención de NAVM que hará coordinación.
+
 ## 7.15 · vigésimo cuarto ajuste del 28-nov-2026 — Confirmar desde afuera y equipos nuevos en bodega
 
 Diego aprobó el mockup «confirmar desde afuera» y pidió programarlo, más un «＋» en Bodega para cargar equipos nuevos.

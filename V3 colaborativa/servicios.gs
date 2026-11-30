@@ -5450,6 +5450,12 @@ function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, pati
     TOT_CM_LABIO: val(evo.INTUB_TOT_CM, val(evo.VENT_TOT_CM, cama.TOT_CM_LABIO)),
     TQT_TIPO: val(evo.VENT_TQT_TIPO, cama.TQT_TIPO),
     TQT_CALIBRE: val(evo.VENT_TQT_CALIBRE, cama.TQT_CALIBRE), SOPORTE: sopNew, MODO: val(modoFin, cama.MODO),
+    // 30-nov-2026: días de vía aérea previos a la UCI (ida y vuelta con el celular).
+    VA_PREV_DIAS: esVerdadero(evo.VA_EXTERNO) ? (parseInt(evo.VA_EXTERNO_DIAS, 10) || 0) : (evo.VA_EXTERNO === undefined ? (cama.VA_PREV_DIAS || '') : 0),
+    // y cuándo cambió el RCE el tubo/cánula: solo si este guardado lo cambió.
+    TS_DATOS_VA: [['TOT_NUMERO', val(evo.INTUB_TOT_N, val(evo.VENT_TOT_NUM, cama.TOT_NUMERO))], ['TOT_CM_LABIO', val(evo.INTUB_TOT_CM, val(evo.VENT_TOT_CM, cama.TOT_CM_LABIO))],
+      ['TQT_TIPO', val(evo.VENT_TQT_TIPO, cama.TQT_TIPO)], ['TQT_CALIBRE', val(evo.VENT_TQT_CALIBRE, cama.TQT_CALIBRE)]]
+      .some(function (x) { return String(x[1] || '') !== String(cama[x[0]] || ''); }) ? _tsAhora() : (cama.TS_DATOS_VA || ''),
     FASE_JSON: val(evo.FASE_JSON, cama.FASE_JSON),
     KTM_NIVEL: esVerdadero(evo.KTM_REALIZADA) ? (evo.KTM_NIVEL_KTR || '') : (turno === 'Noche' ? (cama.KTM_NIVEL || '') : ''),
     KTM_SUSP: esVerdadero(evo.KTM_SUSPENDIDA),
@@ -7231,6 +7237,8 @@ var KAPTUS_CAMPOS = [
   'KAP_DVA_DETALLE', 'KAP_DVA_NIVEL', 'KAP_SED_DETALLE',
   // 30-nov-2026: sin sedantes, el estado de conciencia (vigil, somnoliento, estuporoso, coma).
   'KAP_VIGILIA',
+  // 30-nov-2026: el tubo y la cánula que tiene el celular (N°, cm, calibre y tipo), corregibles en el PC.
+  'KAP_TOT_N', 'KAP_TOT_CM', 'KAP_TQT_N', 'KAP_TQT_TIPO',
   // kinesiología
   'RESP_SECR_REOL', 'RESP_SECR_CAR', 'RESP_SECR_QTY', 'KTM_NIVEL_KTR',
   // 28-nov-2026 (Diego: «que los datos que guardo sean los que realmente viajan»): lo que el celular anotaba
@@ -7943,6 +7951,8 @@ function _kaptusCenso(camas) {
       cama: Number(id), ocupada: true, pid: String(c.PATIENT_ID), ingreso: ts(c.TS_INGRESO) || ts(c.FECHA_INGRESO),
       va: va, calibre: String(va === 'TOT' ? (c.TOT_NUMERO || '') : va === 'TQT' ? (c.TQT_CALIBRE || '') : '').slice(0, 6),
       cm: String(va === 'TOT' ? (c.TOT_CM_LABIO || '') : '').slice(0, 6), vaDesde: ts(c.TS_INICIO_VA) || ts(c.FECHA_INICIO_VA),
+      // 30-nov-2026 (ida y vuelta): tipo de cánula, días de vía aérea previos a la UCI y cuándo el RCE cambió el tubo.
+      tqtTipo: String(va === 'TQT' ? (c.TQT_TIPO || '') : '').slice(0, 40), vaPrevDias: parseInt(c.VA_PREV_DIAS, 10) || 0, tsDatosVa: ts(c.TS_DATOS_VA),
       sexo: ['M', 'F'].indexOf(String(c.SEXO || '')) !== -1 ? String(c.SEXO) : '', talla: parseInt(c.TALLA_CM, 10) || null,
       edad: edad >= 0 && edad <= 120 ? edad : null,
       // Fecha de etiqueta de cada filtro (28-nov-2026): editada en el RCE, vuelve al celular.
