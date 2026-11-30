@@ -7732,7 +7732,7 @@ function kaptusCorreccionesEventos(cuerpo) {
 function _kaptusDatosEvento(datos) {
   const out = {};
   if (!datos || typeof datos !== 'object') return out;
-  Object.keys(datos).slice(0, 20).forEach(function (k) {
+  Object.keys(datos).slice(0, 30).forEach(function (k) {
     if (!/^[A-Za-z0-9_]{1,30}$/.test(k) || /^(nombre|rut|run|apellidos?)$/i.test(k)) return;
     const v = datos[k];
     if (typeof v === 'number' && isFinite(v)) out[k] = v;
