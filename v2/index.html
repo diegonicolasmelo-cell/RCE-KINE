@@ -1136,6 +1136,11 @@ table.rhb2 .rl{width:128px;text-align:left;}
    desvinculación es evento (columna de eventos y ＋). */
 #fcVent2.e2-res > .fcard-body > *:not(#e2VentRes){display:none !important}
 #kf.evo-grilla #dDesvincSec{display:none !important}
+/* Fase: aviso de sugerencia y AET como dato (30-nov-2026) */
+.e2-fase-nota{border-left:3px solid #9a5b00;background:#fff8e6;padding:6px 10px;border-radius:6px;font-size:.82rem;margin-bottom:6px}
+.e2-fase-b{display:flex;gap:6px;margin-top:6px}
+#kf.evo-grilla #fcFase .col:has(> * #cAET),#kf.evo-grilla #fcFase .col:has(#cAET){display:none}
+
 /* 📋 Pegar informe del laboratorio */
 .lab-pegar{position:fixed;inset:0;z-index:700;background:rgba(15,30,40,.35);display:flex;align-items:center;justify-content:center;padding:16px}
 .lab-pegar.hidden{display:none}
@@ -6440,7 +6445,7 @@ const _E2_CAT=[
   ['Posición',[['prono','Iniciar prono'],['supino','Supinar']]],
   ['Procedimientos',[['anot','Asistencia en fibrobroncoscopía'],['cult','Toma de cultivo'],['gsa','Gasometría arterial (GSA)'],['imagen','Traslado a imagenología'],['pabellon','Traslado a pabellón'],
     ['asist','Asistencia en procedimiento'],['anot','Cambio de filtro HME'],['anot','Cambio de TrachCare'],['anot','Cambio de filtro HEPA']]],
-  ['Críticos',[['rcp','Paro cardiorrespiratorio'],['upot','Seguimiento por UPOT'],['anot','Evento centinela u otro evento adverso']]],
+  ['Críticos',[['rcp','Paro cardiorrespiratorio'],['aet','Adecuación del esfuerzo terapéutico (AET)'],['upot','Seguimiento por UPOT'],['anot','Evento centinela u otro evento adverso']]],
   ['Otro',[['otro','Otro evento (escribirlo)']]]
 ];
 let _e2Elegido=null;
@@ -6477,6 +6482,7 @@ function _e2AgregarSel(){
       '<div class="e2-pend-f"><input type="time" data-nodirty id="e2H'+i+'" value="'+hh+'" aria-label="Hora de '+_escSt(n)+'">'+
       (c==='otro'?'<input type="text" data-nodirty id="e2N'+i+'" maxlength="120" placeholder="¿Qué evento?" aria-label="Nombre del evento">':'')+
       (c==='upot'?'<select data-nodirty id="e2V'+i+'" aria-label="Test de apnea"><option value="">Test de apnea: no realizado</option><option>Positivo</option><option>Negativo</option></select>':'')+
+      (c==='aet'?'<select data-nodirty id="e2V'+i+'" aria-label="Grupo AET"><option value="">Grupo</option><option>I</option><option>II</option><option>IIIA</option><option>IIIB</option><option>IIIC</option></select>':'')+
       (c==='ktm'?'<select data-nodirty id="e2V'+i+'" aria-label="Nivel de KTM"><option value="">Nivel</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>':'')+
       '<input type="text" data-nodirty id="e2D'+i+'" maxlength="300" placeholder="'+(c==='cult'?'Resultado (si ya está)':'Resultado o nota (opcional)')+'" aria-label="Resultado o nota de '+_escSt(n)+'"></div>')+
     '</div>').join('')+'</div>'+
@@ -6486,6 +6492,7 @@ function _e2AgregarSel(){
 function _e2Confirmar(){
   const p=_e2Pend.map((x,i)=>({c:x.c, n:x.n, hora:v('e2H'+i)||'', det:v('e2D'+i)||'', niv:v('e2V'+i)||'', nom:v('e2N'+i)||''}));
   if(p.some(x=>x.c==='otro'&&!String(x.nom).trim())) return toast('Escribe qué evento fue en «Otro evento».');
+  if(p.some(x=>x.c==='aet'&&!x.niv)) return toast('Elige el grupo de la AET.');
   // La vía aérea abre su detalle: va al final para que quede abierto encima.
   const orden=[...p.filter(x=>!_E2_DETALLE_PROPIO[x.c]), ...p.filter(x=>_E2_DETALLE_PROPIO[x.c])];
   for(const x of orden){ if(_e2Aplicar(x)===false) return; }
@@ -6511,6 +6518,9 @@ function _e2Aplicar(p){
     marcar('cGSA',hGSA); fijar('fGsaHora',hora); const vc=$('fcVent2'); if(vc){ vc.dataset.corregir='1'; setTimeout(()=>$('fGsaPh')?.scrollIntoView({behavior:'smooth',block:'center'}),50); } }
   else if(c==='desvinc'){ marcar('cDesvinc',hDesvinc); fijar('fDesvincHora',hora); if(det) fijar('fDesvincDet',det); }
   else if(c==='recon'){ marcar('cDesvinc',hDesvinc); marcar('cDesvincRecon',hDesvincRecon); fijar('fDesvincHoraRecon',hora); }
+  else if(c==='aet'){ // 30-nov-2026 (Diego: «AET como evento»): marca la AET del episodio con su grupo.
+    _e2AetPoner(p.niv);
+    ANOTS=(ANOTS||[]).filter(x=>x.k!=='aet'); ANOTS.push({t:'Adecuación del esfuerzo terapéutico, grupo '+p.niv+(det?': '+det:''),h:hora,k:'aet'}); anotRender(); }
   else if(c==='upot'){ // 29-nov-2026 (Diego): UPOT como evento; los campos de siempre por detrás.
     marcar('cUPOT',()=>show('dUpotDet')); if(p.niv) fijar('fApneaTest',p.niv); const m=$('cUPOTmed'); if(m) m.checked=true;
     if(det||hora){ ANOTS=(ANOTS||[]).filter(x=>x.k!=='upot'); ANOTS.push({t:'Seguimiento por UPOT'+(p.niv?', test de apnea '+p.niv.toLowerCase():'')+(det?': '+det:''),h:hora,k:'upot'}); anotRender(); } }
@@ -6743,6 +6753,51 @@ function _e2TRResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
+/* 30-nov-2026 (Diego): la AET es un EVENTO (＋ del RCE o celular); queda con el episodio y se ve como una línea en Fase.
+   El grupo IIIC sigue escondiendo la KTM (aplicarGatesEval). */
+function _e2AetPoner(g){
+  if(!g) return; const c=$('cAET'), s=$('fAETnivel'); if(!c||!s) return;
+  if(!c.checked){ c.checked=true; try{ hAET(); }catch(e){} }
+  s.value=String(g); try{ hAETtip(); }catch(e){} try{ aplicarGatesEval(); }catch(e){}
+}
+/* Fase: si un evento del turno contradice la fase heredada, se avisa y se sugiere otra (Diego, 30-nov-2026).
+   Solo sugiere: decide el kinesiólogo. */
+const _E2_FASE_POR_EVENTO=[
+  [/^(INTUBACION|REINTUBACION)$|^(intub|reintub)$/,'Protección pulmonar'],
+  [/^RCP$|^rcp$/,'Cuidados postparo'],
+  [/^PABELLON|^pabellon$/,'Postoperatorio inmediato'],
+  [/^(EXTUBACION|EXTUBACION_ACCIDENTAL|AUTOEXTUBACION)$|^(ext|autoext|accid)$/,'Consolidación de weaning'],
+  [/^DECANULACION$|^decan$/,'Rehabilitación'],
+  [/^PVE/,'Weaning']];
+let _e2FaseDescartada='';
+function _e2FaseSugerida(){
+  const k=(typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||null;
+  const evs=((k&&k.eventos)||[]).map(e=>({c:String(e.codigo||''),h:String(e.hora||''),n:String(e.nombre||'')}));
+  if($('cProcRCP')?.checked) evs.push({c:'rcp',h:v('fRCPhora')||'99:99',n:'paro cardiorrespiratorio'});
+  const loc=(typeof _evVAAnunciado!=='undefined'&&_evVAAnunciado&&_evVAAnunciado!=='nada')?_evVAAnunciado:''; if(loc) evs.push({c:String(loc),h:'99:98',n:String(loc)});
+  evs.sort((a,b)=>a.h.localeCompare(b.h));
+  for(let i=evs.length-1;i>=0;i--){ const e=evs[i];
+    if(/^PVE/.test(e.c) && /superada/i.test(e.n) && !/sin extub/i.test(e.n)) continue;   // la extubación de esa PVE manda
+    const m=_E2_FASE_POR_EVENTO.find(([re])=>re.test(e.c)); if(m) return {fase:m[1], ev:e}; }
+  return null;
+}
+function _e2FaseAviso(){
+  const card=$('fcFase'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
+  const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
+  let a=$('e2FaseAv'); if(!a){ a=document.createElement('div'); a.id='e2FaseAv'; a.className='e2-fase-av'; body.insertBefore(a, body.firstChild); }
+  const actual=[...(typeof FASES_SEL!=='undefined'?FASES_SEL:[])][0]||'', sg=_e2FaseSugerida();
+  const aet=$('cAET')?.checked ? v('fAETnivel') : '';
+  let html='';
+  if(sg && sg.fase!==actual && _e2FaseDescartada!==sg.fase+'|'+actual){
+    const nom=sg.ev.n||sg.ev.c;
+    html+='<div class="e2-fase-nota">'+(actual?'Venía en <b>'+_escSt(actual)+'</b>, pero':'En este turno')+' hubo <b>'+_escSt(nom.toLowerCase())+'</b>. ¿Cambiar a <b>'+_escSt(sg.fase)+'</b>?'+
+      '<div class="e2-fase-b"><button type="button" class="e2nr-btn" data-nodirty onclick="faseElegir(\''+sg.fase.replace(/'/g,"\\'")+'\');_e2FaseAviso()">Cambiar</button>'+
+      '<button type="button" class="e2nr-btn" data-nodirty onclick="_e2FaseDescartada=\''+(sg.fase+'|'+actual).replace(/'/g,"\\'")+'\';_e2FaseAviso()">Mantener</button></div></div>';
+  }
+  if(aet) html+='<div class="e2nr-l"><span>AET <b>Grupo '+_escSt(aet)+'</b></span>'+(aet==='IIIC'?'<span class="e2nr-m">sin KTM</span>':'')+'</div>';
+  if(a.innerHTML!==html) a.innerHTML=html;
+  a.classList.toggle('hidden', !html);
+}
 /** Cómo prefiere evolucionar quien usa ESTE navegador (30-nov-2026, Diego: «a los que ocupan el RCE, la
  *  posibilidad de evolucionar como el RCE antiguo o desde el celular»): «cel» = resúmenes del celular para
  *  confirmar; «form» = el formulario completo de siempre. Se recuerda en el navegador. */
@@ -6798,7 +6853,7 @@ function _e2NeuroResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); } }catch(e){} }, 1000);
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); _e2FaseAviso(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
@@ -7780,6 +7835,8 @@ function _kaptusEventosAlFormulario(k){
   // 25-nov-2026 · Rehabilitación y delirio desde el celular (Diego: «CAM-ICU como evaluación, IMT como
   // evento, EMS como evento dentro de KTM»). Lo ya marcado en el PC manda.
   const ktm=ult(['KTM']), imt=ult(['IMT']);
+  // 30-nov-2026 (Diego: «AET como evento»): la AET del celular marca el grupo en el RCE.
+  const aetEv=ult(['AET']); if(aetEv && (aetEv.datos||{}).grupo){ _e2AetPoner(String(aetEv.datos.grupo)); hecho.push('AET grupo '+aetEv.datos.grupo); }
   const cam=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='CAM_ICU').pop();
   if(ktm && !v('fKTMniv')){
     const kd=ktm.datos||{};

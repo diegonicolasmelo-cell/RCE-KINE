@@ -95,6 +95,18 @@ Fecha de Informe:   04/09/2026   04:41:48
   const V = await p.evaluate(() => ({ t: $('e2TRRes').innerText.replace(/\s+/g, ' '), vfon: $('cVfon').checked, niv: v('fKTMniv'), borg: v('fBorg'), min: v('fKTMt'), asis: v('fKTMasis'), cant: v('fKtmCant') }));
   eq('válvula: P ocluida 14 = no tolera, y el test de azul', [/P vía aérea ocluida 14 cmH₂O \(no tolera\)/.test(V.t), /Test de azul negativo/.test(V.t), V.vfon], [true, true, true]);
   eq('KTM del celular con su descripción y N° de sesiones', [V.niv, V.borg, V.min, V.asis, V.cant], ['3', '4', '20', 'Mínima', '1']);
+  // 30-nov-2026 · Fase y AET: el evento contradice la fase heredada → aviso con sugerencia; la AET del celular marca el grupo.
+  await p.evaluate((previa) => {
+    window._EVO = { actual: null, previa: Object.assign({}, previa, { FASE_JSON: '["Consolidación de weaning"]' }), kaptus: { hora: '13:10', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM' },
+      eventos: [{ id: 'r', hora: '13:05', codigo: 'REINTUBACION', nombre: 'Reintubación', datos: {} }, { id: 'a', hora: '13:20', codigo: 'AET', nombre: 'AET', datos: { grupo: 'IIIC' } }] } };
+    DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM' }]; abrirPanel('4', false);
+  }, previa);
+  await p.waitForTimeout(1500);
+  const F = await p.evaluate(() => ({ av: ($('e2FaseAv') || {}).innerText || '', aet: $('cAET').checked, g: v('fAETnivel'), ktmVis: (() => { const e = $('fcKtmCard'); return !!e && e.getClientRects().length > 0 && !e.classList.contains('hidden'); })() }));
+  eq('la reintubación sugiere «Protección pulmonar»', /Protección pulmonar/.test(F.av), true);
+  eq('la AET del celular marca el grupo IIIC (sin KTM)', [F.aet, F.g, /Grupo IIIC/.test(F.av)], [true, 'IIIC', true]);
+  await p.evaluate(() => { const b = [...document.querySelectorAll('#e2FaseAv button')].find(x => x.textContent === 'Cambiar'); b.click(); });
+  eq('«Cambiar» pone la fase sugerida y el aviso se va', await p.evaluate(() => [[...FASES_SEL][0], /¿Cambiar/.test($('e2FaseAv').innerText)]), ['Protección pulmonar', false]);
   eq('sin errores de página', errs, []);
   await b.close();
   console.log(fails.length ? '\n❌ ' + fails.length + ' fallas' : '\n✅ Terapia respiratoria en resumen: todo en orden');
