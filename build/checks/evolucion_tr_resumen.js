@@ -126,6 +126,9 @@ Fecha de Informe:   04/09/2026   04:41:48
     metasGuardar('4'); await new Promise(r => setTimeout(r, 50));
     return { sinMetas, boton, json: JSON.parse(c.METAS_JSON), chips: _metasChipsHTML(c).replace(/<[^>]+>/g, '|') };
   });
+  const PT = await p.evaluate(() => { const c = { ID_CAMA: '4', OCUPADA: true, METAS_JSON: '{"pamMin":65,"spo2Min":88,"spo2Max":92}', METAS_ULT: { hora: '10:40', pam: 72, spo2: 97 } };
+    const d = document.createElement('div'); d.innerHTML = _metasChipsHTML(c); return [...d.querySelectorAll('.meta-chip')].map(x => x.className.replace('meta-chip', '').trim() + ':' + x.textContent); });
+  eq('en el RCE se pintan con el último control del celular', PT, ['ok:PAM ≥ 65 · 72', 'mal:SpO₂ 88–92 · 97']);
   eq('engranaje en la tarjeta y sin metas no hay chips', [MT.boton, MT.sinMetas], [true, '']);
   eq('al guardar quedan en la cama y se ven como chips', [MT.json.pamMin, MT.json.spo2Max, MT.json.protPulm, /PAM ≥ 65/.test(MT.chips), /SpO₂ 88–92/.test(MT.chips)], [65, 92, true, true, true]);
   eq('sin errores de página', errs, []);

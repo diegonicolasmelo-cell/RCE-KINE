@@ -53,6 +53,16 @@ function obtenerTodasLasCamas() {
         c.EQUIPOS_PACIENTE = apoyoPorCama[String(c.ID_CAMA)] || [];
       });
     } catch (e) { camas.forEach(c => { c.VM_TAG = ''; c.VM_TAG_ESTADO = ''; c.VM_TAG_ID = ''; c.EQUIPOS_PACIENTE = []; }); }
+    // 30-nov-2026 (Diego: «que se pinten también en el RCE»): para las camas con metas, el último control del
+    // celular (solo lo que se compara con las metas). Una lectura por cama con metas, no por cama.
+    camas.forEach(function (c) {
+      if (!c.OCUPADA || !String(c.METAS_JSON || '').trim() || typeof kaptusControlesDeEpisodio !== 'function') return;
+      try {
+        const u = kaptusControlesDeEpisodio(c.PATIENT_ID).filter(function (k) { return k.ESTADO !== 'anulado'; }).pop();
+        const d = (u && u.datos) || {};
+        if (u) c.METAS_ULT = { hora: String(u.HORA_TOMA || '').slice(11, 16), pam: d.KAP_PAM, spo2: d.VENT_SPO2, sas: d.SED_SAS, pic: d.KAP_PIC, pplat: d.VENT_PPL, vtkg: d.CALC_ML_KG, dp: d.CALC_DP };
+      } catch (e) { /* sin controles del celular: los chips quedan neutros */ }
+    });
     return ok(camas);
   } catch (e) { return err('obtenerTodasLasCamas: ' + e.message, ERR.INTERNO, e); }
 }
