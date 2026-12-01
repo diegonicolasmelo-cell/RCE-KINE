@@ -329,6 +329,17 @@ eq('el censo trae la fecha de etiqueta del HME editada en el RCE', c11f.hme, hac
 si('el censo no trae nombre ni RUT', !/Paciente Ficticia|11\.111/.test(JSON.stringify(r.censo)));
 // 30-nov-2026 (ida y vuelta de la vía aérea): días previos a la UCI, tipo de cánula y cuándo el RCE cambió el tubo.
 eq('el censo trae días previos y la marca del tubo', ['vaPrevDias' in c11, 'tsDatosVa' in c11, 'tqtTipo' in c11], [true, true, true]);
+// 30-nov-2026 · Metas por paciente: del RCE (engranaje) y del celular (evento METAS); manda la más nueva.
+{ const g = global.guardarMetasCama({ idCama: '11', metas: { pamMin: 65, spo2Min: 88, spo2Max: 92, otra: 'RUT 11.111.111-1' } });
+  eq('el engranaje del RCE guarda las metas (sin texto con RUT)', [g.ok, JSON.parse(cama(11).METAS_JSON).pamMin, 'otra' in JSON.parse(cama(11).METAS_JSON)], [true, 65, false]);
+  global._metasACama('11', cama(11).PATIENT_ID, { pamMin: 80, en: 'x' }, '2000-01-01 00:00');
+  eq('una meta VIEJA del celular no pisa la del RCE', JSON.parse(cama(11).METAS_JSON).pamMin, 65);
+  global._metasACama('11', cama(11).PATIENT_ID, { pamMin: 80, protPulm: true }, '2999-01-01 00:00');
+  eq('una más nueva del celular sí', [JSON.parse(cama(11).METAS_JSON).pamMin, JSON.parse(cama(11).METAS_JSON).protPulm], [80, true]);
+  global._metasACama('11', 'otro-pid', { pamMin: 50 }, '2999-12-01 00:00');
+  eq('de otro episodio no toca nada', JSON.parse(cama(11).METAS_JSON).pamMin, 80);
+  const cm = ((P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11] }).censo || [])[0] || {});
+  eq('el censo lleva las metas y su hora al celular', [cm.metas && cm.metas.pamMin, cm.tsMetas], [80, '2999-01-01 00:00']); }
 eq('una cama libre va como libre', ((r.censo || []).find(x => x.cama === 12) || {}).ocupada, false);
 eq('el alta sin el episodio correcto no toca nada', P({ accion: 'egresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-999', destino: 'Medicina' }).estado, 'ya_estaba');
 eq('…y la cama sigue ocupada', String(cama(11).OCUPADA), 'true');

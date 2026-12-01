@@ -399,6 +399,8 @@ const ESQUEMA = {
     // CUÁNDO el RCE cambió por última vez el tubo/cánula (N°, cm, calibre, tipo): con eso el celular sabe si la
     // corrección del PC es más nueva que su último evento de tubo. — SIEMPRE AL FINAL
     ['VA_PREV_DIAS','entero'],['TS_DATOS_VA','texto'],
+    // 30-nov-2026 (Diego): metas del paciente (engranaje de la tarjeta, aquí o en el celular). Manda la más nueva.
+    ['METAS_JSON','texto'],['TS_METAS','texto'],
   ]},
   EVOLUCIONES:         { headerRows: 3, cols: _COLS_EVOLUCIONES },
   EVOLUCIONES_ARCHIVO: { headerRows: 3, cols: _COLS_EVOLUCIONES },

@@ -1136,6 +1136,16 @@ table.rhb2 .rl{width:128px;text-align:left;}
    desvinculación es evento (columna de eventos y ＋). */
 #fcVent2.e2-res > .fcard-body > *:not(#e2VentRes){display:none !important}
 #kf.evo-grilla #dDesvincSec{display:none !important}
+/* 🎯 Metas por paciente (30-nov-2026) */
+.metas-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.metas-eng{border:0;background:transparent;cursor:pointer;font-size:.95rem;padding:2px 4px;line-height:1;border-radius:6px}
+.metas-eng:hover{background:#eef3f2}
+.meta-chip{font-size:.7rem;border:1px solid #d8e2e0;background:#f6f8f8;border-radius:999px;padding:1px 8px;color:#13262a}
+.metas-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.metas-g label,.metas-ck{display:flex;gap:6px;font-size:.8rem;font-weight:600}
+.metas-g label{flex-direction:column}
+.metas-g input,.metas-ck input[type=text]{height:32px;border:1px solid #d8e2e0;border-radius:6px;padding:0 8px}
+
 /* Fase: aviso de sugerencia y AET como dato (30-nov-2026) */
 .e2-fase-nota{border-left:3px solid #9a5b00;background:#fff8e6;padding:6px 10px;border-radius:6px;font-size:.82rem;margin-bottom:6px}
 .e2-fase-b{display:flex;gap:6px;margin-top:6px}
@@ -6068,7 +6078,7 @@ function renderGrid() {
                 tarjeta de Identificación se esconde fuera del ingreso. En la
                 vista retrospectiva no va — ahí no se edita nada. */''}
           <div class="pname" title="${c.NOMBRE||''}"><span>${c.NOMBRE||'-'}</span>${c._RETRO?'':
-            `<button type="button" class="pname-lap" title="Corregir la identificación (nombre, RUT, edad, sexo, diagnóstico) sin abrir la evolución" onclick="event.stopPropagation();identAbrir('${c.ID_CAMA}')">✏️</button>`}${_synBotonHTML(c)}${_lisBotonHTML(c)}</div>${_escalasEpisodioHTML(c)}
+            `<button type="button" class="pname-lap" title="Corregir la identificación (nombre, RUT, edad, sexo, diagnóstico) sin abrir la evolución" onclick="event.stopPropagation();identAbrir('${c.ID_CAMA}')">✏️</button>`}${_synBotonHTML(c)}${_lisBotonHTML(c)}${_metasBotonHTML(c)}</div>${_escalasEpisodioHTML(c)}${_metasChipsHTML(c)}
           <div style="font-size:.78rem;color:var(--muted);">${c.EDAD||'?'}a · ${c.SEXO||''}</div>
           ${/* El DIAGNÓSTICO reemplaza al COD_PACIENTE en la tarjeta (Diego,
                 ago-2026): el código es plomería interna para cruzar datos sin
@@ -6362,7 +6372,7 @@ function _e2Mudar(){
 }
 let _e2EvDe=undefined;
 let _e2EvCoord=null;
-const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','NOTA_ENTREGA','ANULACION','CORRECCION','APK'];
+const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','NOTA_ENTREGA','METAS','ANULACION','CORRECCION','APK'];
 function _e2Cel(){ const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
   return ((k&&k.eventos)||[]).filter(e=>_E2_FUERA.indexOf(String(e.codigo))===-1); }
 /** Lo agregado aquí, leído de los campos del formulario (la verdad sigue estando en ellos). */
@@ -11415,7 +11425,7 @@ const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTU
 /* 29-nov-2026 (Diego): en la sábana solo lo CLÍNICO. Los movimientos de equipos, la ronda y los cambios de cama
    quedan en la ronda/bodega, no aquí. Y cada evento con su color: rojo lo crítico (vía aérea, prono, paro,
    traslados), azul la kinesiterapia motora, verde el cultivo, ámbar el destete (PVE) y gris lo demás. */
-const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1,NOTA_ENTREGA:1};
+const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1,NOTA_ENTREGA:1,METAS:1};
 function _sabCat(cod, txt){
   const c=String(cod||''), t=String(txt||'').toLowerCase();
   if(/^(INTUBACION|EXTUBACION|REINTUBACION|AUTOEXTUBACION|EXTUBACION_ACCIDENTAL|DECANULACION|TQT|PRONO|SUPINO|IMAGEN|PCR|FALLA_POST_EXTUB)$/.test(c)
@@ -19726,6 +19736,50 @@ function renderBannerEpisodio(){
   b.classList.remove('hidden');
 }
 
+/* 🎯 Metas por paciente (30-nov-2026, Diego: «engranaje en la tarjeta individual, por episodio, en el celular y en el
+   RCE»). Viven en CAMAS_ESTADO.METAS_JSON; manda la más nueva entre lo fijado aquí y el engranaje del celular.
+   Las fija quien tiene acceso al RCE (el médico solo las ve). */
+const _METAS_CAMPOS=[['pamMin','PAM ≥'],['spo2Min','SpO₂ desde'],['spo2Max','SpO₂ hasta'],['sasMin','SAS desde'],['sasMax','SAS hasta'],['picMax','PIC ≤']];
+function _metasDe(c){ try{ const m=JSON.parse(String((c&&c.METAS_JSON)||'')||'{}'); return m&&typeof m==='object'?m:{}; }catch(e){ return {}; } }
+function _metasBotonHTML(c){
+  if(!c || c._RETRO || !(c.OCUPADA===true||String(c.OCUPADA).toUpperCase()==='TRUE')) return '';
+  return '<button type="button" class="metas-eng" title="Metas del paciente" aria-label="Metas del paciente" onclick="event.stopPropagation();metasAbrir(\''+String(c.ID_CAMA)+'\')">⚙️</button>';
+}
+function _metasChipsHTML(c){
+  const m=_metasDe(c), f=x=>String(x).replace('.',','), r=(a,b)=>a!=null&&b!=null?f(a)+'–'+f(b):a!=null?'≥ '+f(a):'≤ '+f(b), L=[];
+  if(m.pamMin!=null) L.push('PAM '+r(m.pamMin,null));
+  if(m.spo2Min!=null||m.spo2Max!=null) L.push('SpO₂ '+r(m.spo2Min,m.spo2Max));
+  if(m.sasMin!=null||m.sasMax!=null) L.push('SAS '+r(m.sasMin,m.sasMax));
+  if(m.picMax!=null) L.push('PIC '+r(null,m.picMax));
+  if(m.protPulm) L.push('Vt ≤ 6 ml/kg · Pplat ≤ 30 · ΔP ≤ 15');
+  if(m.otra) L.push('📌 '+m.otra);
+  return L.length?'<div class="metas-chips">'+L.map(x=>'<span class="meta-chip">'+_escSt(x)+'</span>').join('')+'</div>':'';
+}
+function metasAbrir(idCama){
+  const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama)); if(!c) return;
+  const m=_metasDe(c); let w=$('metasDlg');
+  if(!w){ w=document.createElement('div'); w.id='metasDlg'; w.className='lab-pegar'; document.body.appendChild(w); }
+  const pic=/ACV|TEC|neurol|LM/i.test(String(c.DIAG_REM||''));
+  w.innerHTML='<div class="lab-caja"><div class="lab-t">🎯 Metas · Cama '+_escSt(String(idCama))+'</div>'+
+    '<div class="metas-g">'+_METAS_CAMPOS.filter(([k])=>k!=='picMax'||pic||m.picMax!=null).map(([k,e])=>'<label>'+e+'<input type="number" step="any" id="mt_'+k+'" value="'+(m[k]!=null?m[k]:'')+'"></label>').join('')+'</div>'+
+    '<label class="metas-ck"><input type="checkbox" id="mt_protPulm"'+(m.protPulm?' checked':'')+'> Protección pulmonar (Vt ≤ 6 ml/kg · Pplat ≤ 30 · ΔP ≤ 15)</label>'+
+    '<label class="metas-ck" style="flex-direction:column;align-items:stretch">Otra<input type="text" id="mt_otra" maxlength="80" placeholder="Ej.: no sentar hasta TAC" value="'+_escSt(m.otra||'')+'"></label>'+
+    (c.TS_METAS?'<p class="lab-s">Fijadas el '+_escSt(String(c.TS_METAS))+'</p>':'')+
+    '<div class="lab-bot"><button type="button" class="e2nr-btn" onclick="$(\'metasDlg\').classList.add(\'hidden\')">Cancelar</button>'+
+    '<button type="button" class="e2nr-btn lab-ok" onclick="metasGuardar(\''+String(idCama)+'\')">Guardar</button></div></div>';
+  w.classList.remove('hidden');
+}
+function metasGuardar(idCama){
+  const metas={}; _METAS_CAMPOS.forEach(([k])=>{ const e=$('mt_'+k); if(e && String(e.value).trim()!=='') metas[k]=Number(String(e.value).replace(',','.')); });
+  if($('mt_protPulm')?.checked) metas.protPulm=true;
+  const o=String(v('mt_otra')||'').trim(); if(o) metas.otra=o;
+  api('GUARDAR_METAS',{idCama:String(idCama), metas}).then(r=>{
+    const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama));
+    if(c){ c.METAS_JSON=JSON.stringify((r&&r.metas)||metas); c.TS_METAS=(r&&r.ts)||''; }
+    $('metasDlg')?.classList.add('hidden'); try{ renderGrid(); }catch(e){}
+    toast('🎯 Metas guardadas — también se ven en el celular');
+  }).catch(e=>toast('⚠️ No se pudieron guardar las metas: '+((e&&e.message)||e)));
+}
 function _lisBotonHTML(c){
   if(!_lisURL() || !c || !String(c.RUT||'').trim() || c._RETRO) return '';
   return '<button type="button" class="pname-img" title="Abrir cobas y copiar el RUT para pegarlo en el buscador"'+
