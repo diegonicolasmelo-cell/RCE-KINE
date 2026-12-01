@@ -68,14 +68,14 @@ const val = extra => validarPayloadEvolucion(Object.assign({}, base, extra));
 const hayKTM = errs => errs.filter(m => /^KTM:/.test(m));
 
 const sinFund = hayKTM(val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: 'Otro', KTM_NO_COMENTARIO: '' }));
-si('«Otro» sin fundamento → rechazado', sinFund.length === 1);
-si('el mensaje nombra el fundamento', /fundamento/i.test(sinFund[0] || ''));
+// 1-dic-2026 (Diego): la KTM ya NO bloquea el guardado: «Otro» sin fundamento se guarda (el subregistro lo marca «sin fundamento»).
+si('«Otro» sin fundamento → se GUARDA (ya no bloquea)', sinFund.length === 0);
 
 eq('«Otro» con fundamento → pasa',
   hayKTM(val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: 'Otro', KTM_NO_COMENTARIO: 'En hemodiálisis todo el turno' })), []);
 
-eq('«Otro» con fundamento de solo espacios → rechazado',
-  hayKTM(val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: 'Otro', KTM_NO_COMENTARIO: '   ' })).length, 1);
+eq('«Otro» con fundamento de solo espacios → se guarda',
+  hayKTM(val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: 'Otro', KTM_NO_COMENTARIO: '   ' })).length, 0);
 
 /* ══ 2 · LO QUE NO SE LE COBRA AL TURNO ════════════════════════════════ */
 console.log('\n2 · Las otras razones NO exigen fundamento (se explican solas)');
@@ -95,10 +95,10 @@ eq('«Indicación médica» sin fundamento NO se rechaza',
 eq('«Decisión médica» histórica sigue pasando',
   hayKTM(val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: 'Decisión médica', KTM_NO_COMENTARIO: '' })), []);
 // Y la regla vieja sigue viva: sin NINGUNA razón se rechaza igual.
-eq('sin razón → sigue rechazado',
-  hayKTM(val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: '' })).length, 1);
-eq('contraindicada sin razón ni descripción → sigue rechazada',
-  hayKTM(val({ KTM_SUSPENDIDA: true })).length, 1);
+eq('sin razón → se guarda (1-dic-2026)',
+  hayKTM(val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: '' })).length, 0);
+eq('contraindicada sin razón ni descripción → se guarda',
+  hayKTM(val({ KTM_SUSPENDIDA: true })).length, 0);
 
 /* ══ 3 · FIXTURE DEL MES: hay pacientes VIVOS y pacientes EGRESADOS ════ */
 const evo = (o) => Object.assign({

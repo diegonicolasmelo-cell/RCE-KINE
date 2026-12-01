@@ -6186,10 +6186,6 @@ function rielRender(){
   if(_pveRazonFalta()) faltas.push('razón de la PVE no realizada');
   if(_pveOtraSinMotivo()) faltas.push('motivo de la «Otra» razón de PVE');
   if(_pveExtSinTipo()) faltas.push('tipo de la extubación sin PVE');
-  if($('bKTMn')?.classList.contains('on') && $('bKTMn').offsetParent!==null && !v('fKTMnoRaz')) faltas.push('razón de KTM no realizada');
-  if($('bKTMs')?.classList.contains('on') && $('bKTMs').offsetParent!==null && !v('fKTMraz') && !String(v('fKTMman')||'').trim()) faltas.push('contraindicación de KTM');
-  if($('cKTMalert')?.checked && $('cKTMalert').offsetParent!==null && !v('fKTMalertRaz')) faltas.push('criterio de la suspensión de KTM en sesión');
-  if(_ktmOtroSinFundamento()) faltas.push('fundamento de la razón de KTM');
   if(typeof _reintubHoraFalta==='function' && _reintubHoraFalta()) faltas.push('hora de la reintubación');
   const fEl=$('gFalta');
   if(fEl) fEl.textContent=faltas.length?('Falta: '+faltas.join(' y ')):'';
@@ -6204,10 +6200,6 @@ function rielRender(){
   { const _pr=_pveRazonFalta(); if(_pr) faltaEls.push(_pr); }
   { const _po=_pveOtraSinMotivo(); if(_po) faltaEls.push(_po); }
   { const _pt=_pveExtSinTipo(); if(_pt) faltaEls.push(_pt); }
-  if($('bKTMn')?.classList.contains('on') && $('bKTMn').offsetParent!==null && !v('fKTMnoRaz')) faltaEls.push($('fKTMnoRaz'));
-  if($('bKTMs')?.classList.contains('on') && $('bKTMs').offsetParent!==null && !v('fKTMraz') && !String(v('fKTMman')||'').trim()) faltaEls.push($('fKTMraz'));
-  if($('cKTMalert')?.checked && $('cKTMalert').offsetParent!==null && !v('fKTMalertRaz')) faltaEls.push($('fKTMalertRaz'));
-  { const _kof=_ktmOtroSinFundamento(); if(_kof) faltaEls.push(_kof); }
   if(typeof _reintubHoraFalta==='function'){ const _rh=_reintubHoraFalta(); if(_rh) faltaEls.push(_rh); }
   _mPintarSecciones(faltaEls);
   _mPacBar();
@@ -9152,40 +9144,9 @@ function guardar() {
     const sd=$('fPveSupDet'); if(sd){ sd.scrollIntoView({behavior:'smooth',block:'center'}); sd.focus(); sd.style.outline='2px solid var(--danger)'; setTimeout(()=>{sd.style.outline='';},2500); }
     return;
   }
-  // ★ LA RAZÓN DE NO HACER KTM ES OBLIGATORIA (ago-2026, Diego): «no
-  // realizada» o «contraindicada» sin el porqué no dice nada clínicamente ★
-  if($('bKTMn')?.classList.contains('on') && $('bKTMn').offsetParent!==null && !v('fKTMnoRaz')){
-    toast('⚠️ Indica la razón por la que NO se realizó KTM este turno');
-    const kr=$('fKTMnoRaz');
-    if(kr){ kr.scrollIntoView({behavior:'smooth',block:'center'}); kr.focus(); kr.style.outline='2px solid var(--danger)'; setTimeout(()=>{kr.style.outline='';},2500); }
-    return;
-  }
-  if($('bKTMs')?.classList.contains('on') && $('bKTMs').offsetParent!==null && !v('fKTMraz') && !String(v('fKTMman')||'').trim()){
-    toast('⚠️ Indica la contraindicación de la KTM (protocolo o descripción)');
-    const kc=$('fKTMcontra');
-    if(kc){ kc.scrollIntoView({behavior:'smooth',block:'center'}); kc.focus(); kc.style.outline='2px solid var(--danger)'; setTimeout(()=>{kc.style.outline='';},2500); }
-    return;
-  }
-  // ★ LA SUSPENSIÓN EN SESIÓN TAMBIÉN EXIGE SU MOTIVO (4-sep-2026, Diego:
-  // «cuando se inició y se suspendió… debería salir el motivo en entrega y
-  // evolución y además hacer obligatorio el campo»). Sin esto el texto
-  // decía «sin especificar» y la entrega no lo mostraba. ★
-  if($('cKTMalert')?.checked && $('cKTMalert').offsetParent!==null && !v('fKTMalertRaz')){
-    toast('⚠️ Indica el criterio por el que se suspendió la KTM durante la sesión');
-    const ka=$('fKTMalertRaz');
-    if(ka){ ka.scrollIntoView({behavior:'smooth',block:'center'}); ka.focus(); ka.style.outline='2px solid var(--danger)'; setTimeout(()=>{ka.style.outline='';},2500); }
-    return;
-  }
-  // ★ «No realizada · Otro» EXIGE EL FUNDAMENTO (28-ago-2026, Manuel) ★
-  // Las otras siete razones se explican solas; «Otro» sin texto entra a la
-  // estadística mensual como un motivo que no dice nada.
-  const _kofG=_ktmOtroSinFundamento();
-  if(_kofG){
-    toast(`⚠️ Escribe el fundamento: «${v('fKTMnoRaz')}» no dice por sí solo por qué no se hizo la KTM`);
-    _kofG.scrollIntoView({behavior:'smooth',block:'center'}); _kofG.focus();
-    _kofG.style.outline='2px solid var(--danger)'; setTimeout(()=>{_kofG.style.outline='';},2500);
-    return;
-  }
+  // 1-dic-2026 (Diego: «el módulo de RHB conserva reglas que debemos sacar… lo que se envía del celular, sin condicionantes que
+  // impidan guardar; solo se corrige desde el computador»): la KTM ya NO bloquea el guardado (razón, contraindicación,
+  // criterio de suspensión, fundamento de «Otro», FSS-ICU para SBC). Lo que llega del celular se guarda tal cual.
   // ★ LA HORA DE LA REINTUBACIÓN ES OBLIGATORIA (ago-2026, Diego) ★
   // No es solo para leerla en la entrega: es el ÚNICO insumo con que el
   // servidor puede medir cuántas horas llevaba el paciente fuera de VM
@@ -9231,13 +9192,6 @@ function guardar() {
   }
   // ★ Etapa 1(b) + 2: avisos NO bloqueantes antes de guardar — cambio de
   //   estado sin evento y mediciones heredadas sin confirmar ★
-  // ★ 🗂️ SBC exige FSS-ICU del episodio, al menos uno (Diego, 9 y 11-sep:
-  //   «lo evalué, después lo traté»). El mismo mensaje que da el servidor. ★
-  if(_ktmEstado()==='r' && v('fKTMniv')==='3' && v('fFSS')==='' && !_episodioTieneFSS()){
-    toast('⚠️ SBC (KTM nivel 3) exige al menos un FSS-ICU en el episodio: mídelo en Evaluaciones y vuelve a guardar', 6000);
-    const _r=$('rowFss'); if(_r){ $('cEgr')&&($('cEgr').checked=true); if(typeof hEgr==='function') hEgr(); _r.scrollIntoView({behavior:'smooth',block:'center'}); _r.style.outline='2px solid var(--danger)'; setTimeout(()=>{_r.style.outline='';},3000); }
-    return;
-  }
   if(!_transAvisoOk){
     const _avs=_avisosPreGuardado();
     if(_avs.length){ _mostrarTransAviso(_avs); return; }

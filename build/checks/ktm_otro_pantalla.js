@@ -137,7 +137,7 @@ const v2 = path.resolve(__dirname, '..', '..', 'v2');
   eq('«Otro» sin fundamento → falta', vacio.falta, true);
   eq('y lo que se enfoca es el campo del fundamento', vacio.faltaEsElInput, true);
   eq('la etiqueta lo dice', vacio.etiqueta, 'Fundamento (obligatorio)');
-  si('el aviso del riel lo nombra', /fundamento/i.test(vacio.aviso));
+  si('1-dic-2026: el aviso del riel YA NO lo nombra (la KTM no bloquea ni avisa)', !/fundamento/i.test(vacio.aviso));
 
   const lleno = await poner('Otro', 'En hemodiálisis durante todo el turno');
   eq('con el fundamento escrito → ya no falta', lleno.falta, false);

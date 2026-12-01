@@ -95,10 +95,10 @@ const si = (l, g) => eq(l, !!g, 'true');
   r = api('GUARDAR_EVOLUCION', base(6, tk2, {}), null);
   eq('un turno sin medir no agrega nada a la serie', (DB.EVALUACIONES || []).filter(e => !e.ANULADA).length, 2);
 
-  console.log('\n2d · SBC (KTM nivel 3) exige al menos un FSS-ICU del episodio');
+  console.log('\n2d · SBC (KTM nivel 3): desde el 1-dic-2026 YA NO exige FSS-ICU (Diego: la KTM no bloquea el guardado)');
   ingresar(7);
   r = api('GUARDAR_EVOLUCION', base(7, tk1, { KTM_REALIZADA: true, KTM_NIVEL_KTR: '3' }), null);
-  si('★ sin ningún FSS en el episodio: se RECHAZA', !r.ok && /FSS-ICU/.test(String(r.error || '')));
+  si('★ sin ningún FSS en el episodio: GUARDA igual (la KTM del celular se guarda tal cual)', r.ok);
   r = api('GUARDAR_EVOLUCION', base(7, tk1, { KTM_REALIZADA: true, KTM_NIVEL_KTR: '3', EVAL_T_FSS: 15 }), null);
   si('con el FSS medido en el mismo turno: pasa', r.ok);
   r = api('GUARDAR_EVOLUCION', base(7, tk2, { KTM_REALIZADA: true, KTM_NIVEL_KTR: '3' }), null);
@@ -271,7 +271,7 @@ const si = (l, g) => eq(l, !!g, 'true');
   await p.evaluate(() => { document.getElementById('transMotivo').value = 'llegó extubado desde pabellón'; transAvisoGuardar(); });
   si('★ con motivo, guarda y el motivo viaja', await p.evaluate(() => window.__guardo === true && _transMotivo === 'llegó extubado desde pabellón'));
 
-  console.log('\n3d · SBC exige FSS también en la pantalla');
+  console.log('\n3d · SBC sin FSS: la pantalla tampoco lo corta');
   await p.evaluate(() => {
     window.__toasts = []; window.toast = (m) => { window.__toasts.push(String(m)); };
     setEventoVA('nada');
@@ -294,9 +294,8 @@ const si = (l, g) => eq(l, !!g, 'true');
   await p.evaluate(() => { try { guardar(); } catch (e) { window.__guardarErr = String(e); } });
   await p.waitForTimeout(200);
   const toastsSBC = await p.evaluate(() => window.__toasts.join(' | '));
-  si('★ guardar() se detiene con el mensaje del SBC', toastsSBC.indexOf('SBC') !== -1);
-  if (toastsSBC.indexOf('SBC') === -1) console.log('   toasts: ' + toastsSBC + (await p.evaluate(() => window.__guardarErr ? ' · error: ' + window.__guardarErr : '')));
-  si('…y no salió ningún GUARDAR_EVOLUCION', await p.evaluate(() => !window.__llamadas.some(x => x.a === 'GUARDAR_EVOLUCION')));
+  si('★ guardar() NO se detiene por el SBC', toastsSBC.indexOf('SBC') === -1);
+  si('…y el guardado sale hacia el servidor', await p.evaluate(() => window.__llamadas.some(x => x.a === 'GUARDAR_EVOLUCION')));
 
   console.log('\n3e · El banner del episodio');
   await p.evaluate(() => renderBannerEpisodio());
