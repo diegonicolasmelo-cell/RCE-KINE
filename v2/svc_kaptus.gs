@@ -335,8 +335,12 @@ function kaptusDesdeServidor(cuerpo) {
   const ultEquipos = {};
   lista.forEach(function (it) {
     if (!it || !Array.isArray(it.equipos) || !it.equipos.length || !conEfecto(it)) return;
-    const c = parseInt(it.cama, 10), ts = String(it.horaToma || '');
+    let c = parseInt(it.cama, 10);
+    const ts = String(it.horaToma || '');
     if (!(c >= 1 && c <= nCamas + KAPTUS_CAMAS_PRUEBA)) return;
+    // 1-dic-2026: los equipos van a la cama donde está HOY ese episodio (si lo movieron en el RCE).
+    if (it.pid) { const est = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(c)) || {};
+      if (String(est.PATIENT_ID || '') !== String(it.pid)) { const d = _kaptusCamaDelPid(String(it.pid)); if (!d) return; c = parseInt(d.ID_CAMA, 10); } }
     if (!ultEquipos[c] || ts >= ultEquipos[c].ts) ultEquipos[c] = { ts: ts, equipos: it.equipos, autor: it.autor };
   });
   const avisosEquipos = [];
@@ -352,8 +356,10 @@ function kaptusDesdeServidor(cuerpo) {
   lista.filter(function (it) { return conEfecto(it) && it.tipo === 'EVENTO' && ['FILTRO', 'RONDA'].indexOf(String(it.evento || '').toUpperCase()) !== -1; })
     .sort(function (a, b) { return String(a.horaToma || '').localeCompare(String(b.horaToma || '')); })
     .forEach(function (it) {
-      const c = String(parseInt(it.cama, 10));
-      const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', c) || {};
+      let c = String(parseInt(it.cama, 10));
+      let camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', c) || {};
+      // 1-dic-2026: filtros y ronda van a la cama donde está HOY ese episodio.
+      if (it.pid && String(camaEst.PATIENT_ID || '') !== String(it.pid)) { const d = _kaptusCamaDelPid(String(it.pid)); if (!d) return; camaEst = d; c = String(d.ID_CAMA); }
       if (!esVerdadero(camaEst.OCUPADA)) return;
       const ctxK = { firma: _kaptusFirmaDe(it, firmas), email: '' };
       const datos = it.datos || {};
@@ -387,12 +393,21 @@ function kaptusDesdeServidor(cuerpo) {
       if (vistos[id]) { recibidos.push(id); return; }
       const no = function (m) { rechazados.push({ id: id, motivo: m }); };
       if (!_KAPTUS_RE_ID.test(id)) return no('ID_INVALIDO');
-      const cama = parseInt(it.cama, 10);
+      let cama = parseInt(it.cama, 10);
       if (!(cama >= 1 && cama <= nCamas + KAPTUS_CAMAS_PRUEBA)) return no('CAMA_INVALIDA');
       const ts = String(it.horaToma || '');
       if (!_KAPTUS_RE_TS.test(ts)) return no('HORA_INVALIDA');
       if (_pulseAntesDe(_pulseTsMas(ahora, 10), ts)) return no('HORA_FUTURA');
-      const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(cama)) || {};
+      let camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(cama)) || {};
+      // 1-dic-2026 (Diego: «movieron camas en el RCE y me aparecía un paciente que estaba en otra cama»): si el
+      // celular dice de qué episodio es, manda el EPISODIO y no el número de cama. Si lo movieron, va a su cama
+      // nueva; si ya no está en la unidad, se rechaza (nunca se le anota a quien ocupa ahora esa cama).
+      const pidCel = String(it.pid || '');
+      if (pidCel && String(camaEst.PATIENT_ID || '') !== pidCel) {
+        const donde = _kaptusCamaDelPid(pidCel);
+        if (!donde) return no('PACIENTE_YA_NO_ESTA');
+        cama = parseInt(donde.ID_CAMA, 10); camaEst = donde;
+      }
       const pid = String(camaEst.PATIENT_ID || '');
       if (!pid || camaEst.OCUPADA === false || String(camaEst.OCUPADA).toUpperCase() === 'FALSE') return no('CAMA_VACIA');
       const ingreso = String(camaEst.TS_INGRESO || '').slice(0, 16);
@@ -843,6 +858,12 @@ function _kaptusAplicarTraslado(it, nCamas, firmas) {
   const O = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(desde)) || {};
   const D = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(hasta)) || {};
   const ocupada = function (c) { return esVerdadero(c.OCUPADA) && !!c.PATIENT_ID; };
+  // 1-dic-2026: con el episodio, nunca se mueve a OTRO paciente que hoy ocupe la cama de origen.
+  const pid = String(it.pid || '');
+  if (pid) {
+    if (String(D.PATIENT_ID || '') === pid && ocupada(D)) return { ok: true, yaEstaba: true };
+    if (String(O.PATIENT_ID || '') !== pid) return { ok: false, motivo: 'TRASLADO_OTRO_PACIENTE' };
+  }
   if (!ocupada(O) && ocupada(D)) return { ok: true, yaEstaba: true };
   if (!ocupada(O)) return { ok: false, motivo: 'TRASLADO_ORIGEN_VACIA' };
   if (ocupada(D)) return { ok: false, motivo: 'TRASLADO_DESTINO_OCUPADA' };
@@ -1249,4 +1270,13 @@ function guardarMetasCama(datos) {
   const ts = _tsAhora().slice(0, 16);
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, { METAS_JSON: JSON.stringify(m), TS_METAS: ts });
   return ok({ entidad: 'CAMAS_ESTADO', accion: 'metas cama ' + id, metas: m, ts: ts });
+}
+
+
+/** La cama donde está HOY un episodio (ocupada con ese PATIENT_ID), o null si ya no está en la unidad. */
+function _kaptusCamaDelPid(pid) {
+  if (!pid) return null;
+  let filas = [];
+  try { filas = repoLeerTodos('CAMAS_ESTADO', 'PATIENT_ID', String(pid)); } catch (e) { return null; }
+  return filas.filter(function (c) { return esVerdadero(c.OCUPADA); })[0] || null;
 }

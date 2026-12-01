@@ -319,6 +319,21 @@ eq('si entra OTRO VM a la cama, el anterior sale (se cambió)', [vm('vm-sav7').U
 const repVm = global.ventiladoresSinCamaSIMULACRO();
 si('la rutina de revisión corre en simulacro y nombra las camas', /cama 6 \(ocupada\): Savina 7 en uso/.test(repVm), repVm.split('\n').slice(0, 8).join(' | '));
 
+console.log('\n24b · El dato del celular va al PACIENTE, no al número de cama (1-dic-2026)');
+Object.assign(cama(13), { OCUPADA: true, PATIENT_ID: 'pid-A13', VIA_AEREA: 'TOT', SOPORTE: 'VM', TS_INGRESO: hace(2) + ' 10:00' });
+Object.assign(cama(14), { OCUPADA: true, PATIENT_ID: 'pid-B14', VIA_AEREA: 'TOT', SOPORTE: 'VM', TS_INGRESO: hace(2) + ' 10:00' });
+// B estaba en la 13 en el celular, pero en el RCE ya lo movieron a la 14.
+let rp = manda([item('ctl-pid-01', { cama: 13, pid: 'pid-B14', horaToma: SIM.fecha + ' 09:40' })]);
+const fp = (DB.KAPTUS_CONTROLES || []).find(x => x.ID_CONTROL === 'ctl-pid-01') || {};
+eq('se guarda en la cama donde está HOY ese paciente', [fp.ID_CAMA, fp.PATIENT_ID], ['14', 'pid-B14']);
+rp = manda([item('ctl-pid-02', { cama: 13, pid: 'pid-ZZZ', horaToma: SIM.fecha + ' 09:41' })]);
+eq('si ya no está en la unidad se rechaza (no se le anota a quien ocupa la cama)', [(rp.rechazados || []).map(r => r.motivo), !(DB.KAPTUS_CONTROLES || []).some(x => x.ID_CONTROL === 'ctl-pid-02')], [['PACIENTE_YA_NO_ESTA'], true]);
+rp = manda([item('ctl-pid-03', { cama: 13, horaToma: SIM.fecha + ' 09:42' })]);
+eq('sin episodio (celular viejo) sigue como antes: por cama', ((DB.KAPTUS_CONTROLES || []).find(x => x.ID_CONTROL === 'ctl-pid-03') || {}).PATIENT_ID, 'pid-A13');
+rp = manda([{ id: 'ev-tras-pid', tipo: 'EVENTO', evento: 'TRASLADO', cama: 13, pid: 'pid-B14', horaToma: SIM.fecha + ' 09:43', autor: 'kine.prueba@demo.cl', datos: { desde: 'UCI-13', hasta: 'UCI-15' } }]);
+eq('un cambio de cama con datos viejos no mueve a OTRO paciente', [cama(13).PATIENT_ID, String(cama(15).OCUPADA)], ['pid-A13', 'false']);
+Object.assign(cama(13), { OCUPADA: false, PATIENT_ID: '' }); Object.assign(cama(14), { OCUPADA: false, PATIENT_ID: '' });
+
 console.log('\n25 · Lo del RCE se refleja en el celular y el alta del celular llega al RCE (28-nov-2026)');
 r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11, 12] });
 const c11 = (r.censo || []).find(x => x.cama === 11) || {};
