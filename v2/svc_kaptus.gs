@@ -423,6 +423,8 @@ function kaptusDesdeServidor(cuerpo) {
           EVENTOS_JSON: JSON.stringify(_kaptusLimpiarEventos(it.eventos)),
           RECIBIDO_EN: ahora,
         });
+        // El modo del celular se ve en la cama si la vía y el soporte coinciden (no abre tramos: solo el nombre).
+        if (!it.relleno) _kaptusModoACama(String(cama), pid, it.datos || {}, ts);
       } else if (it.tipo === 'EVENTO') {
         const cod = String(it.evento || '').toUpperCase();
         if (!KAPTUS_EVENTOS[cod]) return no('EVENTO_DESCONOCIDO');
@@ -447,6 +449,8 @@ function kaptusDesdeServidor(cuerpo) {
         });
         // 30-nov-2026: las metas fijadas con el engranaje del celular pasan a la cama (manda la más nueva).
         if (cod === 'METAS') _metasACama(String(cama), pid, it.datos || {}, ts);
+        // 1-dic-2026 (Diego: «se reintubó y en el RCE seguía con CNAF»): la vía aérea de la cama cambia al tiro.
+        if (!it.relleno && (it.datos || {}).vaFin) _kaptusViaACama(String(cama), pid, it.datos, ts, t.turnoKey, id);
         // Marcas que llegaron antes que este evento: anulación → anulado; corrección → la última hora.
         if (cod !== 'ANULACION' && cod !== 'CORRECCION' && marcas[id]) {
           const delMismo = marcas[id].filter(function (m) { return m.pid === pid; });
@@ -1288,4 +1292,51 @@ function _kaptusCamaDelPid(pid) {
   let filas = [];
   try { filas = repoLeerTodos('CAMAS_ESTADO', 'PATIENT_ID', String(pid)); } catch (e) { return null; }
   return filas.filter(function (c) { return esVerdadero(c.OCUPADA); })[0] || null;
+}
+
+
+/* 🫁 Vía aérea del celular a la cama (1-dic-2026). La cama cambia al tiro con la hora del evento (los días de VM
+   parten de ahí), pero se guarda cómo ESTABA en VA_KAPTUS_JSON: la evolución de ese turno abre con ese estado de
+   llegada, así el formulario sigue registrando la reintubación/extubación y la cifra oficial no se pierde. */
+function _kaptusViaACama(idCama, pid, d, ts, turnoKey, idEvento) {
+  const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama));
+  if (!c || String(c.PATIENT_ID || '') !== String(pid) || !esVerdadero(c.OCUPADA)) return;
+  const t16 = String(ts || '').slice(0, 16);
+  const ref = [String(c.TS_INICIO_VA || '').slice(0, 16), String(c.TS_INICIO_SOPORTE || '').slice(0, 16)].sort().pop() || '';
+  if (ref && t16 <= ref) return;   // el RCE ya registró algo más nuevo: no se pisa
+  const vaFin = String(d.vaFin || ''), sopFin = String(d.sopFin || ''), modoFin = String(d.modoFin || '');
+  if (['TOT', 'TQT', 'Natural', 'Full Face', 'Oronasal'].indexOf(vaFin) === -1) return;
+  const cambios = {};
+  const fecha = t16.slice(0, 10);
+  // Lo de antes, una sola vez por turno (si ya hay una marca del mismo turno, se conserva la primera llegada).
+  let marca = null; try { marca = JSON.parse(String(c.VA_KAPTUS_JSON || '') || 'null'); } catch (e) { marca = null; }
+  if (!marca || marca.turnoKey !== turnoKey) {
+    cambios.VA_KAPTUS_JSON = JSON.stringify({ turnoKey: turnoKey, ev: idEvento, antes: {
+      VIA_AEREA: c.VIA_AEREA || '', SOPORTE: c.SOPORTE || '', MODO: c.MODO || '',
+      FECHA_INICIO_VA: _statISO(c.FECHA_INICIO_VA) || String(c.FECHA_INICIO_VA || '').slice(0, 10), TS_INICIO_VA: c.TS_INICIO_VA || '',
+      FECHA_INICIO_SOPORTE: _statISO(c.FECHA_INICIO_SOPORTE) || String(c.FECHA_INICIO_SOPORTE || '').slice(0, 10), TS_INICIO_SOPORTE: c.TS_INICIO_SOPORTE || '' } });
+  }
+  if (vaFin !== String(c.VIA_AEREA || '')) {
+    cambios.VIA_AEREA = vaFin;
+    if (vaFin === 'Natural') { cambios.FECHA_INICIO_VA = ''; cambios.TS_INICIO_VA = ''; }
+    else { cambios.FECHA_INICIO_VA = fecha; cambios.TS_INICIO_VA = t16; }
+  }
+  if (sopFin && sopFin !== String(c.SOPORTE || '')) { cambios.SOPORTE = sopFin; cambios.FECHA_INICIO_SOPORTE = fecha; cambios.TS_INICIO_SOPORTE = t16; }
+  if (sopFin || modoFin) cambios.MODO = modoFin;
+  if (d.calibre && vaFin === 'TOT') cambios.TOT_NUMERO = String(d.calibre).slice(0, 6);
+  if (d.fijacionCm && vaFin === 'TOT') cambios.TOT_CM_LABIO = String(d.fijacionCm).slice(0, 6);
+  if (d.calibre && vaFin === 'TQT') cambios.TQT_CALIBRE = String(d.calibre).slice(0, 6);
+  if (Object.keys(cambios).length) repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), cambios);
+}
+
+/** El modo del último control del celular, si su vía y su soporte son los de la cama (solo el nombre). */
+function _kaptusModoACama(idCama, pid, d, ts) {
+  const modo = String(d.VENT_MODO || '').trim(); if (!modo) return;
+  const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama));
+  if (!c || String(c.PATIENT_ID || '') !== String(pid)) return;
+  if (String(d.VENT_VIA_AEREA || '') !== String(c.VIA_AEREA || '') || String(d.VENT_SOPORTE || '') !== String(c.SOPORTE || '')) return;
+  if (String(c.MODO || '') === modo) return;
+  const ref = [String(c.TS_INICIO_VA || '').slice(0, 16), String(c.TS_INICIO_SOPORTE || '').slice(0, 16)].sort().pop() || '';
+  if (ref && String(ts).slice(0, 16) < ref) return;
+  repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), { MODO: modo.slice(0, 40) });
 }
