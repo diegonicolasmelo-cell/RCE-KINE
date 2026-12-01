@@ -1143,6 +1143,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .meta-chip{font-size:.7rem;border:1px solid #d8e2e0;background:#f6f8f8;border-radius:999px;padding:1px 8px;color:#13262a}
 .meta-chip.ok{border-color:#9fd3b2;background:#e5f3ea;color:#2f7d4f}
 .meta-chip.mal{border-color:#f3c4bd;background:#fde8e6;color:#b42318;font-weight:700}
+.meta-chip.fase{background:#eef3fb;border-color:#c9d8ee;color:#123a5c}
 .metas-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .metas-g label,.metas-ck{display:flex;gap:6px;font-size:.8rem;font-weight:600}
 .metas-g label{flex-direction:column}
@@ -6797,7 +6798,12 @@ function _e2FaseAviso(){
   const card=$('fcFase'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
   const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
   let a=$('e2FaseAv'); if(!a){ a=document.createElement('div'); a.id='e2FaseAv'; a.className='e2-fase-av'; body.insertBefore(a, body.firstChild); }
-  const actual=[...(typeof FASES_SEL!=='undefined'?FASES_SEL:[])][0]||'', sg=_e2FaseSugerida();
+  const actual=[...(typeof FASES_SEL!=='undefined'?FASES_SEL:[])][0]||'';
+  // 1-dic-2026: la fase y el plan fijados con el engranaje (aquí o en el celular) viajan con las metas.
+  const camaM=(typeof DB!=='undefined'&&DB||[]).find(x=>String(x.ID_CAMA)===String(v('cBed')||''))||null;
+  const mm=camaM?_metasDe(camaM):{};
+  const pl=$('fPlanes'); if(pl && mm.plan && !String(pl.value||'').trim() && pl.dataset.metasPlan!=='1'){ pl.value=mm.plan; pl.dataset.metasPlan='1'; }
+  const sg=(mm.fase && mm.fase!==actual) ? {fase:mm.fase, ev:{n:'cambio de fase fijado en las metas',c:'METAS'}} : _e2FaseSugerida();
   const aet=$('cAET')?.checked ? v('fAETnivel') : '';
   let html='';
   if(sg && sg.fase!==actual && _e2FaseDescartada!==sg.fase+'|'+actual){
@@ -6881,7 +6887,7 @@ function abrirPanel(id, esIng, verFicha) {
   _grillaAplicar(false, esIng);
   const fecha=v('gDate')||hoy();
   const tkey=`${fecha}-${SHIFT}`;
-  $('cBed').value=id; $('cIng').value=String(esIng); window._camaEvo=id;
+  $('cBed').value=id; $('cIng').value=String(esIng); window._camaEvo=id; if($('fPlanes')) $('fPlanes').dataset.metasPlan='';
   $('spBed').textContent=`CAMA ${id}`;
   const _tipo = esIng ? 'Ingreso' : 'Evolución';
   const _st = $('spTitle'); if(_st){ _st.dataset.tipo=_tipo; _st.textContent=_tipo; }
@@ -19760,6 +19766,7 @@ function _metasChipsHTML(c){
   if(m.picMax!=null) chip('PIC '+r(null,m.picMax), u&&u.pic, null, m.picMax);
   if(m.protPulm){ chip('Vt ≤ 6 ml/kg', u&&u.vtkg, null, 6); chip('Pplat ≤ 30', u&&u.pplat, null, 30); chip('ΔP ≤ 15', u&&u.dp, null, 15); }
   if(m.otra) L.push({t:'📌 '+m.otra,k:''});
+  if(m.fase) L.push({t:'Fase: '+m.fase,k:' fase'});
   return L.length?'<div class="metas-chips"'+(u&&u.hora?' title="Comparado con el control del celular de las '+_escSt(u.hora)+'"':'')+'>'+L.map(x=>'<span class="meta-chip'+x.k+'">'+_escSt(x.t)+'</span>').join('')+'</div>':'';
 }
 function metasAbrir(idCama){
@@ -19771,6 +19778,10 @@ function metasAbrir(idCama){
     '<div class="metas-g">'+_METAS_CAMPOS.filter(([k])=>k!=='picMax'||pic||m.picMax!=null).map(([k,e])=>'<label>'+e+'<input type="number" step="any" id="mt_'+k+'" value="'+(m[k]!=null?m[k]:'')+'"></label>').join('')+'</div>'+
     '<label class="metas-ck"><input type="checkbox" id="mt_protPulm"'+(m.protPulm?' checked':'')+'> Protección pulmonar (Vt ≤ 6 ml/kg · Pplat ≤ 30 · ΔP ≤ 15)</label>'+
     '<label class="metas-ck" style="flex-direction:column;align-items:stretch">Otra<input type="text" id="mt_otra" maxlength="80" placeholder="Ej.: no sentar hasta TAC" value="'+_escSt(m.otra||'')+'"></label>'+
+    // 1-dic-2026 (Diego: «fase y plan, ida y vuelta»): se ven y se cambian también en el engranaje del celular.
+    '<label class="metas-ck" style="flex-direction:column;align-items:stretch">Fase<select id="mt_fase"><option value="">— sin cambiar —</option>'+
+      [...new Set([...(FASES||[]), m.fase||''].filter(Boolean))].map(f=>'<option'+(f===m.fase?' selected':'')+'>'+_escSt(f)+'</option>').join('')+'</select></label>'+
+    '<label class="metas-ck" style="flex-direction:column;align-items:stretch">Plan<textarea id="mt_plan" rows="2" maxlength="300" placeholder="Plan para el próximo turno">'+_escSt(m.plan||'')+'</textarea></label>'+
     (c.TS_METAS?'<p class="lab-s">Fijadas el '+_escSt(String(c.TS_METAS))+'</p>':'')+
     '<div class="lab-bot"><button type="button" class="e2nr-btn" onclick="$(\'metasDlg\').classList.add(\'hidden\')">Cancelar</button>'+
     '<button type="button" class="e2nr-btn lab-ok" onclick="metasGuardar(\''+String(idCama)+'\')">Guardar</button></div></div>';
@@ -19780,9 +19791,11 @@ function metasGuardar(idCama){
   const metas={}; _METAS_CAMPOS.forEach(([k])=>{ const e=$('mt_'+k); if(e && String(e.value).trim()!=='') metas[k]=Number(String(e.value).replace(',','.')); });
   if($('mt_protPulm')?.checked) metas.protPulm=true;
   const o=String(v('mt_otra')||'').trim(); if(o) metas.otra=o;
+  const fa=String(v('mt_fase')||'').trim(); if(fa) metas.fase=fa;
+  const pl=String(v('mt_plan')||'').trim(); if(pl) metas.plan=pl;
   api('GUARDAR_METAS',{idCama:String(idCama), metas}).then(r=>{
     const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama));
-    if(c){ c.METAS_JSON=JSON.stringify((r&&r.metas)||metas); c.TS_METAS=(r&&r.ts)||''; }
+    if(c){ c.METAS_JSON=JSON.stringify((r&&r.metas)||metas); c.TS_METAS=(r&&r.ts)||''; if(metas.fase) c.FASE_JSON=JSON.stringify([metas.fase]); }
     $('metasDlg')?.classList.add('hidden'); try{ renderGrid(); }catch(e){}
     toast('🎯 Metas guardadas — también se ven en el celular');
   }).catch(e=>toast('⚠️ No se pudieron guardar las metas: '+((e&&e.message)||e)));

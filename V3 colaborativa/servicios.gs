@@ -5544,6 +5544,19 @@ function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, pati
     campos.PROC_NOCHE = procStr; campos.FIRMA_NOCHE = firmaT; campos.KEY_NOCHE = turnoKey;
   }
   if (timelineJson !== undefined && timelineJson !== null) campos.TIMELINE_JSON = timelineJson;
+  // 1-dic-2026 (Diego: «fase y plan, ida y vuelta» con el engranaje del celular): si esta evolución cambió la fase
+  // o el plan, viajan junto con las metas (METAS_JSON) y el celular los ve; manda el último cambio.
+  try {
+    if (typeof _metasLeer === 'function') {
+      const mm = _metasLeer(cama.METAS_JSON) || {};
+      let faseEvo = ''; try { faseEvo = String((JSON.parse(evo.FASE_JSON || '[]') || [])[0] || '').trim(); } catch (e) { faseEvo = ''; }
+      const planEvo = String(evo.PLAN_PLANES || '').trim().slice(0, 300);
+      let cambia = false;
+      if (faseEvo && faseEvo !== (mm.fase || '')) { mm.fase = faseEvo.slice(0, 80); cambia = true; }
+      if (planEvo && planEvo !== (mm.plan || '')) { mm.plan = planEvo; cambia = true; }
+      if (cambia) { campos.METAS_JSON = JSON.stringify(mm); campos.TS_METAS = _tsAhora().slice(0, 16); }
+    }
+  } catch (e) { /* nunca tumba el guardado */ }
   if (filaCama !== undefined && filaCama !== null && filaCama > 0) {
     // Merge en memoria sobre la fila leída al inicio del guardado: mismo
     // resultado que repoActualizar (los campos no tocados conservan su valor,
@@ -8453,6 +8466,9 @@ function _metasLimpias(d) {
   _METAS_CLAVES.forEach(function (k) { const v = d && d[k]; if (v !== '' && v !== null && v !== undefined && isFinite(Number(v))) o[k] = Number(v); });
   if (d && (d.protPulm === true || d.protPulm === 'true')) o.protPulm = true;
   if (d && typeof d.otra === 'string' && d.otra.trim()) { const t = d.otra.trim().slice(0, 80); if (!_PULSE_RE_RUT.test(t)) o.otra = t; }
+  // 1-dic-2026: fase y plan viajan con las metas (sin RUT).
+  if (d && typeof d.fase === 'string' && d.fase.trim()) o.fase = d.fase.trim().slice(0, 80);
+  if (d && typeof d.plan === 'string' && d.plan.trim()) { const t = d.plan.trim().slice(0, 300); if (!_PULSE_RE_RUT.test(t)) o.plan = t; }
   return o;
 }
 function _metasLeer(json) { try { const m = JSON.parse(String(json || '') || '{}'); return Object.keys(m).length ? m : null; } catch (e) { return null; } }
@@ -8460,7 +8476,11 @@ function _metasACama(idCama, pid, datos, ts) {
   const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama));
   if (!c || String(c.PATIENT_ID || '') !== String(pid)) return;
   if (String(c.TS_METAS || '') && String(c.TS_METAS).slice(0, 16) >= String(ts).slice(0, 16)) return;
-  repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), { METAS_JSON: JSON.stringify(_metasLimpias(datos)), TS_METAS: String(ts).slice(0, 16) });
+  const m = _metasLimpias(datos);
+  const cambios = { METAS_JSON: JSON.stringify(m), TS_METAS: String(ts).slice(0, 16) };
+  // La fase elegida en el celular pasa a ser la fase del paciente en el RCE (la hereda la próxima evolución).
+  if (m.fase) cambios.FASE_JSON = JSON.stringify([m.fase]);
+  repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), cambios);
 }
 /** Desde el engranaje de la tarjeta del RCE. */
 function guardarMetasCama(datos) {
@@ -8469,7 +8489,9 @@ function guardarMetasCama(datos) {
   if (!c || !esVerdadero(c.OCUPADA)) return err('La cama no está ocupada.', ERR.VALIDACION);
   const m = _metasLimpias(datos.metas || {});
   const ts = _tsAhora().slice(0, 16);
-  repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, { METAS_JSON: JSON.stringify(m), TS_METAS: ts });
+  const cambios = { METAS_JSON: JSON.stringify(m), TS_METAS: ts };
+  if (m.fase) cambios.FASE_JSON = JSON.stringify([m.fase]);
+  repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, cambios);
   return ok({ entidad: 'CAMAS_ESTADO', accion: 'metas cama ' + id, metas: m, ts: ts });
 }
 
