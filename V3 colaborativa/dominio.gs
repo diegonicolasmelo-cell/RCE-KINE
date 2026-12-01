@@ -98,7 +98,8 @@ function validarPayloadEvolucion(d) {
     const p = parseFloat(d.VENT_PEEP);
     if (!isNaN(p) && p > 30) errs.push('PEEP > 30 cmH₂O — verificar: ' + d.VENT_PEEP);
   }
-  validarKTM(d).forEach(function (m) { errs.push(m); });
+  // 1-dic-2026 (Diego): la KTM ya no bloquea el guardado (validarKTM queda como referencia, sin efecto). Lo que manda el
+  // celular se guarda tal cual y se corrige desde el computador.
   validarPVE(d).forEach(function (m) { errs.push(m); });
   return errs;
 }

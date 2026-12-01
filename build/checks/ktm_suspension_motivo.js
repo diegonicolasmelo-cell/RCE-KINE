@@ -75,11 +75,11 @@ const { chromium } = require('playwright-core');
     r.despues = window.__t;
     return r;
   });
-  console.log('\n2 · El guardado exige el criterio de la suspensión');
+  console.log('\n2 · 1-dic-2026 (Diego): el guardado YA NO exige el criterio de la suspensión');
   si('el bloque de la suspensión quedó visible para la prueba', R.visible);
-  si('★ marcada SIN criterio: el guardado se bloquea y lo dice',
-    /criterio/i.test(R.bloqueo) && /suspend/i.test(R.bloqueo));
-  eq('★ …y NO viajó ningún guardado al servidor', R.guardoSin, 0);
+  si('★ marcada SIN criterio: el guardado NO se bloquea por eso',
+    !(/criterio/i.test(R.bloqueo) && /suspend/i.test(R.bloqueo)));
+  eq('★ …y el guardado sale hacia el servidor', R.guardoSin, 1);
   si('★ con el criterio puesto, ese bloqueo ya no aparece',
     !/criterio.*suspend/i.test(R.despues || ''));
 

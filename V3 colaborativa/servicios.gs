@@ -4767,8 +4767,8 @@ function guardarEvolucion(datos, ctx) {
         if (!_tieneFSS && _pidV && typeof evalDelEpisodio === 'function') {
           try { _tieneFSS = evalDelEpisodio(_pidV).some(function (e) { return e.ESCALA === 'FSS'; }); } catch (e) {}
         }
-        const _errsEp = (typeof validarSBC === 'function' ? validarSBC(datos, _tieneFSS) : [])
-          .concat(typeof validarTransicionVA === 'function' ? validarTransicionVA(datos, cama) : []);
+        // 1-dic-2026 (Diego): SBC ya no exige FSS-ICU para guardar (validarSBC queda como referencia, sin efecto).
+        const _errsEp = (typeof validarTransicionVA === 'function' ? validarTransicionVA(datos, cama) : []);
         if (_errsEp.length) return err('Validación: ' + _errsEp.join('; '), ERR.VALIDACION);
       }
 

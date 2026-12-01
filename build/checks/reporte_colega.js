@@ -170,11 +170,12 @@ const { chromium } = require('playwright-core');
   console.log('\n── Obligatorias nuevas del guardado ──');
   eq('con TOT y PVE sin declarar NO se guarda', R.bloqueaSinPve, true);
   eq('#gFalta anuncia la PVE pendiente', R.gFaltaPve, true);
-  eq('KTM no realizada sin razón NO se guarda', R.bloqueaSinRazonKTM, true);
-  eq('#gFalta anuncia la razón de KTM', R.gFaltaKtm, true);
+  // 1-dic-2026 (Diego): la KTM ya no bloquea el guardado.
+  eq('KTM no realizada sin razón YA NO bloquea el guardado', R.bloqueaSinRazonKTM, false);
+  eq('#gFalta ya no anuncia la razón de KTM', R.gFaltaKtm, false);
   eq('la «decisión médica» histórica se sigue narrando', R.decisionMedicaNarrada, true);
   eq('y la «indicación médica» que la reemplazó, con su fundamento', R.indicacionMedicaNarrada, true);
-  eq('KTM contraindicada sin razón NO se guarda', R.bloqueaSinContra, true);
+  eq('KTM contraindicada sin razón YA NO bloquea', R.bloqueaSinContra, false);
   eq('con la razón puesta, el guardado sale', R.guardaConRazon, true);
 
   console.log('\n── Formulario y Cambios de esta noche ──');
