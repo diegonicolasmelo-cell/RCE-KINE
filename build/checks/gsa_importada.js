@@ -77,7 +77,7 @@ global.escribirConfig = (k, v) => { CFG[k] = v; };
 global.ok = d => ({ ok: true, data: d }); global.err = (m, c, e) => ({ ok: false, error: m + (e ? ' ' + e.stack : ''), codigo: c });
 global.ERR = { VALIDACION: 'V', INTERNO: 'I' };
 global._tz = () => 'America/Santiago';
-global.Utilities = { formatDate: (d, tz, f) => { const p = n => ('0' + n).slice(-2); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + (f.indexOf('HH') > -1 ? ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':00' : ''); } };
+global.Utilities = { getUuid: () => 'u-' + Math.random().toString(36).slice(2), formatDate: (d, tz, f) => { const p = n => ('0' + n).slice(-2); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + (f.indexOf('HH') > -1 ? ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':00' : ''); } };
 global.conLock = fn => fn();
 let _u = 0; global.uid = p => p + '_' + (++_u);
 global.ahoraTS = () => '2026-09-04 06:31:00'; global.hoyISO = () => '2026-09-04';
@@ -339,6 +339,12 @@ eq('la cama 8 no está ocupada, así que no se sugiere nada', pend[0].camaSugeri
 DB.CAMAS_ESTADO.push({ ID_CAMA: '8', OCUPADA: true, PATIENT_ID: 'pid-cama8', RUT: '55.555.555-5', NOMBRE: 'W' });
 eq('★ con la cama 8 ocupada, el nombre del archivo la sugiere', gsaPendientes().data.pendientes[0].camaSugerida, '8');
 const idPend = pend[0].ID_GSA;
+// 🧪 1-dic-2026 · Pegado desde la tarjeta de la cama: va a la hoja diaria como un gas emparejado (con leucocitos).
+{ const r = gsaPegarCama({ idCama: '8', fecha: '2026-09-04', hora: '04:10', valores: { PH: 7.41, PCR: 120, LACTATO: 1.2, LEUCOCITOS: 14.2 } }, { firma: 'DMV' });
+  const g = DB.GSA_IMPORTADAS.find(x => x.ID_GSA === (r.data || {}).id) || {};
+  if (!r.ok) console.log('ERR', JSON.stringify(r));
+  eq('pegado en la tarjeta: queda emparejado al paciente con PCR, lactato y leucocitos', [r.ok, g.PATIENT_ID, g.ESTADO, g.PCR, g.LACTATO, g.LEUCOCITOS], [true, 'pid-cama8', 'ok', 120, 1.2, 14.2]);
+  si('a una cama vacía no se pega', !gsaPegarCama({ idCama: '12', valores: { PH: 7.4 } }, {}).ok); }
 si('sin cama no se asigna', !gsaAsignar({ idGsa: idPend, idCama: '' }, {}).ok);
 si('a una cama vacía tampoco', !gsaAsignar({ idGsa: idPend, idCama: '12' }, {}).ok);
 si('un gas que no existe tampoco', !gsaAsignar({ idGsa: 'nope', idCama: '3' }, {}).ok);
