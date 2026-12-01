@@ -58,7 +58,9 @@ const { chromium } = require('playwright-core');
     r.imprimio = window._PRINTS === 1;
     const html = $('rkPrint').innerHTML;
     r.paginas = (html.match(/class="rk-page"/g) || []).length;    // 1 paciente × 2 carillas
-    r.soloEse = html.indexOf('DOS') !== -1 && html.indexOf('UNO') === -1;
+    // (se quitan los logos en base64: una secuencia al azar puede contener «UNO»)
+    const sinImg = html.replace(/data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+/g, '');
+    r.soloEse = sinImg.indexOf('DOS') !== -1 && sinImg.indexOf('UNO') === -1;
     r.claseRk = document.body.classList.contains('print-rk');
     r.portrait = !!$('pgOrientacion') && $('pgOrientacion').textContent.indexOf('portrait') !== -1;
     window.dispatchEvent(new Event('afterprint'));

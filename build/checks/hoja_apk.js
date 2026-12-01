@@ -33,9 +33,9 @@ const { chromium } = require('playwright-core');
     r.colsFecha = (html.match(/>Fecha</g) || []).length;
     r.rutPrellenado = html.indexOf('13.233.431-4') !== -1;
     r.servicioUCI = /Servicio:.*UCI/.test(html.replace(/\n/g, ' '));
-    r.nombreFueraDePauta = html.indexOf('Ignacio Pepito') > html.indexOf('N/A según corresponda');
+    r.nombreFueraDePauta = html.indexOf('Ignacio Pepito') === -1;   // copia fiel: la hoja original no lleva el nombre
     r.nota = html.indexOf('1= SI 0= NO o N/A según corresponda') !== -1;
-    r.logos = (html.match(/data:image\/png;base64,/g) || []).length;
+    r.logos = (html.match(/data:image\/jpeg;base64,/g) || []).length;   // 1-dic-2026: los logos ORIGINALES del PDF APK 1.2 (jpeg)
     // Las 9 actividades, texto exacto
     r.filas = _APK_FILAS.length;
     r.f1 = _APK_FILAS[0] === 'Ficha clínica y registros de evolución del paciente disponible. (*)';
@@ -43,11 +43,11 @@ const { chromium } = require('playwright-core');
     r.f9 = _APK_FILAS[8] === 'Iniciales del profesional que ejecuta KTR';
     r.conAsterisco = _APK_FILAS.filter(f => f.indexOf('(*)') !== -1).length;
     // Grilla en blanco: ninguna celda de fecha trae contenido
-    const celdas = html.match(/<td style="border:1px solid #000;width:56px;height:20px;[^"]*"><\/td>/g) || [];
+    const celdas = html.match(/<td class="c "><\/td>/g) || [];
     r.celdasVacias = celdas.length;   // 10 del subencabezado + 9×10 de actividades = 100
     // Sin RUT: el campo queda como raya para llenar a mano
     const html2 = apkHojaHTML('', 'Sin Rut', '3');
-    r.sinRutRaya = html2.indexOf('min-width:130px') !== -1;
+    r.sinRutRaya = /class="sub"><\/span>/.test(html2);
 
     // 📱 28-nov-2026: las pautas firmadas en el celular llenan sus columnas (fecha, marcas, siglas)
     TL_KAPTUS_EV = [
@@ -58,14 +58,15 @@ const { chromium } = require('playwright-core');
     const cols = _apkColumnasKaptus();
     r.colsK = cols.length; r.ordenK = cols.map(c => c.siglas).join(',');
     const h3 = apkHojaHTML('', 'X', '7', cols);
-    r.fechaK = h3.indexOf('>27-11 09:40<') !== -1 && h3.indexOf('>28-11 10:15<') !== -1;
-    r.ceroNegrita = /font-weight:800;">0<\/td>/.test(h3);
+    r.fechaK = h3.indexOf('>27/11/26<') !== -1 && h3.indexOf('>28/11/26<') !== -1;
+    r.ceroNegrita = /<td class="c ">0<\/td>/.test(h3) && /\.fila td\{[^}]*font-weight:700/.test(h3);   // las marcas salen en negrita, como en la hoja de Kaptus
     r.naK = (h3.match(/>N\/A<\/td>/g) || []).length;
     r.siglasK = h3.indexOf('>MCC</td>') !== -1 && h3.indexOf('>DM</td>') !== -1;
     TL_KAPTUS_EV = Array.from({ length: 12 }, (_, i) => ({ ID_EVENTO: 'a' + i, CODIGO: 'APK', HORA: '2026-11-' + String(10 + i) + ' 10:00', datos: { marcas: '1,1,1,1,1,1,1,1', siglas: 'DM' } }));
     TLC = '7'; DB = [{ ID_CAMA: '7', RUT: '', NOMBRE: '' }];
     imprimirHojaAPK();
     r.dosHojas = ($('apkPrint').innerHTML.match(/PAUTA DE COTEJO/g) || []).length;
+    r.horizontal = /letter landscape/.test(($('pgOrientacion') || {}).textContent || '');
     window.dispatchEvent(new Event('afterprint')); window._PRINTS = 0;
     TL_KAPTUS_EV = [];
 
@@ -95,6 +96,7 @@ const { chromium } = require('playwright-core');
   eq('5 actividades críticas marcadas (*)', R.conAsterisco, 5);
   eq('nota «1= SI 0= NO o N/A»', R.nota, true);
   eq('los dos logos van incrustados', R.logos, 2);
+  eq('1-dic: se imprime CARTA HORIZONTAL, como la hoja original', R.horizontal, true);
   eq('grilla EN BLANCO (100 celdas vacías)', R.celdasVacias, 100);
 
   console.log('\n── Pautas del celular (28-nov-2026) ──');
