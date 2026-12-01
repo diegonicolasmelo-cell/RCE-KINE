@@ -118,6 +118,14 @@ Fecha de Informe:   04/09/2026   04:41:48
   const N = await p.evaluate(() => ({ an: (ANOTS || []).map(a => a.t), tl: [...document.querySelectorAll('#e2EvLista li')].map(l => l.querySelector('.e2-tl-n').textContent), texto: genTexto() }));
   eq('lo anotado al recibir llega a Anotaciones del turno (sin duplicarse como evento del celular)', [N.an, N.tl.length], [['Vomitó mucho en la tarde'], 1]);
   eq('y se narra en el texto, limpio (sin etiquetas de origen)', [/Vomitó mucho en la tarde/.test(N.texto), /celular|escrito a mano/i.test(N.texto)], [true, false]);
+  // 1-dic-2026 · Fase y plan fijados con el engranaje (celular o RCE) llegan a la evolución.
+  await p.evaluate((previa) => {
+    window._EVO = { actual: null, previa: Object.assign({}, previa, { FASE_JSON: '["Weaning"]' }), kaptus: null };
+    DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM', METAS_JSON: '{"fase":"Rehabilitación","plan":"Sedente en sillón mañana"}' }]; abrirPanel('4', false);
+  }, previa);
+  await p.waitForTimeout(1500);
+  const FP = await p.evaluate(() => ({ plan: v('fPlanes'), av: ($('e2FaseAv') || {}).innerText || '' }));
+  eq('el plan de las metas llena el plan y la fase avisa el cambio', [FP.plan, /Rehabilitación/.test(FP.av)], ['Sedente en sillón mañana', true]);
   // 30-nov-2026 · Metas en la tarjeta de la cama del RCE: engranaje + chips.
   const MT = await p.evaluate(async () => {
     const c = { ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', METAS_JSON: '' }; DB = [c];
