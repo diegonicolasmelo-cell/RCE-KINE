@@ -119,6 +119,8 @@ function api(accion, datos, token) {
         return _auditar(ctx, accion, () => guardarIdentificacion(datos, ctx), datos);
       case 'GUARDAR_HISTORIA_ENTREGA':
         return _auditar(ctx, accion, () => guardarHistoriaEntrega(datos, ctx), datos);
+      case 'GUARDAR_METAS':
+        return _auditar(ctx, accion, () => guardarMetasCama(datos), datos);
       case 'AGREGAR_FASE':
         return _auditar(ctx, accion, () => agregarFaseClinica(datos.nombre), datos);
       case 'SET_BANNER':

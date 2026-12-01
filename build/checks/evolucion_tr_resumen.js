@@ -118,6 +118,16 @@ Fecha de Informe:   04/09/2026   04:41:48
   const N = await p.evaluate(() => ({ an: (ANOTS || []).map(a => a.t), tl: [...document.querySelectorAll('#e2EvLista li')].map(l => l.querySelector('.e2-tl-n').textContent), texto: genTexto() }));
   eq('lo anotado al recibir llega a Anotaciones del turno (sin duplicarse como evento del celular)', [N.an, N.tl.length], [['Vomitó mucho en la tarde'], 1]);
   eq('y se narra en el texto, limpio (sin etiquetas de origen)', [/Vomitó mucho en la tarde/.test(N.texto), /celular|escrito a mano/i.test(N.texto)], [true, false]);
+  // 30-nov-2026 · Metas en la tarjeta de la cama del RCE: engranaje + chips.
+  const MT = await p.evaluate(async () => {
+    const c = { ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', METAS_JSON: '' }; DB = [c];
+    const sinMetas = _metasChipsHTML(c), boton = /Metas del paciente/.test(_metasBotonHTML(c));
+    metasAbrir('4'); $('mt_pamMin').value = '65'; $('mt_spo2Min').value = '88'; $('mt_spo2Max').value = '92'; $('mt_protPulm').checked = true;
+    metasGuardar('4'); await new Promise(r => setTimeout(r, 50));
+    return { sinMetas, boton, json: JSON.parse(c.METAS_JSON), chips: _metasChipsHTML(c).replace(/<[^>]+>/g, '|') };
+  });
+  eq('engranaje en la tarjeta y sin metas no hay chips', [MT.boton, MT.sinMetas], [true, '']);
+  eq('al guardar quedan en la cama y se ven como chips', [MT.json.pamMin, MT.json.spo2Max, MT.json.protPulm, /PAM ≥ 65/.test(MT.chips), /SpO₂ 88–92/.test(MT.chips)], [65, 92, true, true, true]);
   eq('sin errores de página', errs, []);
   await b.close();
   console.log(fails.length ? '\n❌ ' + fails.length + ' fallas' : '\n✅ Terapia respiratoria en resumen: todo en orden');
