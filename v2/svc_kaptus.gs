@@ -79,6 +79,8 @@ var KAPTUS_EVENTOS = {
   NOTA: 'Nota',
   // 30-nov-2026 (Diego): lo anotado al recibir en el celular llega al RCE como anotación del turno.
   NOTA_ENTREGA: 'Anotado al recibir',
+  // 30-nov-2026: metas del paciente fijadas con el engranaje del celular (no es hecho clínico).
+  METAS: 'Metas del paciente',
   // Pauta de cotejo APK firmada en el celular (28-nov-2026, Diego: «el APK en ambos»): la sábana la nombra
   // y la hoja APK del historial sale con las marcas puestas. No es un evento clínico ni cuenta para cifras.
   APK: 'APK',
@@ -428,6 +430,8 @@ function kaptusDesdeServidor(cuerpo) {
           DATOS_JSON: JSON.stringify(_kaptusDatosEvento(it.datos)),
           RECIBIDO_EN: ahora,
         });
+        // 30-nov-2026: las metas fijadas con el engranaje del celular pasan a la cama (manda la más nueva).
+        if (cod === 'METAS') _metasACama(String(cama), pid, it.datos || {}, ts);
         // Marcas que llegaron antes que este evento: anulación → anulado; corrección → la última hora.
         if (cod !== 'ANULACION' && cod !== 'CORRECCION' && marcas[id]) {
           const delMismo = marcas[id].filter(function (m) { return m.pid === pid; });
@@ -765,6 +769,7 @@ function _kaptusCenso(camas) {
       cm: String(va === 'TOT' ? (c.TOT_CM_LABIO || '') : '').slice(0, 6), vaDesde: ts(c.TS_INICIO_VA) || ts(c.FECHA_INICIO_VA),
       // 30-nov-2026 (ida y vuelta): tipo de cánula, días de vía aérea previos a la UCI y cuándo el RCE cambió el tubo.
       tqtTipo: String(va === 'TQT' ? (c.TQT_TIPO || '') : '').slice(0, 40), vaPrevDias: parseInt(c.VA_PREV_DIAS, 10) || 0, tsDatosVa: ts(c.TS_DATOS_VA),
+      metas: _metasLeer(c.METAS_JSON), tsMetas: ts(c.TS_METAS),
       sexo: ['M', 'F'].indexOf(String(c.SEXO || '')) !== -1 ? String(c.SEXO) : '', talla: parseInt(c.TALLA_CM, 10) || null,
       edad: edad >= 0 && edad <= 120 ? edad : null,
       // Fecha de etiqueta de cada filtro (28-nov-2026): editada en el RCE, vuelve al celular.
@@ -1206,4 +1211,33 @@ function kaptusMisCamas(cuerpo) {
     _pulseAuditar('KAPTUS', 'KAPTUS_MIS_CAMAS', firma + ' · ' + t.turnoKey + ' · camas ' + (camas.join(',') || 'ninguna') + (quitadas ? ' · ' + quitadas + ' cambiaron de firma' : ''));
     return { ok: true, firma: firma, turno: t.turnoKey, camas: camas };
   });
+}
+
+
+/* 🎯 Metas por paciente (30-nov-2026, Diego: «engranaje en la tarjeta, por episodio, en el celular y en el RCE»).
+   Viven en CAMAS_ESTADO (METAS_JSON + TS_METAS) y manda la más nueva. Solo números, sí/no y un texto corto. */
+var _METAS_CLAVES = ['pamMin', 'spo2Min', 'spo2Max', 'sasMin', 'sasMax', 'picMax'];
+function _metasLimpias(d) {
+  const o = {};
+  _METAS_CLAVES.forEach(function (k) { const v = d && d[k]; if (v !== '' && v !== null && v !== undefined && isFinite(Number(v))) o[k] = Number(v); });
+  if (d && (d.protPulm === true || d.protPulm === 'true')) o.protPulm = true;
+  if (d && typeof d.otra === 'string' && d.otra.trim()) { const t = d.otra.trim().slice(0, 80); if (!_PULSE_RE_RUT.test(t)) o.otra = t; }
+  return o;
+}
+function _metasLeer(json) { try { const m = JSON.parse(String(json || '') || '{}'); return Object.keys(m).length ? m : null; } catch (e) { return null; } }
+function _metasACama(idCama, pid, datos, ts) {
+  const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama));
+  if (!c || String(c.PATIENT_ID || '') !== String(pid)) return;
+  if (String(c.TS_METAS || '') && String(c.TS_METAS).slice(0, 16) >= String(ts).slice(0, 16)) return;
+  repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), { METAS_JSON: JSON.stringify(_metasLimpias(datos)), TS_METAS: String(ts).slice(0, 16) });
+}
+/** Desde el engranaje de la tarjeta del RCE. */
+function guardarMetasCama(datos) {
+  const id = String((datos && datos.idCama) || '');
+  const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
+  if (!c || !esVerdadero(c.OCUPADA)) return err('La cama no está ocupada.', ERR.VALIDACION);
+  const m = _metasLimpias(datos.metas || {});
+  const ts = _tsAhora().slice(0, 16);
+  repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, { METAS_JSON: JSON.stringify(m), TS_METAS: ts });
+  return ok({ entidad: 'CAMAS_ESTADO', accion: 'metas cama ' + id, metas: m, ts: ts });
 }
