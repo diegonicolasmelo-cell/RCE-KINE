@@ -8389,37 +8389,19 @@ function fillFormReplica(s) {
   _renderExtBadge(_ex.EXT_TS||'');
   if(_ex.EX_CULT_RESULTADO) tiSet('fCultTags','fCultVal','violet',_ex.EX_CULT_RESULTADO);
 
-  // KTM estado y nivel (replica estado previo como punto de partida).
-  // TERAPIA FÍSICA SE REPLICA DÍA→DÍA (acordado jul-2026): de noche el bloque
-  // va oculto y debe partir LIMPIO — si replicara, se guardarían sesiones de
-  // IMT/EMS fantasma que nadie ve ni hizo (contadas en REM y procedimientos).
-  // De día la pauta llega desde la última evolución de TURNO DÍA (_PREVIA_DIA
-  // adjunta por el servidor cuando la previa inmediata es una Noche).
-  const _tf = SHIFT==='Noche' ? {} : (s._PREVIA_DIA || s);
-  // "Motivo ingreso" es razón EXCLUSIVA del turno de ingreso: NO se replica —
-  // sin esto quedaba pegada turno tras turno ("KTM no realizada: motivo
-  // ingreso" al día 8). El turno siguiente parte en "Realizada" (default).
-  const _razIngKTM=/^motivo ingreso$/i.test(String(_tf.KTM_NO_RAZON||'').trim());
-  if(_tf.KTM_REALIZADA===true||_tf.KTM_REALIZADA==='TRUE') setKTMstate('r');
-  else if(_tf.KTM_SUSPENDIDA===true||_tf.KTM_SUSPENDIDA==='TRUE') setKTMstate('s');
-  else if(!_razIngKTM && (_tf.KTM_NO_REALIZADA===true||_tf.KTM_NO_RAZON)) setKTMstate('n');
-  else setKTMstate('r');
-  set('fKTMct',_tf.KTM_CONTRA_TIPO); set('fKTMraz',_tf.KTM_CONTRA_RAZON); set('fKTMman',_tf.KTM_CONTRA_MANUAL);
-  _ktmContraSel(_tf.KTM_CONTRA_RAZON);   // el select quedaba vacío con la razón ya cargada en el hidden
-  if(_tf.KTM_NIVEL_KTR) setKTMniv(String(_tf.KTM_NIVEL_KTR));
-  if(_tf.KTM_ASISTENCIA) setKTMasis(_tf.KTM_ASISTENCIA);
-  // REM: sesiones y educación son ACCIÓN DIARIA — no se heredan del turno previo
-  set('fKtmCant','1'); chk('cEduReal',false);
-  set('fKTMt',_tf.KTM_TIEMPO_MIN);
-  chk('cIMT',_tf.KTM_IMT); if(_tf.KTM_IMT===true||_tf.KTM_IMT==='TRUE') show('dIMT'); else hide('dIMT');
-  chk('cEMS',_tf.KTM_EMS); if(_tf.KTM_EMS===true||_tf.KTM_EMS==='TRUE') show('dEMS'); else hide('dEMS');
-  set('fEMSfreq',_tf.KTM_EMS_FREQ); set('fEMSint',_tf.KTM_EMS_INT); set('fEMSpulso',_tf.KTM_EMS_PULSO);
-  set('fEMSt',_tf.KTM_EMS_T); set('fEMSgrupo',_tf.KTM_EMS_GRUPO);
-  set('fIMTfreq',_tf.KTM_IMT_FREQ); set('fIMTint',_tf.KTM_IMT_INT); set('fIMTt',_tf.KTM_IMT_T); set('fIMTdes',_tf.KTM_IMT_DES);
-  if(!_razIngKTM){ _ktmNoRazonSel(_tf.KTM_NO_RAZON); set('fKTMnoCom',_tf.KTM_NO_COMENTARIO); }
-  chk('cKTMalert',_tf.KTM_ALERTA); set('fKTMalertCat',_tf.KTM_ALERTA_CAT);
-  if(_tf.KTM_ALERTA_CAT){ updateKTMalertRaz(); set('fKTMalertRaz',_tf.KTM_ALERTA_RAZ); }
-  if(_tf.KTM_ALERTA===true||_tf.KTM_ALERTA==='TRUE') show('dKTMalert'); else hide('dKTMalert');
+  // KTM: SIEMPRE PARTE EN BLANCO (1-dic-2026, Diego: «necesito que la KTM siempre parta en blanco; en el RCE queda
+  // guardado lo del turno anterior»). Hasta ahora se replicaba día→día (acuerdo de jul-2026); ya no: ni el estado,
+  // ni el nivel, ni la asistencia, ni IMT/EMS, ni los motivos de suspensión o de «no realizada». Lo que el colega
+  // hizo se anota hoy (o llega del celular como evento KTM, que se aplica después, más abajo).
+  setKTMstate(null);
+  set('fKTMct',''); set('fKTMraz',''); set('fKTMman',''); _ktmContraSel('');
+  document.querySelectorAll('.ktm-niv-btn,.ktm-asis-btn').forEach(b=>b.classList.remove('on'));
+  { const n=$('fKTMniv'); if(n) n.value=''; const a=$('fKTMasis'); if(a) a.value=''; const d=$('ktmNivDesc'); if(d) d.textContent=''; }
+  hide('dKTMasis'); set('fKtmCant','1'); chk('cEduReal',false); set('fKTMt',''); set('fBorg','');
+  chk('cIMT',false); hide('dIMT'); chk('cEMS',false); hide('dEMS');
+  ['fEMSfreq','fEMSint','fEMSpulso','fEMSt','fEMSgrupo','fIMTfreq','fIMTint','fIMTt','fIMTdes'].forEach(id=>set(id,''));
+  _ktmNoRazonSel(''); set('fKTMnoCom','');
+  chk('cKTMalert',false); set('fKTMalertCat',''); hide('dKTMalert');
   try {
   } catch(e){}
 
