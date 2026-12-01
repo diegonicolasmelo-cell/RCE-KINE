@@ -1144,6 +1144,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .apk-t th{background:#f6f8f8}
 .apk-ok{color:#2f7d4f;font-weight:700}.apk-no{color:#b42318;font-weight:700}
 .apk-vacio{padding:16px;color:#5a6d70}
+.apk-doc{background:#fff;color:#000;border:1px solid #d8e2e0;border-radius:6px;padding:14px;overflow-x:auto}
 /* 🎯 Metas por paciente (30-nov-2026) */
 .metas-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .metas-eng{border:0;background:transparent;cursor:pointer;font-size:.95rem;padding:2px 4px;line-height:1;border-radius:6px}
@@ -21249,8 +21250,12 @@ function apkListaHTML(){
       marcas:String(d.marcas||'').split(',').filter(t=>t.trim()).length, firma:String(d.siglas||x.FIRMA||''), obs:String(d.descripcion||'')}; })
     .sort((a,b)=>b.ts.localeCompare(a.ts));
   if(!docs.length) return '<p class="apk-vacio">Este paciente no tiene pautas APK registradas en el celular.</p>';
+  // 1-dic-2026 (Diego: «con el estilo de Kaptus estación, respetando imágenes y logos»): el documento mismo (la hoja
+  // oficial con sus logos y las firmas por columna), igual al que se imprime; debajo, el detalle de cada pauta.
+  const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(TLC))||{}, cols=_apkColumnasKaptus(), hojas=[];
+  for(let i=0;i<Math.max(1,cols.length);i+=10) hojas.push('<div class="apk-doc">'+apkHojaHTML(c.RUT||'', c.NOMBRE||'', String(TLC), cols.slice(i,i+10))+'</div>');
   return '<div class="apk-lista"><div class="apk-cab"><b>'+docs.length+' pauta'+(docs.length>1?'s':'')+' APK</b>'+
-    '<button type="button" class="dpset" onclick="imprimirHojaAPK()">🖨️ Imprimir la hoja APK</button></div>'+
+    '<button type="button" class="dpset" onclick="imprimirHojaAPK()">🖨️ Imprimir la hoja APK</button></div>'+hojas.join('')+
     '<table class="apk-t"><thead><tr><th>Fecha</th><th>Hora</th><th>Resultado</th><th>Ítems marcados</th><th>Firma</th><th>Observación</th></tr></thead><tbody>'+
     docs.map(x=>'<tr><td>'+x.fecha+'</td><td>'+x.hora+'</td><td class="'+(x.ok?'apk-ok':'apk-no')+'">'+(x.ok?'✓ Cumple':'✕ No cumple')+'</td><td>'+x.marcas+'</td><td><b>'+_escSt(x.firma)+'</b></td><td>'+_escSt(x.obs)+'</td></tr>').join('')+
     '</tbody></table></div>';
