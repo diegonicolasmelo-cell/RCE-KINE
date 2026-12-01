@@ -1136,6 +1136,14 @@ table.rhb2 .rl{width:128px;text-align:left;}
    desvinculación es evento (columna de eventos y ＋). */
 #fcVent2.e2-res > .fcard-body > *:not(#e2VentRes){display:none !important}
 #kf.evo-grilla #dDesvincSec{display:none !important}
+/* 📋 APK por cama (1-dic-2026) */
+.apk-lista{padding:12px;display:flex;flex-direction:column;gap:10px}
+.apk-cab{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.apk-t{width:100%;border-collapse:collapse;font-size:.82rem;background:#fff}
+.apk-t th,.apk-t td{border:1px solid #d8e2e0;padding:6px 8px;text-align:left}
+.apk-t th{background:#f6f8f8}
+.apk-ok{color:#2f7d4f;font-weight:700}.apk-no{color:#b42318;font-weight:700}
+.apk-vacio{padding:16px;color:#5a6d70}
 /* 🎯 Metas por paciente (30-nov-2026) */
 .metas-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .metas-eng{border:0;background:transparent;cursor:pointer;font-size:.95rem;padding:2px 4px;line-height:1;border-radius:6px}
@@ -1166,6 +1174,7 @@ table.rhb2 .rl{width:128px;text-align:left;}
 /* 30-nov-2026 (Diego): inhaloterapia y posicionamiento salen (no se usan). */
 .row:has(> .check > #cInhalo),div:has(> #bPosToggle){display:none !important}
 #fcSecr2.e2-res > .fcard-body > *:not(#e2TRRes){display:none}
+#fcKtmCard.e2-res > .fcard-body > *:not(#e2KtmRes){display:none}
 /* 🫁 Vía aérea en resumen: la línea y el botón de detalle (para quien anota sin celular). */
 #fcGen.e2-res > .fcard-body > *:not(#e2VARes):not(:has(#e2VAbtn)):not(#e2VAbtn){display:none !important}
 #fcGen.e2-res :has(> #e2VAbtn) > *:not(#e2VAbtn):not(#e2VARes){display:none !important}
@@ -5340,6 +5349,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <!-- v7.15 (Diego, 23-nov-2026): el historial es la Sábana. Resumen, Hoja UCI y Secciones
          salieron: eran tres vistas de lo mismo. Las hojas oficiales se imprimen desde «Otras hojas». -->
     <button class="tl-mtab on" id="tlMt-sab" onclick="setTLtab('sab')">🗒️ Sábana</button>
+    <button class="tl-mtab" id="tlMt-apk" onclick="setTLtab('apk')">📋 APK</button>
     <span style="flex:1;"></span>
     <select class="tl-mtab" id="tlOtrasHojas" onchange="tlOtraHoja(this)" title="Hojas oficiales de este paciente" style="border:0;background:transparent;">
       <option value="">🖨️ Otras hojas ▾</option>
@@ -6081,7 +6091,7 @@ function renderGrid() {
                 tarjeta de Identificación se esconde fuera del ingreso. En la
                 vista retrospectiva no va — ahí no se edita nada. */''}
           <div class="pname" title="${c.NOMBRE||''}"><span>${c.NOMBRE||'-'}</span>${c._RETRO?'':
-            `<button type="button" class="pname-lap" title="Corregir la identificación (nombre, RUT, edad, sexo, diagnóstico) sin abrir la evolución" onclick="event.stopPropagation();identAbrir('${c.ID_CAMA}')">✏️</button>`}${_synBotonHTML(c)}${_lisBotonHTML(c)}${_metasBotonHTML(c)}</div>${_escalasEpisodioHTML(c)}${_metasChipsHTML(c)}
+            `<button type="button" class="pname-lap" title="Corregir la identificación (nombre, RUT, edad, sexo, diagnóstico) sin abrir la evolución" onclick="event.stopPropagation();identAbrir('${c.ID_CAMA}')">✏️</button>`}${_synBotonHTML(c)}${_lisBotonHTML(c)}${_labBotonHTML(c)}${_metasBotonHTML(c)}</div>${_escalasEpisodioHTML(c)}${_metasChipsHTML(c)}
           <div style="font-size:.78rem;color:var(--muted);">${c.EDAD||'?'}a · ${c.SEXO||''}</div>
           ${/* El DIAGNÓSTICO reemplaza al COD_PACIENTE en la tarjeta (Diego,
                 ago-2026): el código es plomería interna para cruzar datos sin
@@ -6103,7 +6113,7 @@ function renderGrid() {
         ` : `${_movPie(c, true)}
           <button class="bevo" onclick="abrirPanel('${c.ID_CAMA}',false)">${btn}</button>
           <button class="btl" onclick="abrirTL('${c.ID_CAMA}')">⏱️ Hist.</button>
-          <button class="btl" onclick="abrirTL('${c.ID_CAMA}','sab')" title="Sábana: los controles del paciente, hora por hora">🗒️</button>
+          <button class="btl" onclick="abrirTL('${c.ID_CAMA}','apk')" title="Pautas APK del paciente, cada una con su firma">📋 APK</button>
           <button class="btl" onclick="historiaAbrir('${c.ID_CAMA}')" title="${c.HISTORIA_ENTREGA?'Historia para la entrega · '+(c.HISTORIA_FIRMA||'')+' '+(c.HISTORIA_FECHA||''):'Agregar la historia para la entrega (se ve en el celular)'}" style="${c.HISTORIA_ENTREGA?'':'opacity:.55;'}">📝</button>
           ${_evBotonHTML(c.ID_CAMA, c.PATIENT_ID||'', 'btl')}
           <button class="balt" onclick="egreso('${c.ID_CAMA}')">🏠 Egr.</button>
@@ -6729,6 +6739,32 @@ function _e2VentResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
+/** 🦵 Rehabilitación en resumen (1-dic-2026, Diego: «la misma estética que los otros módulos»): una línea con la KTM
+ *  (realizada con su nivel y descripción, suspendida o no realizada con su motivo), IMT, EMS, educación y válvula. */
+function _e2KtmResumen(){
+  const card=$('fcKtmCard'); if(!card || !$('kf')?.classList.contains('evo-grilla')) return;
+  const body=card.querySelector(':scope > .fcard-body'); if(!body) return;
+  let res=$('e2KtmRes');
+  if(!res){ res=document.createElement('div'); res.id='e2KtmRes'; res.className='e2-neuro-res'; body.insertBefore(res, body.firstChild); }
+  const r=$('bKTMr')?.classList.contains('on'), su=$('bKTMs')?.classList.contains('on'), no=$('bKTMn')?.classList.contains('on');
+  const niv=v('fKTMniv'), hay=(r&&niv)||su||no;
+  const corr=card.dataset.corregir==='1', form=_e2Vista()==='form', on=!!hay && !corr && !form;
+  card.classList.toggle('e2-res', on);
+  const it=(et,x,u)=>x!==''&&x!=null?'<span>'+et+' <b>'+_escSt(String(x))+'</b>'+(u?_escSt(u):'')+'</span>':'';
+  let l1='';
+  if(r&&niv){ const d=(typeof KTM_NIV_DESC!=='undefined'&&KTM_NIV_DESC[niv])||''; l1='<b>KTM nivel '+_escSt(niv)+'</b>'+(d?'<span class="e2nr-m">'+_escSt(String(d).replace(/<[^>]+>/g,''))+'</span>':''); }
+  else if(su){ l1='<b>KTM suspendida</b><span class="e2nr-m">'+_escSt(v('fKTMalertRaz')||v('fKTMcontra')||'')+'</span>'; }
+  else if(no){ l1='<b>KTM no realizada</b><span class="e2nr-m">'+_escSt(v('fKTMnoRaz')||'')+'</span>'; }
+  const l2=r?[it('Sesiones',v('fKtmCant')),it('IMS',v('fIMS')),it('Asistencia',v('fKTMasis')),it('Tiempo',v('fKTMt'),' min'),it('Borg',v('fBorg'))].join(''):'';
+  const extra=[$('cIMT')?.checked?'<span><b>IMT</b></span>':'',$('cEMS')?.checked?'<span><b>EMS</b></span>':'',$('cEduReal')?.checked?'<span><b>Educación</b></span>':'',
+    $('cVfon')?.checked?'<span>Válvula de fonación'+(v('fVfonMin')?' <b>'+_escSt(v('fVfonMin'))+'</b> min':'')+(v('fVfonTol')?' · '+_escSt(v('fVfonTol')):'')+'</span>':''].join('');
+  const html=on
+    ? '<div class="e2nr-l">'+l1+'</div>'+(l2?'<div class="e2nr-l">'+l2+'</div>':'')+(extra?'<div class="e2nr-l">'+extra+'</div>':'')+
+      '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcKtmCard\').dataset.corregir=\'1\';_e2KtmResumen()">Corregir</button>'
+    : (hay&&corr&&!form ? '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcKtmCard\').dataset.corregir=\'\';_e2KtmResumen()">Ver resumen</button>' : '');
+  if(res.innerHTML!==html) res.innerHTML=html;
+  res.classList.toggle('hidden', !html);
+}
 /** 🫁 Terapia respiratoria en resumen (30-nov-2026, Diego): secreciones, tos, flujo pico y deglución del celular,
  *  y KTR = número de controles del turno (se corrige si hubo más terapias). Sin inhaloterapia ni posicionamiento. */
 const _E2_TOS={eficiente:'eficiente',deficiente:'deficiente'}, _E2_DEG={presente:'presente',esporadica:'esporádica',ausente:'ausente'};
@@ -6820,7 +6856,7 @@ function _e2FaseAviso(){
  *  posibilidad de evolucionar como el RCE antiguo o desde el celular»): «cel» = resúmenes del celular para
  *  confirmar; «form» = el formulario completo de siempre. Se recuerda en el navegador. */
 function _e2Vista(){ try{ return localStorage.getItem('rceVistaEvo')==='form'?'form':'cel'; }catch(e){ return 'cel'; } }
-function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo','fcGen','fcVent2','fcSecr2'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); }
+function _e2VistaPoner(x){ try{ localStorage.setItem('rceVistaEvo', x); }catch(e){} ['fcSed','fcHemo','fcGen','fcVent2','fcSecr2','fcKtmCard'].forEach(id=>{ const c=$(id); if(c) c.dataset.corregir=''; }); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); _e2KtmResumen(); }
 function _e2VistaSwitch(){
   const evo=$('evo2'); if(!evo) return;
   let w=$('e2Vista');
@@ -6871,7 +6907,7 @@ function _e2NeuroResumen(){
   if(res.innerHTML!==html) res.innerHTML=html;
   res.classList.toggle('hidden', !html);
 }
-setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); _e2FaseAviso(); } }catch(e){} }, 1000);
+setInterval(()=>{ try{ if($('sp')?.classList.contains('on')){ _e2Relojes(); _e2Eventos(); _e2Origen(); _e2NeuroResumen(); _e2HemoResumen(); _e2VAResumen(); _e2VentResumen(); _e2TRResumen(); _e2KtmResumen(); _e2FaseAviso(); } }catch(e){} }, 1000);
 function _grillaAplicar(turnoNuevo, esIng){
   const kf=$('kf'); if(!kf) return;
   const on=_evoGrilla() && !(typeof esMovil==='function' && esMovil()) && _evo2Armar();
@@ -7904,7 +7940,7 @@ function _kaptusEventosAlFormulario(k){
       pon('fGsaEb',g.gsa_eb); pon('fGsaLact',g.gsa_lact); pon('fGsaSao2',g.gsa_sao2); pon('fGsaFio2',g.gsa_fio2); try{ interpGSA(); }catch(x){} }
     if(pon('r_pafi',g.gsa_pafi)) hecho.push('PaFi '+g.gsa_pafi); else if(hayGas) hecho.push('GSA '+gsa.hora); 
     // 30-nov-2026: Hb y K⁺ del informe (pegado o fotografiado en el celular) van como anotación del turno.
-    const _lb=[['gsa_hb','Hb'],['gsa_k','K']].filter(([x])=>g[x]!==undefined&&g[x]!==null&&g[x]!=='').map(([x,e])=>e+' '+String(g[x]).replace('.',','));
+    const _lb=[['gsa_hb','Hb'],['gsa_k','K'],['gsa_pcr','PCR'],['gsa_leuco','leucocitos']].filter(([x])=>g[x]!==undefined&&g[x]!==null&&g[x]!=='').map(([x,e])=>e+' '+String(g[x]).replace('.',','));
     if(_lb.length && typeof ANOTS!=='undefined' && !ANOTS.some(a=>a.k==='lab')){ ANOTS.push({t:'Laboratorio: '+_lb.join(', '),h:gsa.hora||'',k:'lab'}); try{ anotRender(); }catch(x){} } }
   // 29-nov-2026: el S5Q volvió al celular como evaluación; ≥3 coopera.
   const s5q=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='S5Q').pop();
@@ -9960,7 +9996,7 @@ function abrirTL(id, tab) {
   $('tlNombre').textContent = TL_NOMBRE;
 
   // Abre en Resumen (vista sin clics) + filtros; el botón 🗒️ de la tarjeta abre la Sábana
-  TL_TAB = 'sab'; TL_TURNO = 'all';
+  TL_TAB = tab === 'apk' ? 'apk' : 'sab'; TL_TURNO = 'all';
   _updateTLTabsUI(); _updateTLFiltersUI();
 
   // Abrir modal
@@ -10913,7 +10949,7 @@ function setTLturno(t) {
   renderTL();
 }
 function _updateTLTabsUI() {
-  ['sab','res','hoja'].forEach(t => {
+  ['sab','res','hoja','apk'].forEach(t => {
     const b = $('tlMt-' + t); if (b) b.classList.toggle('on', t === TL_TAB);
   });
 }
@@ -11381,6 +11417,8 @@ function _hjEnganchar(){
 function renderTL() {
   if (!$('tlBody')) return;
   // v7.15: el historial es solo la Sábana (Resumen y Hoja UCI salieron del historial).
+  // 1-dic-2026 (Diego): segunda pestaña, los documentos APK de la cama, cada uno con su firma.
+  if (TL_TAB === 'apk') { $('tlBody').innerHTML = apkListaHTML(); return; }
   TL_TAB = 'sab';
   $('tlBody').innerHTML = sabanaHTML(); _sabEnganchar();
 }
@@ -14573,7 +14611,7 @@ const _LAB_CAMPOS=[
   ['SATO2',/Saturaci[oó]n de O2|\bsO2\b/i,'SaO₂'],['FIO2',/^\s*FIO2\b/im,'FiO₂'],['PAFI',/PO2\s*\/\s*FIO2/i,'PaFi'],
   ['HB',/^\s*\*?\s*Hemoglobina\b/im,'Hb'],['HTO',/^\s*\*?\s*Hematocrito\b/im,'Hto'],['PLAQUETAS',/Plaquetas/i,'Plaquetas'],
   ['INR',/^\s*INR\b/m,'INR'],['NA',/^\s*Na\+/m,'Na⁺'],['K',/^\s*K\+/m,'K⁺'],['GLICEMIA',/^\s*\*?\s*Glucosa\b/im,'Glicemia'],
-  ['PCR',/Prote[ií]na C Reactiva/i,'PCR']];
+  ['PCR',/Prote[ií]na C Reactiva|^\s*\*?\s*PCR\b/im,'PCR'],['LEUCOCITOS',/Recuento de Leucocitos|^\s*\*?\s*Leucocitos\b|^\s*\*?\s*Gl[oó]bulos blancos/im,'Leucocitos']];
 function _labDesdoblar(t,crit){ const n=t.length; if(/^-?\d+([.,]\d+)?$/.test(t)&&!crit) return t;
   if(n>=2&&n%2===0&&t.slice(0,n/2)===t.slice(n/2)) return t.slice(0,n/2); return t; }
 function _labNumTras(T,re){
@@ -14592,10 +14630,12 @@ function labParsear(texto){
   if(val.PAFI!==undefined && val.PAFI<10) val.PAFI=Math.round(val.PAFI*100);
   if(val.PAFI===undefined && val.PAO2!==undefined && val.FIO2>0) val.PAFI=Math.round(val.PAO2/(val.FIO2/100));
   const x=T.match(/Fecha de Ingreso\s*:?\s*\d{2}\/\d{2}\/\d{4}\s*(\d{1,2}):(\d{2})/i);
-  return { hora: x?('0'+x[1]).slice(-2)+':'+x[2]:'', valores: val, venoso: /Gases Venosos/i.test(T)&&!/Gases Arteriales/i.test(T) };
+  const fx=T.match(/Fecha de Ingreso\s*:?\s*(\d{2})\/(\d{2})\/(\d{4})/i);
+  return { fecha: fx?fx[3]+'-'+fx[2]+'-'+fx[1]:'', hora: x?('0'+x[1]).slice(-2)+':'+x[2]:'', valores: val, venoso: /Gases Venosos/i.test(T)&&!/Gases Arteriales/i.test(T) };
 }
-let _labLeido=null;
-function labPegarAbrir(){
+let _labLeido=null, _labCama='';
+function labPegarAbrir(idCama){
+  _labCama=idCama?String(idCama):'';
   let m=$('labPegar');
   if(!m){ m=document.createElement('div'); m.id='labPegar'; m.className='lab-pegar';
     m.innerHTML='<div class="lab-caja"><div class="lab-t">📋 Pegar informe del laboratorio</div>'+
@@ -14605,6 +14645,8 @@ function labPegarAbrir(){
       '<div class="lab-bot"><button type="button" class="e2nr-btn" data-nodirty onclick="labCerrar()">Cancelar</button>'+
       '<button type="button" id="labUsar" class="e2nr-btn lab-ok" data-nodirty disabled onclick="labUsar()">Usar estos valores</button></div></div>';
     document.body.appendChild(m); }
+  m.querySelector('.lab-t').textContent=_labCama?'🧪 Laboratorio · Cama '+_labCama:'📋 Pegar informe del laboratorio';
+  $('labUsar').textContent=_labCama?'Guardar en la hoja diaria':'Usar estos valores';
   _labLeido=null; $('labTxt').value=''; $('labRes').innerHTML=''; $('labUsar').disabled=true; m.classList.remove('hidden'); setTimeout(()=>$('labTxt').focus(),30);
 }
 function labCerrar(){ const m=$('labPegar'); if(m) m.classList.add('hidden'); if($('labTxt')) $('labTxt').value=''; }
@@ -14621,6 +14663,11 @@ function labLeer(){
 }
 function labUsar(){
   const L=_labLeido; if(!L) return; const v=L.valores;
+  // Desde la tarjeta de la cama: va directo a la hoja diaria del paciente (como los gases del PDF).
+  if(_labCama){ const id=_labCama;
+    api('GSA_PEGAR',{idCama:id, fecha:L.fecha||'', hora:L.hora||'', valores:v}).then(()=>{ _labLeido=null; labCerrar(); toast('🧪 Laboratorio guardado en la hoja diaria · cama '+id); })
+      .catch(e=>toast('⚠️ No se pudo guardar el laboratorio: '+((e&&e.message)||e)));
+    return; }
   const pon=(id,x)=>{ const e=$(id); if(e && x!==undefined){ e.value=String(x); e.dispatchEvent(new Event('input',{bubbles:true})); } };
   const gas=['PH','PACO2','PAO2','HCO3','EB','LACTATO','SATO2','PAFI'].some(k=>v[k]!==undefined);
   if(gas){ if($('cGSA') && !$('cGSA').checked){ $('cGSA').checked=true; try{ hGSA(); }catch(e){} }
@@ -14628,7 +14675,7 @@ function labUsar(){
     pon('fGsaEb',v.EB); pon('fGsaLact',v.LACTATO); pon('fGsaSao2',v.SATO2); pon('fGsaFio2',v.FIO2); pon('r_pafi',v.PAFI); try{ interpGSA(); }catch(e){} }
   // Los demás valores (Hb, K⁺…) no tienen casilla: van como anotación narrada del turno.
   const num=x=>String(x).replace('.',',');
-  const lab=[['HB','Hb'],['HTO','Hto'],['PLAQUETAS','plaquetas'],['INR','INR'],['NA','Na'],['K','K'],['GLICEMIA','glicemia'],['PCR','PCR']]
+  const lab=[['HB','Hb'],['HTO','Hto'],['PLAQUETAS','plaquetas'],['LEUCOCITOS','leucocitos'],['INR','INR'],['NA','Na'],['K','K'],['GLICEMIA','glicemia'],['PCR','PCR']]
     .filter(([k])=>v[k]!==undefined).map(([k,e])=>e+' '+num(v[k]));
   if(lab.length && typeof ANOTS!=='undefined'){ ANOTS=(ANOTS||[]).filter(x=>x.k!=='lab'); ANOTS.push({t:'Laboratorio: '+lab.join(', '),h:L.hora||'',k:'lab'}); try{ anotRender(); }catch(e){} }
   _labLeido=null; labCerrar();
@@ -19756,6 +19803,10 @@ function renderBannerEpisodio(){
    RCE»). Viven en CAMAS_ESTADO.METAS_JSON; manda la más nueva entre lo fijado aquí y el engranaje del celular.
    Las fija quien tiene acceso al RCE (el médico solo las ve). */
 const _METAS_CAMPOS=[['pamMin','PAM ≥'],['spo2Min','SpO₂ desde'],['spo2Max','SpO₂ hasta'],['sasMin','SAS desde'],['sasMax','SAS hasta'],['picMax','PIC ≤']];
+function _labBotonHTML(c){
+  if(!c || c._RETRO || !(c.OCUPADA===true||String(c.OCUPADA).toUpperCase()==='TRUE')) return '';
+  return '<button type="button" class="metas-eng" title="Pegar el informe del laboratorio (GSA, PCR, lactato, leucocitos…)" aria-label="Laboratorio" onclick="event.stopPropagation();labPegarAbrir(\''+String(c.ID_CAMA)+'\')">🧪</button>';
+}
 function _metasDe(c){ try{ const m=JSON.parse(String((c&&c.METAS_JSON)||'')||'{}'); return m&&typeof m==='object'?m:{}; }catch(e){ return {}; } }
 function _metasBotonHTML(c){
   if(!c || c._RETRO || !(c.OCUPADA===true||String(c.OCUPADA).toUpperCase()==='TRUE')) return '';
@@ -21191,6 +21242,19 @@ const _APK_FILAS=[
 // 📱 28-nov-2026 (Diego: «el APK en ambos»): las pautas que se firmaron en el celular llegan como
 // evento APK y la hoja sale con sus columnas YA marcadas (fecha y hora, 1/0/N/A por fila, siglas). Sin
 // pautas del celular, la hoja sale en blanco como siempre. Más de 10 → otra hoja.
+/** 📋 Los documentos APK de la cama (1-dic-2026, Diego: «se verá por cama cada documento con su firma»). */
+function apkListaHTML(){
+  const docs=(TL_KAPTUS_EV||[]).filter(x=>String(x.CODIGO)==='APK').map(x=>{ const d=x.datos||{}, h=String(x.HORA||'');
+    return {ts:h, fecha:h.slice(8,10)+'-'+h.slice(5,7)+'-'+h.slice(0,4), hora:h.slice(11,16), ok:String(d.resultado||'')!=='NO_CUMPLE',
+      marcas:String(d.marcas||'').split(',').filter(t=>t.trim()).length, firma:String(d.siglas||x.FIRMA||''), obs:String(d.descripcion||'')}; })
+    .sort((a,b)=>b.ts.localeCompare(a.ts));
+  if(!docs.length) return '<p class="apk-vacio">Este paciente no tiene pautas APK registradas en el celular.</p>';
+  return '<div class="apk-lista"><div class="apk-cab"><b>'+docs.length+' pauta'+(docs.length>1?'s':'')+' APK</b>'+
+    '<button type="button" class="dpset" onclick="imprimirHojaAPK()">🖨️ Imprimir la hoja APK</button></div>'+
+    '<table class="apk-t"><thead><tr><th>Fecha</th><th>Hora</th><th>Resultado</th><th>Ítems marcados</th><th>Firma</th><th>Observación</th></tr></thead><tbody>'+
+    docs.map(x=>'<tr><td>'+x.fecha+'</td><td>'+x.hora+'</td><td class="'+(x.ok?'apk-ok':'apk-no')+'">'+(x.ok?'✓ Cumple':'✕ No cumple')+'</td><td>'+x.marcas+'</td><td><b>'+_escSt(x.firma)+'</b></td><td>'+_escSt(x.obs)+'</td></tr>').join('')+
+    '</tbody></table></div>';
+}
 function _apkColumnasKaptus(){
   return (TL_KAPTUS_EV||[]).filter(x=>String(x.CODIGO)==='APK').map(x=>{
     const d=x.datos||{}; const h=String(x.HORA||'');

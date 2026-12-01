@@ -95,6 +95,12 @@ Fecha de Informe:   04/09/2026   04:41:48
   const V = await p.evaluate(() => ({ t: $('e2TRRes').innerText.replace(/\s+/g, ' '), vfon: $('cVfon').checked, niv: v('fKTMniv'), borg: v('fBorg'), min: v('fKTMt'), asis: v('fKTMasis'), cant: v('fKtmCant') }));
   eq('válvula: P ocluida 14 = no tolera, y el test de azul', [/P vía aérea ocluida 14 cmH₂O \(no tolera\)/.test(V.t), /Test de azul negativo/.test(V.t), V.vfon], [true, true, true]);
   eq('KTM del celular con su descripción y N° de sesiones', [V.niv, V.borg, V.min, V.asis, V.cant], ['3', '4', '20', 'Mínima', '1']);
+  const KR = await p.evaluate(() => ({ res: $('fcKtmCard').classList.contains('e2-res'), t: ($('e2KtmRes') || {}).innerText || '' }));
+  eq('1-dic: Rehabilitación con la misma estética (resumen + Corregir)', [KR.res, /KTM nivel 3/.test(KR.t), /Borg 4/.test(KR.t), /Corregir/.test(KR.t)], [true, true, true, true]);
+  const AP = await p.evaluate(() => { TL_KAPTUS_EV = [{ CODIGO: 'APK', HORA: '2026-11-30 08:10', FIRMA: 'X', datos: { resultado: 'CUMPLE', marcas: 'a,b,c', siglas: 'DMV' } },
+    { CODIGO: 'APK', HORA: '2026-11-30 20:15', datos: { resultado: 'NO_CUMPLE', marcas: 'a', siglas: 'MCC', descripcion: 'PAM baja' } }];
+    const d = document.createElement('div'); d.innerHTML = apkListaHTML(); return [...d.querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.textContent).join(' ')); });
+  eq('1-dic: APK por cama, cada documento con su firma (lo más nuevo arriba)', AP, ['30-11-2026 20:15 ✕ No cumple 1 MCC PAM baja', '30-11-2026 08:10 ✓ Cumple 3 DMV ']);
   // 30-nov-2026 · Fase y AET: el evento contradice la fase heredada → aviso con sugerencia; la AET del celular marca el grupo.
   await p.evaluate((previa) => {
     window._EVO = { actual: null, previa: Object.assign({}, previa, { FASE_JSON: '["Consolidación de weaning"]' }), kaptus: { hora: '13:10', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM' },
