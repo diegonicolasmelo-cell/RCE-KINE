@@ -126,6 +126,11 @@ Fecha de Informe:   04/09/2026   04:41:48
   const N = await p.evaluate(() => ({ an: (ANOTS || []).map(a => a.t), tl: [...document.querySelectorAll('#e2EvLista li')].map(l => l.querySelector('.e2-tl-n').textContent), texto: genTexto() }));
   eq('lo anotado al recibir llega a Anotaciones del turno (sin duplicarse como evento del celular)', [N.an, N.tl.length], [['Vomitó mucho en la tarde'], 1]);
   eq('y se narra en el texto, limpio (sin etiquetas de origen)', [/Vomitó mucho en la tarde/.test(N.texto), /celular|escrito a mano/i.test(N.texto)], [true, false]);
+  // 1-dic-2026 · La KTM parte en blanco aunque el turno anterior la haya dejado con nivel, IMT y motivos.
+  const KB = await p.evaluate(() => { SHIFT = 'Dia'; $('kf').reset();
+    fillFormReplica({ KTM_REALIZADA: 'TRUE', KTM_NIVEL_KTR: '3', KTM_ASISTENCIA: 'Mínima', KTM_IMT: 'TRUE', KTM_NO_RAZON: 'Paciente no coopera', KTM_ALERTA: 'TRUE', VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', _PREVIA_DIA: { KTM_REALIZADA: 'TRUE', KTM_NIVEL_KTR: '3' } });
+    return [$('bKTMr').classList.contains('on'), $('bKTMs').classList.contains('on'), $('bKTMn').classList.contains('on'), v('fKTMniv'), v('fKTMasis'), $('cIMT').checked, $('cKTMalert').checked, v('fKtmCant')]; });
+  eq('1-dic: la KTM parte en blanco (estado, nivel, asistencia, IMT y alerta)', KB, [false, false, false, '', '', false, false, '1']);
   // 1-dic-2026 · Fase y plan fijados con el engranaje (celular o RCE) llegan a la evolución.
   await p.evaluate((previa) => {
     window._EVO = { actual: null, previa: Object.assign({}, previa, { FASE_JSON: '["Weaning"]' }), kaptus: null };
