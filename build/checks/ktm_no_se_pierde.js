@@ -108,23 +108,23 @@ console.log('\n3 · Las reglas de KTM ya no dependen del navegador');
 
 const TK2 = '2026-08-02-Dia';
 r = api('GUARDAR_EVOLUCION', base('2', TK2, 'Dia', { KTM_NO_REALIZADA: true, KTM_NO_RAZON: '' }), null);
-eq('«no realizada» SIN razón → rechazado', r.ok, false);
+eq('«no realizada» SIN razón → se GUARDA (1-dic-2026: la KTM no bloquea)', r.ok, true);
 r = api('GUARDAR_EVOLUCION', base('2', TK2, 'Dia', { KTM_NO_REALIZADA: true, KTM_NO_RAZON: 'Inestable' }), null);
 eq('…y con razón puesta → aceptado', r.ok, true);
 
 r = api('GUARDAR_EVOLUCION', base('2', TK2, 'Dia', { KTM_SUSPENDIDA: true }), null);
-eq('«suspendida» SIN razón → rechazado', r.ok, false);
+eq('«suspendida» SIN razón → se GUARDA', r.ok, true);
 r = api('GUARDAR_EVOLUCION', base('2', TK2, 'Dia', { KTM_SUSPENDIDA: true, KTM_CONTRA_MANUAL: 'PIC elevada' }), null);
 eq('…y con razón manual → aceptado', r.ok, true);
 
 r = api('GUARDAR_EVOLUCION', base('2', TK2, 'Dia', { KTM_REALIZADA: true, KTM_SUSPENDIDA: true }), null);
-eq('dos estados a la vez → rechazado', r.ok, false);
+eq('dos estados a la vez → se GUARDA (el celular manda lo que mandó)', r.ok, true);
 
 // La KTM nocturna: confirmado con la planilla real (las 36 realizadas son todas
 // de día) y con Manuel (20-ago): en la unidad no se hace KTM de noche.
 const TKN = '2026-08-02-Noche';
 r = api('GUARDAR_EVOLUCION', base('2', TKN, 'Noche', { KTM_REALIZADA: true, KTM_NIVEL_KTR: '4' }), null);
-eq('KTM realizada en turno NOCHE → rechazado', r.ok, false);
+eq('KTM realizada en turno NOCHE → se GUARDA', r.ok, true);
 
 /* ═══════════════════════════════════════════════════════════════════════════
    4 · LO QUE NO SE PUEDE ROMPER: la noche normal y el ingreso

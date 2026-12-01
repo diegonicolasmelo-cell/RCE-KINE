@@ -114,10 +114,10 @@ eq('y da igual cómo venga escrito el booleano',
 // 🪤 Pero 'sin_condiciones' NO es una extubación: significa que no hubo PVE.
 eq('«sin_condiciones» SÍ exige razón (no es extubación)',
   hayPVE(val({ PVE_VAL: 'no', EXT_OCURRIO: true, EXT_TIPO: 'sin_condiciones', PVE_SC_RAZON: '' })).length, 1);
-// Y la validación de PVE no puede haberse comido la de KTM.
-si('validarKTM sigue viva en el mismo payload',
+// 1-dic-2026 (Diego): la KTM ya no bloquea; la validación de PVE no debe haber cambiado eso (ni agregado errores de KTM).
+si('la KTM no agrega errores al guardado (la PVE sigue validando lo suyo)',
   val({ KTM_NO_REALIZADA: true, KTM_NO_RAZON: 'Otro', KTM_NO_COMENTARIO: '' })
-    .filter(m => /^KTM:/.test(m)).length === 1);
+    .filter(m => /^KTM:/.test(m)).length === 0);
 
 /* ══ 4 · LA ESTADÍSTICA: EL MES, VIVOS Y EGRESADOS ═════════════════════ */
 const evo = (o) => Object.assign({
