@@ -187,6 +187,7 @@ function api(accion, datos, token) {
       case 'COORD_FICHA':        return coordFicha(datos);
       // 📣 Aviso al buzón del equipo — exige sesión DENTRO del servicio.
       case 'COORD_AVISO':        return coordAviso(datos);
+      case 'COORD_SUPERVISIONES': return coordSupervisiones(datos);
       case 'COORD_CORREGIR':     return coordCorregirFicha(datos);
       // 🕑 Corregir la hora de un evento del celular (26-nov-2026) — exige sesión DENTRO del servicio.
       case 'COORD_CORREGIR_EVENTO': return coordCorregirEventoKaptus(datos);

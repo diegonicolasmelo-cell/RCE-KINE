@@ -131,6 +131,19 @@ Fecha de Informe:   04/09/2026   04:41:48
     fillFormReplica({ KTM_REALIZADA: 'TRUE', KTM_NIVEL_KTR: '3', KTM_ASISTENCIA: 'Mínima', KTM_IMT: 'TRUE', KTM_NO_RAZON: 'Paciente no coopera', KTM_ALERTA: 'TRUE', VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', _PREVIA_DIA: { KTM_REALIZADA: 'TRUE', KTM_NIVEL_KTR: '3' } });
     return [$('bKTMr').classList.contains('on'), $('bKTMs').classList.contains('on'), $('bKTMn').classList.contains('on'), v('fKTMniv'), v('fKTMasis'), $('cIMT').checked, $('cKTMalert').checked, v('fKtmCant')]; });
   eq('1-dic: la KTM parte en blanco (estado, nivel, asistencia, IMT y alerta)', KB, [false, false, false, '', '', false, false, '1']);
+  // 1-dic-2026 · Pauta 22 de succión: documento fiel con 4 evaluaciones por carilla, «Cumple» y cuadro final calculados.
+  const SP = await p.evaluate(() => { const it = [
+    { supervisor: 'Ana Prueba', fecha: '2026-11-30', resp: '1,1,1,1,1,1,1', supervisado: 'DMV', rut: '11.111.111-1' },
+    { supervisor: 'Ana Prueba', fecha: '2026-11-30', resp: '1,1,0,1,1,1,1', supervisado: 'MFB', rut: '22.222.222-2' },
+    { supervisor: 'Ana Prueba', fecha: '2026-12-01', resp: '1,1,1,1,1,1,1', supervisado: 'MCC', rut: '33.333.333-3' },
+    { supervisor: 'Ana Prueba', fecha: '2026-12-01', resp: '1,1,1,1,1,1,1', supervisado: 'DMV', rut: '44.444.444-4' },
+    { supervisor: 'Ana Prueba', fecha: '2026-12-02', resp: '0,1,1,1,1,1,1', supervisado: 'MFB', rut: '55.555.555-5' }];
+    const d = document.createElement('div'); d.innerHTML = supHojasHTML(it, '2026-12');
+    const tab = [...d.querySelectorAll('.sx-t td:last-child')].map(x => x.textContent);
+    return { hojas: d.querySelectorAll('section.sx').length, titulo: /22\. PAUTA DE SUPERVISIÓN/.test(d.textContent), logos: d.querySelectorAll('.sx-h img').length, tab,
+      cumple1: [...d.querySelectorAll('section.sx')[0].querySelectorAll('tr.sx-r')].pop().innerText.replace(/\s+/g, ' ').trim(), req: d.querySelectorAll('section.sx')[0].querySelectorAll('.sx-q').length }; });
+  eq('1-dic · pauta 22: 5 evaluaciones = 2 carillas, con título y 2 logos', [SP.hojas, SP.titulo, SP.logos], [2, true, 4]);
+  eq('1-dic · pauta 22: el cuadro final lo calcula solo (5 aplicadas, 3 cumplen, 2 no, 60 %)', SP.tab, ['5', '3', '2', '60']);
   // 1-dic-2026 · Fase y plan fijados con el engranaje (celular o RCE) llegan a la evolución.
   await p.evaluate((previa) => {
     window._EVO = { actual: null, previa: Object.assign({}, previa, { FASE_JSON: '["Weaning"]' }), kaptus: null };

@@ -698,6 +698,12 @@ tr.r-tot td.tv{color:#fde68a!important;font-family:'Courier New',monospace;font-
 /* ── Hoja APK (pauta de cotejo oficial de preparación para KTR — reflejo
    fiel del PDF APK 1.2 del hospital; solo se prellenan Ficha/RUN y
    Servicio, la grilla va en blanco para llenar a mano) ── */
+#supPrint{display:none;}
+@media print{
+  body.print-sup *{visibility:hidden;}
+  body.print-sup #supPrint{display:block;visibility:visible;position:absolute;left:0;top:0;width:100%;}
+  body.print-sup #supPrint *{visibility:visible;}
+}
 #apkPrint{display:none;}
 @media print{
   body.print-apk *{visibility:hidden;}
@@ -3002,6 +3008,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
       <div class="dash-range">
         <input type="text" id="coordQ" class="datein dashin" style="min-width:280px;"
                placeholder="Nombre, apellido, RUT o n&uacute;mero de cama&hellip;" oninput="coordBuscar()">
+        <button class="dpset" onclick="supAbrir()" title="Pauta 22 de aspiración por circuito cerrado: las supervisiones aplicadas desde el celular, por mes">&#128203; Supervisiones (pauta 22)</button>
         <button class="dpset" onclick="coordCambiarClavePedir()">&#128273; Mi clave</button>
         <button class="dpset" onclick="coordRestablecerPedir()">&#128101; Restablecer otra</button>
         <button class="dpset coord-salir" onclick="coordSalir()"
@@ -3472,6 +3479,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
 <!-- HOJA RHB imprimible (formato oficial) — solo visible al imprimir -->
 <div id="rhbPrint"></div>
 <div id="apkPrint"></div>
+<div id="supPrint"></div>
 <div id="rkPrint"></div>
 <div id="listaPrint"></div>
 <div id="filtrosPrint"></div>
@@ -6386,7 +6394,7 @@ function _e2Mudar(){
 }
 let _e2EvDe=undefined;
 let _e2EvCoord=null;
-const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','NOTA_ENTREGA','METAS','ANULACION','CORRECCION','APK'];
+const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','NOTA_ENTREGA','METAS','SUPERVISION_SUCCION','ANULACION','CORRECCION','APK'];
 function _e2Cel(){ const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
   return ((k&&k.eventos)||[]).filter(e=>_E2_FUERA.indexOf(String(e.codigo))===-1); }
 /** Lo agregado aquí, leído de los campos del formulario (la verdad sigue estando en ellos). */
@@ -11462,7 +11470,7 @@ const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTU
 /* 29-nov-2026 (Diego): en la sábana solo lo CLÍNICO. Los movimientos de equipos, la ronda y los cambios de cama
    quedan en la ronda/bodega, no aquí. Y cada evento con su color: rojo lo crítico (vía aérea, prono, paro,
    traslados), azul la kinesiterapia motora, verde el cultivo, ámbar el destete (PVE) y gris lo demás. */
-const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1,NOTA_ENTREGA:1,METAS:1,APK:1};   // 1-dic-2026 (Diego): la APK ya no es un hito de la sábana: vive en la pestaña APK
+const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1,NOTA_ENTREGA:1,METAS:1,APK:1,SUPERVISION_SUCCION:1};   // 1-dic-2026 (Diego): la APK ya no es un hito de la sábana: vive en la pestaña APK
 function _sabCat(cod, txt){
   const c=String(cod||''), t=String(txt||'').toLowerCase();
   if(/^(INTUBACION|EXTUBACION|REINTUBACION|AUTOEXTUBACION|EXTUBACION_ACCIDENTAL|DECANULACION|TQT|PRONO|SUPINO|IMAGEN|PCR|FALLA_POST_EXTUB)$/.test(c)
@@ -19810,6 +19818,111 @@ function _metasChipsHTML(c){
   if(m.otra) L.push({t:'📌 '+m.otra,k:''});
   if(m.fase) L.push({t:'Fase: '+m.fase,k:' fase'});
   return L.length?'<div class="metas-chips"'+(u&&u.hora?' title="Comparado con el control del celular de las '+_escSt(u.hora)+'"':'')+'>'+L.map(x=>'<span class="meta-chip'+x.k+'">'+_escSt(x.t)+'</span>').join('')+'</div>':'';
+}
+/* 📋 PAUTA 22 · ASPIRACIÓN DE SECRECIONES POR CIRCUITO CERRADO (1-dic-2026, Diego).
+   Copia fiel de la hoja PCIAAS (Versión 0.6, vigencia mayo 2029) rellenada con lo aplicado desde el celular: 4 evaluaciones
+   por carilla (Sí/No), «Cumple» y el cuadro final calculados solos. Solo Coordinación (evalúa a personas); el RUT del
+   paciente completa la hoja y no sale por otra vía. Se agrupa por supervisor (quien aplicó la pauta, que la firma). */
+const _SUP_REQ=['Realiza higiene de manos.','Se instala EPP.','Pre oxigena al paciente.',
+  'Introduce la sonda sin aspirar y retirar en forma rotatoria, no demorando más de cinco segundos en cada repetición.',
+  'Realizar lavado de la sonda de aspiración utilizando suero y jeringa de primer uso.','Realiza retiro de EPP.','Se higieniza las manos.'];
+function _supResp(t){ const p=String(t||'').split(','); return _SUP_REQ.map((_,i)=>p[i]==='1'?true:(p[i]==='0'?false:null)); }
+function supHojasHTML(items, mes){
+  const ev=(items||[]).map(x=>({...x, r:_supResp(x.resp)})).map(x=>({...x, cumple:x.r.every(v=>v===true)}));
+  const grupos={}; ev.forEach(x=>{ (grupos[x.supervisor||'—']=grupos[x.supervisor||'—']||[]).push(x); });
+  const hojas=[]; Object.keys(grupos).sort().forEach(sup=>{ const l=grupos[sup]; for(let i=0;i<l.length;i+=4) hojas.push({sup, l:l.slice(i,i+4)}); });
+  if(!hojas.length) hojas.push({sup:'', l:[]});
+  const tot=ev.length, b=ev.filter(x=>x.cumple).length, c=tot-b, pct=tot?(Math.round(b/tot*1000)/10).toString().replace('.',','):'';
+  const fch=f=>f?f.slice(8,10)+'/'+f.slice(5,7)+'/'+f.slice(0,4):'';
+  const X=on=>on?'X':'';
+  return hojas.map((h,hi)=>{
+    const cols=Array.from({length:4},(_,i)=>h.l[i]||null);
+    const dos=f=>cols.map(c=>'<td colspan="2" class="sx-v">'+(c?_escSt(f(c)):'')+'</td>').join('');
+    const reqFilas=_SUP_REQ.map((t,i)=>'<tr class="sx-r'+(t.length>90?' sx-l':(t.length>60?' sx-m':''))+'"><td class="sx-q">'+_escSt(t)+'</td>'+
+      cols.map(c=>'<td class="sx-c">'+(c?X(c.r[i]===true):'')+'</td><td class="sx-c">'+(c?X(c.r[i]===false):'')+'</td>').join('')+'</tr>').join('');
+    const ultima=hi===hojas.length-1;
+    return `<section class="sx"><style>
+.sx{width:7.3in;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#000;background:#fff;page-break-after:always;break-after:page;font-size:12.3px}
+.sx:last-child{page-break-after:auto;break-after:auto}
+.sx *{box-sizing:border-box}
+.sx table{border-collapse:collapse;width:100%}
+.sx .sx-h td{border:1px solid #000;padding:4px 8px;text-align:center;font-size:12.2px}
+.sx .sx-h .g{width:1.2in;padding:5px}.sx .sx-h .a{width:1.28in;padding:5px}
+.sx .sx-h tr{height:.42in}
+.sx .sx-h img{display:block;margin:0 auto}
+.sx .sx-h b{font-size:12.2px}
+.sx h2{font-size:13.8px;font-weight:700;margin:.27in 0 .48in 1.55in;line-height:1.35;font-family:Arial,sans-serif}
+.sx h2 span{display:block;margin-left:.2in}
+.sx .sx-s{font-size:12.3px;font-weight:700;margin:0 0 .12in 1.16in;display:flex;gap:.18in}
+.sx .sx-s>div{white-space:nowrap}
+.sx .sx-s i{display:inline-block;border-bottom:1.5px dotted #000;font-style:normal;font-weight:400;text-align:center;vertical-align:bottom}
+.sx .sx-s .s1 i{width:1.85in}.sx .sx-s .s2 i{width:2.1in}
+.sx .sx-o{font-size:12.3px;margin:0 0 .03in 1.2in}
+.sx .sx-g{table-layout:fixed;margin-top:.06in}
+.sx .sx-g td{border:1px solid #000;height:.29in;font-size:12px;padding:2px 4px;text-align:center}
+.sx .sx-g td.sx-k{background:#dce6f1;font-weight:700;text-align:left;width:1.73in;vertical-align:bottom;padding-bottom:2px}
+.sx .sx-g .sx-v{font-weight:600}
+.sx .sx-g .sx-c{font-weight:700;font-size:13px}
+.sx .sx-g tr.sx-e td{height:.18in;font-weight:700;font-size:11.5px;padding:0 4px}
+.sx .sx-g td.sx-q{text-align:left;height:.35in;font-size:12px;vertical-align:bottom}
+.sx .sx-g tr.sx-m td{height:.7in}
+.sx .sx-g tr.sx-l td{height:.85in;text-align:justify;vertical-align:top}
+.sx .sx-g tr.sx-m td.sx-q{text-align:justify;vertical-align:top}
+.sx .sx-t{width:3.3in;margin:.28in 0 0 .62in}
+.sx .sx-t td{border:1px solid #000;height:.245in;font-size:12.3px;padding:1px 6px}
+.sx .sx-t td:last-child{width:.6in;text-align:center;font-weight:700}
+</style>
+<table class="sx-h"><tr>
+<td rowspan="3" class="g"><img src="${_APK_LOGO_GOB}" style="width:1.19in;height:1.04in" alt="Gobierno de Chile"></td>
+<td rowspan="3"><b>HOSPITAL SAN PABLO<br>COQUIMBO</b><br><br><b>PAUTAS DE SUPERVISION<br>MEDIDAS PREVENTIVAS IAAS</b></td>
+<td style="text-align:left">Página 26 de 36</td><td style="text-align:left">Versión 0.6</td>
+<td rowspan="3" class="a"><img src="${_APK_LOGO_ACR}" style="width:1.1in;height:.95in" alt="Acreditado"></td></tr>
+<tr><td colspan="2">PCIAAS</td></tr>
+<tr><td colspan="2">Fecha de Vigencia: Mayo 2029</td></tr></table>
+<h2>22. PAUTA DE SUPERVISIÓN MEDIDAS DE PREVENCION NAVM:<span>“ASPIRACIÓN DE SECRECIONES POR CIRCUITO CERRADO”</span></h2>
+<div class="sx-s"><div class="s1">SERVICIO / UNIDAD <i>UCI Adulto</i></div><div class="s2">SUPERVISOR <i>${_escSt(h.sup)}</i></div></div>
+<p class="sx-o"><b>Objetivo:</b> Supervisar la correcta aspiración de secreciones con circuito cerrado.</p>
+<p class="sx-o"><b><i>*Marque Si o No, según cumple o no el aspecto observado.</i></b></p>
+<table class="sx-g">
+<tr><td class="sx-k">Iniciales del supervisado</td>${dos(c=>c.supervisado)}</tr>
+<tr><td class="sx-k">Estamento</td>${dos(()=>'Kinesiólogo')}</tr>
+<tr><td class="sx-k">RUT o CP del paciente</td>${dos(c=>c.rut)}</tr>
+<tr><td class="sx-k">Fecha</td>${dos(c=>fch(c.fecha))}</tr>
+<tr class="sx-e"><td class="sx-k">REQUISITO</td>${'<td>Si</td><td>No</td>'.repeat(4)}</tr>
+${reqFilas}
+<tr class="sx-r"><td class="sx-q"><b>Cumple</b></td>${cols.map(c=>'<td class="sx-c">'+(c?X(c.cumple):'')+'</td><td class="sx-c">'+(c?X(!c.cumple):'')+'</td>').join('')}</tr>
+</table>
+${ultima?`<table class="sx-t"><tr><td>N° Total de pautas aplicadas (a)</td><td>${tot||''}</td></tr><tr><td>N° Pautas que Cumplen (b)</td><td>${tot?b:''}</td></tr><tr><td>N° Pautas que no Cumplen (c)</td><td>${tot?c:''}</td></tr><tr><td>% Cumplimiento (b/a) *100</td><td>${pct}</td></tr></table>`:''}
+</section>`;
+  }).join('');
+}
+const _SUP_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+let _supMes='', _supItems=[];
+function supAbrir(){
+  let w=$('supDlg');
+  if(!w){ w=document.createElement('div'); w.id='supDlg'; w.className='lab-pegar'; document.body.appendChild(w); }
+  _supMes=_supMes||hoy().slice(0,7);
+  w.innerHTML='<div class="lab-caja" style="max-width:960px">'+
+    '<div class="lab-t">📋 Supervisiones · Pauta 22 (aspiración por circuito cerrado)</div>'+
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="font-size:.8rem;font-weight:700">Mes <input type="month" id="supMes" value="'+_supMes+'" onchange="supCargar(this.value)" style="height:32px"></label>'+
+    '<span id="supN" class="lab-s"></span><span style="flex:1"></span>'+
+    '<button type="button" class="e2nr-btn" onclick="supImprimir()">🖨️ Imprimir / guardar PDF</button>'+
+    '<button type="button" class="e2nr-btn" onclick="$(\'supDlg\').classList.add(\'hidden\')">Cerrar</button></div>'+
+    '<p class="lab-s">Solo Coordinación. Cada colega que aplica la pauta en el celular la firma como supervisor; el documento se va llenando con cada evaluación y se imprime en carta vertical, igual a la hoja del hospital.</p>'+
+    '<div id="supVista" style="overflow:auto;background:#eef3f2;padding:10px;border-radius:8px;max-height:62vh"></div></div>';
+  w.classList.remove('hidden'); supCargar(_supMes);
+}
+function supCargar(mes){
+  _supMes=mes||_supMes; const vis=$('supVista'); if(vis) vis.innerHTML='<p class="lab-s">Cargando…</p>';
+  api('COORD_SUPERVISIONES',{token:(typeof COORD_TK!=='undefined'?COORD_TK:''), mes:_supMes}).then(r=>{
+    _supItems=(r&&r.items)||[]; const n=_supItems.length, [a,m]=_supMes.split('-');
+    if($('supN')) $('supN').textContent=n+' pauta'+(n===1?'':'s')+' · '+_SUP_MESES[(+m)-1]+' '+a;
+    if($('supVista')) $('supVista').innerHTML=supHojasHTML(_supItems,_supMes).split('</section>').join('</section><div style="height:12px"></div>');
+  }).catch(e=>{ if($('supVista')) $('supVista').innerHTML='<p class="lab-av">⚠️ '+_escSt((e&&e.message)||String(e))+'</p>'; });
+}
+function supImprimir(){
+  $('supPrint').innerHTML=supHojasHTML(_supItems,_supMes);
+  _imprimirConPagina('print-sup','portrait','letter','.5in .5in .3in');
 }
 function metasAbrir(idCama){
   const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama)); if(!c) return;

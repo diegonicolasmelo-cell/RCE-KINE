@@ -348,6 +348,21 @@ manda([{ id: 'ev-ext-vieja', tipo: 'EVENTO', evento: 'EXTUBACION', cama: 16, pid
 eq('un evento MÁS VIEJO que lo de la cama no la pisa', cama(16).VIA_AEREA, 'TOT');
 Object.assign(cama(16), { OCUPADA: false, PATIENT_ID: '' });
 
+console.log('\n24d · Pauta 22 de succión: llega, no sale en la sábana y solo Coordinación la ve (1-dic-2026)');
+Object.assign(cama(17), { OCUPADA: true, PATIENT_ID: 'pid-D17', RUT: '16.666.666-6', VIA_AEREA: 'TOT', SOPORTE: 'VM', TS_INGRESO: hace(3) + ' 10:00' });
+manda([{ id: 'ev-sup-17', tipo: 'EVENTO', evento: 'SUPERVISION_SUCCION', cama: 17, pid: 'pid-D17', horaToma: SIM.fecha + ' 09:50', autor: 'kine.prueba@demo.cl',
+  datos: { supervisado: 'MFB', resp: '1,1,0,1,1,1,1', cumple: false } }]);
+eq('la supervisión se guarda como evento de la cama', ((DB.KAPTUS_EVENTOS || []).find(x => x.ID_EVENTO === 'ev-sup-17') || {}).CODIGO, 'SUPERVISION_SUCCION');
+eq('no sale en las vistas del paciente (sábana, historial)', global.kaptusEventosDeEpisodio('pid-D17').length, 0);
+{ const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'v2', 'svc_coordinacion.gs'), 'utf8');
+  global.coordExigirSesion = t => t === 'COORD_OK' ? { ok: true, firma: 'MCC', usuario: 'coord1' } : { ok: false, error: 'sin sesión' };
+  (0, eval)(src.slice(src.indexOf('function coordSupervisiones'))); }
+eq('sin sesión de Coordinación no se ve', global.coordSupervisiones({ token: 'malo', mes: SIM.fecha.slice(0, 7) }).ok, false);
+{ const r = global.coordSupervisiones({ token: 'COORD_OK', mes: SIM.fecha.slice(0, 7) }); const x = (r.data || {}).items || [];
+  eq('Coordinación la ve por mes, con el RUT del paciente y lo marcado', [x.length, x[0] && x[0].rut, x[0] && x[0].supervisado, x[0] && x[0].resp], [1, '16.666.666-6', 'MFB', '1,1,0,1,1,1,1']);
+  eq('otro mes: nada', ((global.coordSupervisiones({ token: 'COORD_OK', mes: '2001-01' }).data || {}).items || []).length, 0); }
+Object.assign(cama(17), { OCUPADA: false, PATIENT_ID: '' });
+
 console.log('\n25 · Lo del RCE se refleja en el celular y el alta del celular llega al RCE (28-nov-2026)');
 r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11, 12] });
 const c11 = (r.censo || []).find(x => x.cama === 11) || {};
