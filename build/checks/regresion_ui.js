@@ -102,8 +102,8 @@ const path = require('path');
   });
   eq('noche: IMT/EMS NO se arrastran (sin sesión fantasma)', !TF.nocheIMT && !TF.nocheEMS, true);
   eq('noche: KTM forzada a "no realizada" y tarjeta oculta', !TF.nocheKTMr && TF.nocheOculto, true);
-  eq('día: la pauta llega de la última evolución de DÍA', TF.diaIMT && TF.diaKTMr, true);
-  eq('día: pauta IMT heredada', TF.diaFreq, '3');
+  // 1-dic-2026 (Diego): «la KTM siempre parte en blanco»: de día tampoco se hereda la pauta del turno anterior.
+  eq('día: la KTM parte en BLANCO (no hereda estado ni pauta del turno anterior)', [TF.diaIMT, TF.diaKTMr, TF.diaFreq], [false, false, '']);
 
   // ── CUFF: verificación por turno, sin roce y sin réplica ──
   const CU = await p.evaluate(()=>{
