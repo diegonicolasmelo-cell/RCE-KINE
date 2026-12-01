@@ -99,7 +99,9 @@ Fecha de Informe:   04/09/2026   04:41:48
   eq('1-dic: Rehabilitación con la misma estética (resumen + Corregir)', [KR.res, /KTM nivel 3/.test(KR.t), /Borg 4/.test(KR.t), /Corregir/.test(KR.t)], [true, true, true, true]);
   const AP = await p.evaluate(() => { TL_KAPTUS_EV = [{ CODIGO: 'APK', HORA: '2026-11-30 08:10', FIRMA: 'X', datos: { resultado: 'CUMPLE', marcas: 'a,b,c', siglas: 'DMV' } },
     { CODIGO: 'APK', HORA: '2026-11-30 20:15', datos: { resultado: 'NO_CUMPLE', marcas: 'a', siglas: 'MCC', descripcion: 'PAM baja' } }];
-    const d = document.createElement('div'); d.innerHTML = apkListaHTML(); return [...d.querySelectorAll('tbody tr')].map(r => [...r.cells].map(c => c.textContent).join(' ')); });
+    const d = document.createElement('div'); d.innerHTML = apkListaHTML(); return [...d.querySelectorAll('.apk-t tbody tr')].map(r => [...r.cells].map(c => c.textContent).join(' ')); });
+  const AD = await p.evaluate(() => { const d = document.createElement('div'); d.innerHTML = apkListaHTML(); return [d.querySelectorAll('.apk-doc img').length, /PAUTA DE COTEJO/.test(d.textContent)]; });
+  eq('1-dic: la pestaña APK muestra el documento oficial con sus 2 logos', AD, [2, true]);
   eq('1-dic: APK por cama, cada documento con su firma (lo más nuevo arriba)', AP, ['30-11-2026 20:15 ✕ No cumple 1 MCC PAM baja', '30-11-2026 08:10 ✓ Cumple 3 DMV ']);
   // 30-nov-2026 · Fase y AET: el evento contradice la fase heredada → aviso con sugerencia; la AET del celular marca el grupo.
   await p.evaluate((previa) => {
