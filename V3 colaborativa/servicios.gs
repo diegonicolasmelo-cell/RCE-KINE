@@ -368,6 +368,16 @@ function obtenerTodasLasCamas() {
         c.EQUIPOS_PACIENTE = apoyoPorCama[String(c.ID_CAMA)] || [];
       });
     } catch (e) { camas.forEach(c => { c.VM_TAG = ''; c.VM_TAG_ESTADO = ''; c.VM_TAG_ID = ''; c.EQUIPOS_PACIENTE = []; }); }
+    // 30-nov-2026 (Diego: «que se pinten también en el RCE»): para las camas con metas, el último control del
+    // celular (solo lo que se compara con las metas). Una lectura por cama con metas, no por cama.
+    camas.forEach(function (c) {
+      if (!c.OCUPADA || !String(c.METAS_JSON || '').trim() || typeof kaptusControlesDeEpisodio !== 'function') return;
+      try {
+        const u = kaptusControlesDeEpisodio(c.PATIENT_ID).filter(function (k) { return k.ESTADO !== 'anulado'; }).pop();
+        const d = (u && u.datos) || {};
+        if (u) c.METAS_ULT = { hora: String(u.HORA_TOMA || '').slice(11, 16), pam: d.KAP_PAM, spo2: d.VENT_SPO2, sas: d.SED_SAS, pic: d.KAP_PIC, pplat: d.VENT_PPL, vtkg: d.CALC_ML_KG, dp: d.CALC_DP };
+      } catch (e) { /* sin controles del celular: los chips quedan neutros */ }
+    });
     return ok(camas);
   } catch (e) { return err('obtenerTodasLasCamas: ' + e.message, ERR.INTERNO, e); }
 }
@@ -7926,6 +7936,15 @@ function kaptusHistoriasEntrega(cuerpo) {
       if (!nombre && !rut) return;
       var edad = parseInt(c.EDAD, 10);
       var p = { cama: Number(id), nombre: nombre, edad: conNombres && edad >= 0 && edad <= 120 ? edad : null };
+      // 30-nov-2026 (Diego): la lista del médico es la misma del «Listado de pacientes» del Registro: diagnóstico,
+      // fecha de ingreso y días de estadía contados COMO EL RCE (calendario, el día de ingreso es el 0).
+      if (conNombres) {
+        var dx = String(c.DIAGNOSTICO || '').trim().slice(0, 160);
+        var ing = String(c.TS_INGRESO || '').slice(0, 16) || String(_statISO(c.FECHA_INGRESO) || '').slice(0, 10);
+        if (dx) p.diagnostico = dx;
+        if (ing) p.ingreso = ing;
+        if (c.FECHA_INGRESO) { try { var dd = diasEntre(c.FECHA_INGRESO, hoyISO()); if (isFinite(dd)) p.dias = dd; } catch (e) { /* sin fecha */ } }
+      }
       if (rut) p.rut = rut;
       pacientes.push(p);
     });

@@ -735,6 +735,15 @@ function kaptusHistoriasEntrega(cuerpo) {
       if (!nombre && !rut) return;
       var edad = parseInt(c.EDAD, 10);
       var p = { cama: Number(id), nombre: nombre, edad: conNombres && edad >= 0 && edad <= 120 ? edad : null };
+      // 30-nov-2026 (Diego): la lista del médico es la misma del «Listado de pacientes» del Registro: diagnóstico,
+      // fecha de ingreso y días de estadía contados COMO EL RCE (calendario, el día de ingreso es el 0).
+      if (conNombres) {
+        var dx = String(c.DIAGNOSTICO || '').trim().slice(0, 160);
+        var ing = String(c.TS_INGRESO || '').slice(0, 16) || String(_statISO(c.FECHA_INGRESO) || '').slice(0, 10);
+        if (dx) p.diagnostico = dx;
+        if (ing) p.ingreso = ing;
+        if (c.FECHA_INGRESO) { try { var dd = diasEntre(c.FECHA_INGRESO, hoyISO()); if (isFinite(dd)) p.dias = dd; } catch (e) { /* sin fecha */ } }
+      }
       if (rut) p.rut = rut;
       pacientes.push(p);
     });
