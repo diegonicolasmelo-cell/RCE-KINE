@@ -351,10 +351,12 @@ eq('el censo trae días previos y la marca del tubo', ['vaPrevDias' in c11, 'tsD
   eq('una meta VIEJA del celular no pisa la del RCE', JSON.parse(cama(11).METAS_JSON).pamMin, 65);
   global._metasACama('11', cama(11).PATIENT_ID, { pamMin: 80, protPulm: true }, '2999-01-01 00:00');
   eq('una más nueva del celular sí', [JSON.parse(cama(11).METAS_JSON).pamMin, JSON.parse(cama(11).METAS_JSON).protPulm], [80, true]);
+  global._metasACama('11', cama(11).PATIENT_ID, { pamMin: 80, protPulm: true, fase: 'Weaning', plan: 'PVE mañana' }, '2999-02-01 00:00');
+  eq('1-dic: la fase y el plan del celular viajan con las metas; la fase pasa a ser la del paciente', [JSON.parse(cama(11).METAS_JSON).plan, cama(11).FASE_JSON], ['PVE mañana', '["Weaning"]']);
   global._metasACama('11', 'otro-pid', { pamMin: 50 }, '2999-12-01 00:00');
   eq('de otro episodio no toca nada', JSON.parse(cama(11).METAS_JSON).pamMin, 80);
   const cm = ((P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11] }).censo || [])[0] || {});
-  eq('el censo lleva las metas y su hora al celular', [cm.metas && cm.metas.pamMin, cm.tsMetas], [80, '2999-01-01 00:00']); }
+  eq('el censo lleva las metas y su hora al celular', [cm.metas && cm.metas.pamMin, cm.tsMetas, cm.metas && cm.metas.fase], [80, '2999-02-01 00:00', 'Weaning']); }
 eq('una cama libre va como libre', ((r.censo || []).find(x => x.cama === 12) || {}).ocupada, false);
 eq('el alta sin el episodio correcto no toca nada', P({ accion: 'egresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-999', destino: 'Medicina' }).estado, 'ya_estaba');
 eq('…y la cama sigue ocupada', String(cama(11).OCUPADA), 'true');

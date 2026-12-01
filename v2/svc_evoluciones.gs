@@ -902,6 +902,19 @@ function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, pati
     campos.PROC_NOCHE = procStr; campos.FIRMA_NOCHE = firmaT; campos.KEY_NOCHE = turnoKey;
   }
   if (timelineJson !== undefined && timelineJson !== null) campos.TIMELINE_JSON = timelineJson;
+  // 1-dic-2026 (Diego: «fase y plan, ida y vuelta» con el engranaje del celular): si esta evolución cambió la fase
+  // o el plan, viajan junto con las metas (METAS_JSON) y el celular los ve; manda el último cambio.
+  try {
+    if (typeof _metasLeer === 'function') {
+      const mm = _metasLeer(cama.METAS_JSON) || {};
+      let faseEvo = ''; try { faseEvo = String((JSON.parse(evo.FASE_JSON || '[]') || [])[0] || '').trim(); } catch (e) { faseEvo = ''; }
+      const planEvo = String(evo.PLAN_PLANES || '').trim().slice(0, 300);
+      let cambia = false;
+      if (faseEvo && faseEvo !== (mm.fase || '')) { mm.fase = faseEvo.slice(0, 80); cambia = true; }
+      if (planEvo && planEvo !== (mm.plan || '')) { mm.plan = planEvo; cambia = true; }
+      if (cambia) { campos.METAS_JSON = JSON.stringify(mm); campos.TS_METAS = _tsAhora().slice(0, 16); }
+    }
+  } catch (e) { /* nunca tumba el guardado */ }
   if (filaCama !== undefined && filaCama !== null && filaCama > 0) {
     // Merge en memoria sobre la fila leída al inicio del guardado: mismo
     // resultado que repoActualizar (los campos no tocados conservan su valor,
