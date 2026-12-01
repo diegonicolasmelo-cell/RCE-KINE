@@ -1141,6 +1141,8 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .metas-eng{border:0;background:transparent;cursor:pointer;font-size:.95rem;padding:2px 4px;line-height:1;border-radius:6px}
 .metas-eng:hover{background:#eef3f2}
 .meta-chip{font-size:.7rem;border:1px solid #d8e2e0;background:#f6f8f8;border-radius:999px;padding:1px 8px;color:#13262a}
+.meta-chip.ok{border-color:#9fd3b2;background:#e5f3ea;color:#2f7d4f}
+.meta-chip.mal{border-color:#f3c4bd;background:#fde8e6;color:#b42318;font-weight:700}
 .metas-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .metas-g label,.metas-ck{display:flex;gap:6px;font-size:.8rem;font-weight:600}
 .metas-g label{flex-direction:column}
@@ -19746,14 +19748,19 @@ function _metasBotonHTML(c){
   return '<button type="button" class="metas-eng" title="Metas del paciente" aria-label="Metas del paciente" onclick="event.stopPropagation();metasAbrir(\''+String(c.ID_CAMA)+'\')">⚙️</button>';
 }
 function _metasChipsHTML(c){
-  const m=_metasDe(c), f=x=>String(x).replace('.',','), r=(a,b)=>a!=null&&b!=null?f(a)+'–'+f(b):a!=null?'≥ '+f(a):'≤ '+f(b), L=[];
-  if(m.pamMin!=null) L.push('PAM '+r(m.pamMin,null));
-  if(m.spo2Min!=null||m.spo2Max!=null) L.push('SpO₂ '+r(m.spo2Min,m.spo2Max));
-  if(m.sasMin!=null||m.sasMax!=null) L.push('SAS '+r(m.sasMin,m.sasMax));
-  if(m.picMax!=null) L.push('PIC '+r(null,m.picMax));
-  if(m.protPulm) L.push('Vt ≤ 6 ml/kg · Pplat ≤ 30 · ΔP ≤ 15');
-  if(m.otra) L.push('📌 '+m.otra);
-  return L.length?'<div class="metas-chips">'+L.map(x=>'<span class="meta-chip">'+_escSt(x)+'</span>').join('')+'</div>':'';
+  // 30-nov-2026 (Diego: «que se pinten también en el RCE»): verde si el último control del celular cumple, rojo si no.
+  const m=_metasDe(c), u=(c&&c.METAS_ULT)||null, f=x=>String(x).replace('.',','), L=[];
+  const r=(a,b)=>a!=null&&b!=null?f(a)+'–'+f(b):a!=null?'≥ '+f(a):'≤ '+f(b);
+  const n=x=>(x===''||x==null||isNaN(Number(String(x).replace(',','.'))))?null:Number(String(x).replace(',','.'));
+  const chip=(et,val,min,max)=>{ const v=u?n(val):null, ok=v===null?null:((min==null||v>=min)&&(max==null||v<=max));
+    L.push({t:et+(v!==null?' · '+f(Math.round(v*10)/10):''),k:ok===null?'':ok?' ok':' mal'}); };
+  if(m.pamMin!=null) chip('PAM '+r(m.pamMin,null), u&&u.pam, m.pamMin, null);
+  if(m.spo2Min!=null||m.spo2Max!=null) chip('SpO₂ '+r(m.spo2Min,m.spo2Max), u&&u.spo2, m.spo2Min, m.spo2Max);
+  if(m.sasMin!=null||m.sasMax!=null) chip('SAS '+r(m.sasMin,m.sasMax), u&&u.sas, m.sasMin, m.sasMax);
+  if(m.picMax!=null) chip('PIC '+r(null,m.picMax), u&&u.pic, null, m.picMax);
+  if(m.protPulm){ chip('Vt ≤ 6 ml/kg', u&&u.vtkg, null, 6); chip('Pplat ≤ 30', u&&u.pplat, null, 30); chip('ΔP ≤ 15', u&&u.dp, null, 15); }
+  if(m.otra) L.push({t:'📌 '+m.otra,k:''});
+  return L.length?'<div class="metas-chips"'+(u&&u.hora?' title="Comparado con el control del celular de las '+_escSt(u.hora)+'"':'')+'>'+L.map(x=>'<span class="meta-chip'+x.k+'">'+_escSt(x.t)+'</span>').join('')+'</div>':'';
 }
 function metasAbrir(idCama){
   const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(idCama)); if(!c) return;
