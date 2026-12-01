@@ -2540,6 +2540,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   <button class="tab" id="tabE" onclick="setTab('E')">📑 ENTREGA</button>
   <button class="tab" id="tabA" onclick="setTab('A')">🗃️ ARCHIVADOS</button>
   <button class="tab" id="tabV" onclick="setTab('V')">🔧 VENTILADORES</button>
+  <button class="tab" id="tabS" onclick="setTab('S')">📝 PAUTAS</button>
   <button class="tab" id="tabC" onclick="setTab('C')">🔐 COORDINACIÓN</button>
 </div>
 
@@ -2556,6 +2557,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   <div style="width:36px;height:4px;background:#dcd8d0;border-radius:2px;margin:0 auto 8px;"></div>
   <button type="button" class="mit" onclick="mSheet(false);setTab('A')">🗃️ Archivados</button>
   <button type="button" class="mit" onclick="mSheet(false);setTab('V')">🔧 Ventiladores</button>
+  <button type="button" class="mit" onclick="mSheet(false);setTab('S')">📝 Pautas</button>
   <button type="button" class="mit" onclick="mSheet(false);setTab('C')">🔐 Coordinación</button>
   <button type="button" class="mit" onclick="mSheet(false);recargar()">🔄 Actualizar datos</button>
   <button type="button" class="mit" id="mitMasc" onclick="mascToggle()">🧑 Cambiar a kinesiólogo</button>
@@ -2965,6 +2967,24 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
      La pantalla es COMODIDAD, no proteccion: el candado vive en el servidor
      (svc_coordinacion.gs), porque con AUTH_DEV_MODE cualquiera con el enlace
      llega al dispatcher y esconder esta pestana no protegeria nada. -->
+<!-- 📝 PAUTAS (1-dic-2026, Diego): documentos que se llenan solos con lo aplicado desde el celular (Kaptus móvil).
+     Hoy: la pauta 22. Evalúa a personas ⇒ el servidor exige la sesión de coordinación (COORD_SUPERVISIONES). -->
+<div class="tc-wrap" id="tcS">
+  <div class="tbanner" id="bnS">
+    <div class="tb-cover"></div>
+    <div class="tb-icon">&#128221;</div>
+  </div>
+  <div class="dash" style="margin-top:10px">
+    <div class="dash-bar"><div class="dash-bar-title">&#128221; Pautas de supervisi&oacute;n</div></div>
+    <div style="padding:10px 4px;display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" class="dpset" style="padding:14px 18px;text-align:left" onclick="pautasAbrir22()">
+        <b>&#128203; Pauta 22 &middot; Aspiraci&oacute;n por circuito cerrado</b><br>
+        <span style="font-weight:400;font-size:.78rem">Se llena con lo aplicado en el celular. Se imprime igual a la hoja del hospital.</span></button>
+    </div>
+    <p class="lab-s" style="padding:0 4px">La pauta se aplica desde Kaptus en el celular (Eventos &rarr; Pauta 22). Aqu&iacute; se ve el documento por mes; solo con la sesi&oacute;n de Coordinaci&oacute;n.</p>
+  </div>
+</div>
+
 <div class="tc-wrap" id="tcC">
   <div class="tbanner" id="bnC">
     <div class="tb-cover"></div>
@@ -10054,10 +10074,10 @@ const BN_PRESETS={
   rosa:    'radial-gradient(circle at 70% 20%, rgba(255,255,255,.35) 0, transparent 45%), linear-gradient(115deg,#ad3d80,#c86a9e 60%,#8d6cc3 140%)',
   papel:   'linear-gradient(115deg,#e9e5e0,#d6d0c6 60%,#b8b1a5 140%)',
 };
-const BN_DEF={G:'azul',P:'papel',D:'purpura',E:'verde',A:'tierra',V:'carbon',C:'carbon'};
+const BN_DEF={G:'azul',P:'papel',D:'purpura',E:'verde',A:'tierra',V:'carbon',C:'carbon',S:'verde'};
 function _bnValor(tab){ return (window.CFG&&CFG.BANNERS&&CFG.BANNERS[tab])||''; }
 function aplicarBanners(){
-  ['G','P','D','E','A','V','C'].forEach(tab=>{
+  ['G','P','D','E','A','V','C','S'].forEach(tab=>{
     const cov=document.querySelector('#bn'+tab+' .tb-cover'); if(!cov) return;
     const val=_bnValor(tab);
     if(/^https?:\/\//i.test(val)){
@@ -17057,13 +17077,13 @@ function chequearReloj(tsServidor){
 // ══════════ ESTADÍSTICAS (tab 📊) ══════════
 function setTab(t){
   ATAB=t;
-  ['G','P','D','E','A','V','C'].forEach(k=>{
+  ['G','P','D','E','A','V','C','S'].forEach(k=>{
     $('tc'+k).classList.toggle('on', t===k);
     $('tab'+k).classList.toggle('on', t===k);
   });
   // Barra móvil: refleja la pestaña activa («Más» cubre Archivados/Ventiladores)
   ['G','P','D','E'].forEach(k=>{ const b=$('mnav'+k); if(b) b.classList.toggle('on', t===k); });
-  const _mm=$('mnavMas'); if(_mm) _mm.classList.toggle('on', t==='A'||t==='V'||t==='C');
+  const _mm=$('mnavMas'); if(_mm) _mm.classList.toggle('on', t==='A'||t==='V'||t==='C'||t==='S');
   // En móvil la barra de pestañas es deslizable: centrar la activa por si
   // quedó fuera de vista (p. ej. Archivados/Ventiladores al final).
   const _bar=document.querySelector('.tabs'), _bt=$('tab'+t);
@@ -19852,6 +19872,10 @@ ${ultima?`<table class="sx-t"><tr><td>N° Total de pautas aplicadas (a)</td><td>
 }
 const _SUP_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 let _supMes='', _supItems=[];
+function pautasAbrir22(){
+  if(!(typeof COORD_TK!=='undefined'&&COORD_TK)) return toast('Las pautas evalúan a personas: abre 🔐 Coordinación con tu clave y vuelve aquí.', 6000);
+  supAbrir();
+}
 function supAbrir(){
   let w=$('supDlg');
   if(!w){ w=document.createElement('div'); w.id='supDlg'; w.className='lab-pegar'; document.body.appendChild(w); }
