@@ -6936,6 +6936,38 @@ function gsaImportarAhora() {
 }
 
 
+/**
+ * 🧪 Informe del laboratorio pegado desde la TARJETA de la cama (1-dic-2026, Diego: «pegar la GSA en la misma tarjeta
+ * con un ícono de laboratorio; agrega PCR, lactato y leucocitos»). El texto se lee en el navegador y aquí llegan
+ * solo los números: va a GSA_IMPORTADAS como un gas emparejado, así sale en la hoja diaria igual que los del PDF.
+ */
+function gsaPegarCama(datos, ctx) {
+  return conLock(function () {
+    try {
+      const d = datos || {};
+      const idCama = String(d.idCama || '');
+      const cama = repoLeerTodos('CAMAS_ESTADO', 'ID_CAMA', idCama)[0];
+      if (!cama || !esVerdadero(cama.OCUPADA) || !cama.PATIENT_ID) return err('La cama ' + (idCama || '—') + ' no tiene un paciente hospitalizado.', ERR.VALIDACION);
+      const fecha = /^\d{4}-\d{2}-\d{2}$/.test(String(d.fecha || '')) ? String(d.fecha) : hoyISO();
+      const hora = /^\d{2}:\d{2}$/.test(String(d.hora || '')) ? String(d.hora) : _horaAhora();
+      const v = d.valores || {};
+      const CL = ['PH', 'PACO2', 'PAO2', 'HCO3', 'EB', 'SATO2', 'FIO2', 'PAFI', 'LACTATO', 'HB', 'HTO', 'PLAQUETAS', 'INR', 'K', 'NA', 'GLICEMIA', 'PCR', 'LEUCOCITOS'];
+      const fila = {};
+      let n = 0;
+      CL.forEach(function (k) { const x = Number(v[k]); if (v[k] !== '' && v[k] !== null && v[k] !== undefined && isFinite(x)) { fila[k] = x; n++; } });
+      if (!n) return err('No llegó ningún valor del informe.', ERR.VALIDACION);
+      const tl = turnoLogicoServidor(fecha, hora);
+      const quien = (ctx && ctx.firma) ? ctx.firma : 'la unidad';
+      const id = 'pegado-' + Utilities.getUuid();
+      repoInsertar('GSA_IMPORTADAS', Object.assign({ ID_GSA: id, PATIENT_ID: String(cama.PATIENT_ID), ID_CAMA: idCama, FECHA: fecha, HORA: hora,
+        TURNO_KEY: tl.turnoKey, ARCHIVO: 'pegado en el RCE', ARCHIVO_ID: '', PETICION: '', TS_IMPORT: ahoraTS(), ESTADO: 'ok',
+        DETALLE: 'pegado desde la tarjeta por ' + quien }, fila));
+      return ok({ entidad: 'GSA_IMPORTADAS', accion: 'laboratorio pegado cama ' + idCama, id: id, n: n, turnoKey: tl.turnoKey });
+    } catch (e) { return err('gsaPegarCama: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+
 // ════════════════════════════════════════════════════════════════════
 // ── svc_indicadores.gs ──
 // ════════════════════════════════════════════════════════════════════

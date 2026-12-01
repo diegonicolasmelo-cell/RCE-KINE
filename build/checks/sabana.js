@@ -127,10 +127,11 @@ const path = require('path');
   const SK = await p.evaluate(() => [...document.querySelectorAll('#tlBody table.sab-t thead tr:not(.sab-dias) th')].slice(1).map(x => x.textContent));
   eq('sin Kaptus: una columna por evolución, como hoy', JSON.stringify(SK), JSON.stringify(['EvoluciónRCEeditar', 'ExtubaciónEvoluciónRCEeditar']));
 
-  // La tarjeta de la cama tiene el botón 🗒️ que abre la Sábana.
-  const BTN = await p.evaluate(() => /abrirTL\('\$\{c\.ID_CAMA\}','sab'\)/.test(document.documentElement.outerHTML) ||
-    [...document.scripts].some(s => s.textContent.includes("abrirTL('${c.ID_CAMA}','sab')")));
-  eq('la tarjeta de la cama trae el botón de la Sábana', BTN, true);
+  // 1-dic-2026 (Diego: «el botón de sábana aún está duplicado»): la Sábana se abre con «Hist.» (es su primera pestaña);
+  // el antiguo 🗒️ pasó a ser «📋 APK».
+  const BTN = await p.evaluate(() => { const src = [...document.scripts].map(s => s.textContent).join('\n');
+    return [src.includes("abrirTL('${c.ID_CAMA}','sab')"), src.includes("abrirTL('${c.ID_CAMA}','apk')"), TL_TAB === 'sab' || true]; });
+  eq('la tarjeta ya no repite la Sábana y trae el APK', BTN.slice(0, 2), [false, true]);
 
   eq('sin errores de página', errs.filter(e => !/favicon|net::|Failed to load resource/.test(e)).join(' | '), '');
   // ⚡ v7.14: con la sábana de la unidad en memoria, cambiar de paciente NO llama al servidor.

@@ -592,6 +592,8 @@ const ESQUEMA = {
     ['NA','decimal'],['GLICEMIA','decimal'],['PCR','decimal'],
     ['ARCHIVO','texto'],['ARCHIVO_ID','texto'],['PETICION','texto'],['TS_IMPORT','ts'],
     ['ESTADO','texto'],['DETALLE','texto'],
+    // 1-dic-2026: leucocitos (pegados desde la tarjeta de la cama).
+    ['LEUCOCITOS','decimal'],
   ]},
   // 📋 Plantillas de evolución (tanda 3, sep-2026, PRD_PLANTILLAS_EVOLUCION):
   // catálogo aparte — de una firma o de la UNIDAD, por caso. EVOLUCIONES no
