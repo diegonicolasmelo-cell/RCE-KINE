@@ -132,6 +132,9 @@ const path = require('path');
   const BTN = await p.evaluate(() => { const src = [...document.scripts].map(s => s.textContent).join('\n');
     return [src.includes("abrirTL('${c.ID_CAMA}','sab')"), src.includes("abrirTL('${c.ID_CAMA}','apk')"), TL_TAB === 'sab' || true]; });
   eq('la tarjeta ya no repite la Sábana y trae el APK', BTN.slice(0, 2), [false, true]);
+  // 1-dic-2026 (Diego): «saca el APK cumple como hito relevante de la sábana».
+  const SC = await p.evaluate(() => sabanaColumnas('24h', [], [], null, [{ CODIGO: 'APK', NOMBRE: 'APK cumple', TURNO_KEY: '2026-12-01-Dia', HORA: '2026-12-01 10:00' }, { CODIGO: 'PRONO', NOMBRE: 'Inicio de prono', TURNO_KEY: '2026-12-01-Dia', HORA: '2026-12-01 11:00' }]).map(c => c.ev.join()));
+  eq('el APK no es un hito de la sábana (el prono sí)', SC, ['Prono']);
 
   eq('sin errores de página', errs.filter(e => !/favicon|net::|Failed to load resource/.test(e)).join(' | '), '');
   // ⚡ v7.14: con la sábana de la unidad en memoria, cambiar de paciente NO llama al servidor.
