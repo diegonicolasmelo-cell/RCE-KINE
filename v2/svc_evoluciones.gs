@@ -902,6 +902,8 @@ function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, pati
     campos.PROC_NOCHE = procStr; campos.FIRMA_NOCHE = firmaT; campos.KEY_NOCHE = turnoKey;
   }
   if (timelineJson !== undefined && timelineJson !== null) campos.TIMELINE_JSON = timelineJson;
+  // 1-dic-2026: la evolución del turno en que el celular cambió la vía aérea ya la registró: se suelta la marca.
+  try { const mk = JSON.parse(String(cama.VA_KAPTUS_JSON || '') || 'null'); if (mk && mk.turnoKey === turnoKey) campos.VA_KAPTUS_JSON = ''; } catch (e) { /* marca rota: se ignora */ }
   // 1-dic-2026 (Diego: «fase y plan, ida y vuelta» con el engranaje del celular): si esta evolución cambió la fase
   // o el plan, viajan junto con las metas (METAS_JSON) y el celular los ve; manda el último cambio.
   try {

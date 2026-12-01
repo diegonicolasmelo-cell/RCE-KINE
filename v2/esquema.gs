@@ -401,6 +401,8 @@ const ESQUEMA = {
     ['VA_PREV_DIAS','entero'],['TS_DATOS_VA','texto'],
     // 30-nov-2026 (Diego): metas del paciente (engranaje de la tarjeta, aquí o en el celular). Manda la más nueva.
     ['METAS_JSON','texto'],['TS_METAS','texto'],
+    // 1-dic-2026: estado de la vía aérea ANTES de un evento del celular (la evolución de ese turno parte de ahí).
+    ['VA_KAPTUS_JSON','texto'],
   ]},
   EVOLUCIONES:         { headerRows: 3, cols: _COLS_EVOLUCIONES },
   EVOLUCIONES_ARCHIVO: { headerRows: 3, cols: _COLS_EVOLUCIONES },
