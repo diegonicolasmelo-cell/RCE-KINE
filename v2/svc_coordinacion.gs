@@ -776,3 +776,36 @@ function coordFicha(datos) {
     });
   } catch (e) { return err('coordFicha: ' + e.message, ERR.INTERNO, e); }
 }
+
+
+/**
+ * 📋 Supervisiones de la pauta 22 (aspiración por circuito cerrado) de un MES (1-dic-2026, Diego). Lo que se aplica en
+ * el celular llega como evento SUPERVISION_SUCCION; aquí se junta para armar el documento que se manda a la Jefatura
+ * de Enfermería. Solo con sesión de coordinación: son evaluaciones de personas con nombre, y el RUT del paciente solo
+ * se usa para completar la hoja (nunca sale en REM, tablero ni otra exportación).
+ */
+function coordSupervisiones(datos) {
+  try {
+    const g = coordExigirSesion(datos && datos.token);
+    if (!g.ok) return g;
+    const hoy = hoyISO();
+    const mes = /^\d{4}-\d{2}$/.test(String((datos && datos.mes) || '')) ? String(datos.mes) : hoy.slice(0, 7);
+    // Nombre de cada firma (KINESIOLOGOS) para escribir al supervisor completo.
+    const nombres = {};
+    try { repoLeerTodos('KINESIOLOGOS').forEach(function (k) { if (k.FIRMA) nombres[String(k.FIRMA).trim().toUpperCase()] = String(k.NOMBRE || '').trim(); }); } catch (e) { /* sin hoja */ }
+    // RUT por episodio: cama ocupada y, si ya egresó, el archivo.
+    const rutDe = {};
+    try { repoLeerTodos('CAMAS_ESTADO').forEach(function (c) { if (c.PATIENT_ID && c.RUT) rutDe[String(c.PATIENT_ID)] = String(c.RUT); }); } catch (e) { /* */ }
+    try { repoLeerTodos('ARCHIVO_PACIENTES').forEach(function (a) { if (a.PATIENT_ID && a.RUT && !rutDe[String(a.PATIENT_ID)]) rutDe[String(a.PATIENT_ID)] = String(a.RUT); }); } catch (e) { /* */ }
+    const filas = repoLeerTodos('KAPTUS_EVENTOS', 'CODIGO', 'SUPERVISION_SUCCION');
+    const items = filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado' && String(f.HORA || '').slice(0, 7) === mes; })
+      .map(function (f) {
+        let d = {}; try { d = JSON.parse(f.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
+        const sup = String(f.FIRMA || '').trim();
+        return { id: String(f.ID_EVENTO), fecha: String(f.HORA).slice(0, 10), hora: String(f.HORA).slice(11, 16), cama: String(f.ID_CAMA || ''),
+          supervisorFirma: sup, supervisor: nombres[sup.toUpperCase()] || sup, supervisado: String(d.supervisado || ''),
+          resp: String(d.resp || ''), rut: rutDe[String(f.PATIENT_ID || '')] || '' };
+      }).sort(function (a, b) { return (a.fecha + a.hora).localeCompare(b.fecha + b.hora); });
+    return ok({ mes: mes, items: items, accion: 'consulta supervisiones ' + mes, entidad: 'KAPTUS_EVENTOS' });
+  } catch (e) { return err('coordSupervisiones: ' + e.message, ERR.INTERNO, e); }
+}

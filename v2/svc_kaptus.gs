@@ -81,6 +81,9 @@ var KAPTUS_EVENTOS = {
   NOTA_ENTREGA: 'Anotado al recibir',
   // 30-nov-2026: metas del paciente fijadas con el engranaje del celular (no es hecho clínico).
   METAS: 'Metas del paciente',
+  // 1-dic-2026 (Diego): pauta 22 de supervisión de la aspiración. Es evaluación de personas: no sale en la sábana ni en la
+  // evolución; solo la ve Coordinación (documento del mes).
+  SUPERVISION_SUCCION: 'Supervisión de aspiración (pauta 22)',
   // Pauta de cotejo APK firmada en el celular (28-nov-2026, Diego: «el APK en ambos»): la sábana la nombra
   // y la hoja APK del historial sale con las marcas puestas. No es un evento clínico ni cuenta para cifras.
   APK: 'APK',
@@ -587,7 +590,8 @@ function kaptusEventosDeEpisodio(patientId) {
 /** Filas de KAPTUS_EVENTOS → lo que lee la sábana (también para la unidad completa). */
 function _kaptusEventosDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
-  return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
+  // La supervisión de la pauta 22 evalúa a personas: no sale en ninguna vista del paciente (solo Coordinación, por mes).
+  return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado' && String(f.CODIGO || '') !== 'SUPERVISION_SUCCION'; }).map(function (f) {
     const datos = parse(f.DATOS_JSON);
     // 28-nov-2026 («unificar»): el celular manda la MISMA frase que muestra (datos.texto); el RCE la usa tal
     // cual, así un evento se llama igual en los dos lados. Los eventos viejos (sin texto) usan la lista.

@@ -2033,6 +2033,39 @@ function coordFicha(datos) {
 }
 
 
+/**
+ * 📋 Supervisiones de la pauta 22 (aspiración por circuito cerrado) de un MES (1-dic-2026, Diego). Lo que se aplica en
+ * el celular llega como evento SUPERVISION_SUCCION; aquí se junta para armar el documento que se manda a la Jefatura
+ * de Enfermería. Solo con sesión de coordinación: son evaluaciones de personas con nombre, y el RUT del paciente solo
+ * se usa para completar la hoja (nunca sale en REM, tablero ni otra exportación).
+ */
+function coordSupervisiones(datos) {
+  try {
+    const g = coordExigirSesion(datos && datos.token);
+    if (!g.ok) return g;
+    const hoy = hoyISO();
+    const mes = /^\d{4}-\d{2}$/.test(String((datos && datos.mes) || '')) ? String(datos.mes) : hoy.slice(0, 7);
+    // Nombre de cada firma (KINESIOLOGOS) para escribir al supervisor completo.
+    const nombres = {};
+    try { repoLeerTodos('KINESIOLOGOS').forEach(function (k) { if (k.FIRMA) nombres[String(k.FIRMA).trim().toUpperCase()] = String(k.NOMBRE || '').trim(); }); } catch (e) { /* sin hoja */ }
+    // RUT por episodio: cama ocupada y, si ya egresó, el archivo.
+    const rutDe = {};
+    try { repoLeerTodos('CAMAS_ESTADO').forEach(function (c) { if (c.PATIENT_ID && c.RUT) rutDe[String(c.PATIENT_ID)] = String(c.RUT); }); } catch (e) { /* */ }
+    try { repoLeerTodos('ARCHIVO_PACIENTES').forEach(function (a) { if (a.PATIENT_ID && a.RUT && !rutDe[String(a.PATIENT_ID)]) rutDe[String(a.PATIENT_ID)] = String(a.RUT); }); } catch (e) { /* */ }
+    const filas = repoLeerTodos('KAPTUS_EVENTOS', 'CODIGO', 'SUPERVISION_SUCCION');
+    const items = filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado' && String(f.HORA || '').slice(0, 7) === mes; })
+      .map(function (f) {
+        let d = {}; try { d = JSON.parse(f.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
+        const sup = String(f.FIRMA || '').trim();
+        return { id: String(f.ID_EVENTO), fecha: String(f.HORA).slice(0, 10), hora: String(f.HORA).slice(11, 16), cama: String(f.ID_CAMA || ''),
+          supervisorFirma: sup, supervisor: nombres[sup.toUpperCase()] || sup, supervisado: String(d.supervisado || ''),
+          resp: String(d.resp || ''), rut: rutDe[String(f.PATIENT_ID || '')] || '' };
+      }).sort(function (a, b) { return (a.fecha + a.hora).localeCompare(b.fecha + b.hora); });
+    return ok({ mes: mes, items: items, accion: 'consulta supervisiones ' + mes, entidad: 'KAPTUS_EVENTOS' });
+  } catch (e) { return err('coordSupervisiones: ' + e.message, ERR.INTERNO, e); }
+}
+
+
 // ════════════════════════════════════════════════════════════════════
 // ── svc_docs.gs ──
 // ════════════════════════════════════════════════════════════════════
@@ -7329,6 +7362,9 @@ var KAPTUS_EVENTOS = {
   NOTA_ENTREGA: 'Anotado al recibir',
   // 30-nov-2026: metas del paciente fijadas con el engranaje del celular (no es hecho clínico).
   METAS: 'Metas del paciente',
+  // 1-dic-2026 (Diego): pauta 22 de supervisión de la aspiración. Es evaluación de personas: no sale en la sábana ni en la
+  // evolución; solo la ve Coordinación (documento del mes).
+  SUPERVISION_SUCCION: 'Supervisión de aspiración (pauta 22)',
   // Pauta de cotejo APK firmada en el celular (28-nov-2026, Diego: «el APK en ambos»): la sábana la nombra
   // y la hoja APK del historial sale con las marcas puestas. No es un evento clínico ni cuenta para cifras.
   APK: 'APK',
@@ -7835,7 +7871,8 @@ function kaptusEventosDeEpisodio(patientId) {
 /** Filas de KAPTUS_EVENTOS → lo que lee la sábana (también para la unidad completa). */
 function _kaptusEventosDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
-  return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; }).map(function (f) {
+  // La supervisión de la pauta 22 evalúa a personas: no sale en ninguna vista del paciente (solo Coordinación, por mes).
+  return filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado' && String(f.CODIGO || '') !== 'SUPERVISION_SUCCION'; }).map(function (f) {
     const datos = parse(f.DATOS_JSON);
     // 28-nov-2026 («unificar»): el celular manda la MISMA frase que muestra (datos.texto); el RCE la usa tal
     // cual, así un evento se llama igual en los dos lados. Los eventos viejos (sin texto) usan la lista.
