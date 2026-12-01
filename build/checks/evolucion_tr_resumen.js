@@ -126,6 +126,21 @@ Fecha de Informe:   04/09/2026   04:41:48
   await p.waitForTimeout(1500);
   const FP = await p.evaluate(() => ({ plan: v('fPlanes'), av: ($('e2FaseAv') || {}).innerText || '' }));
   eq('el plan de las metas llena el plan y la fase avisa el cambio', [FP.plan, /Rehabilitación/.test(FP.av)], ['Sedente en sillón mañana', true]);
+  // 1-dic-2026 · La cama ya cambió a TOT por la reintubación del celular, pero la evolución de ESE turno abre con
+  // el estado de llegada (CNAF) y registra la reintubación (la cifra oficial no se pierde). Al cerrar, la cama vuelve.
+  const RI = await p.evaluate((previa) => {
+    const tk = (v('gDate') || hoy()) + '-' + SHIFT;
+    window._EVO = { actual: null, previa: Object.assign({}, previa, { VENT_VIA_AEREA: 'Natural', VENT_SOPORTE: 'Oxigenoterapia/OAF', VENT_MODO: 'CNAF' }),
+      kaptus: { hora: '09:20', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'CPAP/PS' },
+        eventosVA: [{ id: 'r', codigo: 'REINTUBACION', nombre: 'Reintubación', hora: '09:05', datos: { via: 'TET' } }],
+        eventos: [{ id: 'r', codigo: 'REINTUBACION', nombre: 'Reintubación', hora: '09:05', datos: { via: 'TET' } }] } };
+    DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TOT', SOPORTE: 'VM', MODO: 'CPAP/PS',
+      VA_KAPTUS_JSON: JSON.stringify({ turnoKey: tk, antes: { VIA_AEREA: 'Natural', SOPORTE: 'Oxigenoterapia/OAF', MODO: 'CNAF', FECHA_INICIO_VA: '', TS_INICIO_VA: '' } }) }];
+    abrirPanel('4', false);
+    return new Promise(r => setTimeout(() => { const decl = typeof _eventoVADeclarado === 'function' ? _eventoVADeclarado() : '';
+      const dentro = DB[0].VIA_AEREA; _vaKapRestaurar(); r({ decl, va: v('fVA'), dentro, despues: DB[0].VIA_AEREA }); }, 1500));
+  }, previa);
+  eq('reintubación del celular: la evolución parte de la LLEGADA (CNAF), el celular la lleva a TOT, y al cerrar la cama vuelve a TOT', [RI.dentro, RI.va, RI.despues], ['Natural', 'TOT', 'TOT']);
   // 30-nov-2026 · Metas en la tarjeta de la cama del RCE: engranaje + chips.
   const MT = await p.evaluate(async () => {
     const c = { ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', METAS_JSON: '' }; DB = [c];

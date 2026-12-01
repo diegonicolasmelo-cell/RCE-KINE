@@ -334,6 +334,20 @@ rp = manda([{ id: 'ev-tras-pid', tipo: 'EVENTO', evento: 'TRASLADO', cama: 13, p
 eq('un cambio de cama con datos viejos no mueve a OTRO paciente', [cama(13).PATIENT_ID, String(cama(15).OCUPADA)], ['pid-A13', 'false']);
 Object.assign(cama(13), { OCUPADA: false, PATIENT_ID: '' }); Object.assign(cama(14), { OCUPADA: false, PATIENT_ID: '' });
 
+console.log('\n24c · La vía aérea del celular cambia la cama del RCE al tiro (1-dic-2026)');
+Object.assign(cama(16), { OCUPADA: true, PATIENT_ID: 'pid-C16', VIA_AEREA: 'Natural', SOPORTE: 'Oxigenoterapia/OAF', MODO: 'CNAF',
+  FECHA_INICIO_VA: '', TS_INICIO_VA: '', FECHA_INICIO_SOPORTE: hace(1), TS_INICIO_SOPORTE: hace(1) + ' 10:00', TS_INGRESO: hace(3) + ' 10:00', VA_KAPTUS_JSON: '' });
+manda([{ id: 'ev-reint-16', tipo: 'EVENTO', evento: 'REINTUBACION', cama: 16, pid: 'pid-C16', horaToma: SIM.fecha + ' 09:05', autor: 'kine.prueba@demo.cl',
+  datos: { via: 'TET', calibre: '7.5', fijacionCm: '22', vaFin: 'TOT', sopFin: 'VM', modoFin: '' } }]);
+eq('reintubación del celular: la cama queda TOT · VM con la hora del evento', [cama(16).VIA_AEREA, cama(16).SOPORTE, cama(16).TS_INICIO_VA, cama(16).TS_INICIO_SOPORTE, cama(16).TOT_NUMERO], ['TOT', 'VM', SIM.fecha + ' 09:05', SIM.fecha + ' 09:05', '7.5']);
+const mk16 = JSON.parse(cama(16).VA_KAPTUS_JSON || 'null') || {};
+eq('y guarda cómo estaba (la evolución de ese turno parte de ahí)', [(mk16.antes || {}).VIA_AEREA, (mk16.antes || {}).MODO], ['Natural', 'CNAF']);
+manda([item('ctl-modo-16', { cama: 16, pid: 'pid-C16', horaToma: SIM.fecha + ' 09:20', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'CPAP/PS' } })]);
+eq('el control siguiente pone el modo (CPAP/PS)', cama(16).MODO, 'CPAP/PS');
+manda([{ id: 'ev-ext-vieja', tipo: 'EVENTO', evento: 'EXTUBACION', cama: 16, pid: 'pid-C16', horaToma: SIM.fecha + ' 08:00', autor: 'kine.prueba@demo.cl', datos: { vaFin: 'Natural', sopFin: 'Oxigenoterapia/OAF', modoFin: 'CNAF' } }]);
+eq('un evento MÁS VIEJO que lo de la cama no la pisa', cama(16).VIA_AEREA, 'TOT');
+Object.assign(cama(16), { OCUPADA: false, PATIENT_ID: '' });
+
 console.log('\n25 · Lo del RCE se refleja en el celular y el alta del celular llega al RCE (28-nov-2026)');
 r = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [11, 12] });
 const c11 = (r.censo || []).find(x => x.cama === 11) || {};

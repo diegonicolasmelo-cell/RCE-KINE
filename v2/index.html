@@ -6887,6 +6887,12 @@ function abrirPanel(id, esIng, verFicha) {
   _grillaAplicar(false, esIng);
   const fecha=v('gDate')||hoy();
   const tkey=`${fecha}-${SHIFT}`;
+  _vaKapRestaurar();
+  // 1-dic-2026: si en ESTE turno el celular cambió la vía aérea de la cama (reintubación, extubación…), la evolución
+  // abre con el estado de LLEGADA (como estaba antes), así registra el evento y la cifra oficial no se pierde.
+  { const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(id));
+    let mk=null; try{ mk=JSON.parse(String((c&&c.VA_KAPTUS_JSON)||'')||'null'); }catch(e){ mk=null; }
+    if(c && mk && mk.turnoKey===tkey && mk.antes){ window._vaKapOrig={c, campos:{}}; Object.keys(mk.antes).forEach(k=>{ window._vaKapOrig.campos[k]=c[k]; c[k]=mk.antes[k]; }); } }
   $('cBed').value=id; $('cIng').value=String(esIng); window._camaEvo=id; if($('fPlanes')) $('fPlanes').dataset.metasPlan='';
   $('spBed').textContent=`CAMA ${id}`;
   const _tipo = esIng ? 'Ingreso' : 'Evolución';
@@ -7064,6 +7070,8 @@ function actualizarTituloPanel(nombre) {
   const tipo = el.dataset.tipo || 'Evolución';
   el.textContent = nombre && nombre.trim() ? `${nombre.trim()} — ${tipo}` : tipo;
 }
+/** Devuelve a la cama lo que abrirPanel cambió para el estado de llegada (1-dic-2026). */
+function _vaKapRestaurar(){ const o=window._vaKapOrig; if(!o) return; Object.keys(o.campos).forEach(k=>{ o.c[k]=o.campos[k]; }); window._vaKapOrig=null; }
 function cerrarPanel(force) {
   // H1 + PRD guardado obligatorio (O2): cerrar con cambios sin guardar abre el
   // MODAL PROPIO de tres acciones (jamás confirm() nativo). NINGUNA de las tres
@@ -7087,7 +7095,7 @@ function cerrarPanel(force) {
     return;
   }
   _formDirty=false;
-  $('sp').classList.remove('on');
+  $('sp').classList.remove('on'); _vaKapRestaurar();
   $('ovl').classList.remove('on');
   document.body.style.overflow = '';
   const btn=$('btnGuardar');
