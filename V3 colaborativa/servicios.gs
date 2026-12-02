@@ -438,6 +438,7 @@ function ingresarPaciente(datos, ctx) {
         OCUPADA: true, STATUS_CAMA: 'Ocupada', PATIENT_ID: patientId, COD_PACIENTE: cod,
         NOMBRE: nombre, EDAD: edad, SEXO: sexo, TALLA_CM: talla,
         RUT: _rutNormal(datos.rut || ''),
+        COD_HOSPITAL: String(datos.codHospital || '').trim().slice(0, 20), RESIDENTE: String(datos.residente || '').trim().toUpperCase().slice(0, 6),
         PESO_IDEAL_KG: calcularPI(sexo, talla) || '',
         BARTHEL: datos.barthel || '', ECF: datos.ecf || '',
         DIAGNOSTICO: datos.diagnostico || '', DIAG_REM: datos.diagRem || '',
@@ -977,7 +978,7 @@ function limpiarCama(idCama) {
 function _limpiarCamaInterno(idCama) {
   const vacio = {
     OCUPADA: false, STATUS_CAMA: 'Libre', PATIENT_ID: '', COD_PACIENTE: '',
-    NOMBRE: '', EDAD: '', SEXO: '', TALLA_CM: '', PESO_IDEAL_KG: '', BARTHEL: '', ECF: '', RUT: '',
+    NOMBRE: '', EDAD: '', SEXO: '', TALLA_CM: '', PESO_IDEAL_KG: '', BARTHEL: '', ECF: '', RUT: '', COD_HOSPITAL: '', RESIDENTE: '',
     DIAGNOSTICO: '', DIAG_REM: '', AISLAMIENTO: false, AISL_MICRO: '',
     VIA_AEREA: 'Natural', TOT_NUMERO: '', TOT_CM_LABIO: '', TQT_TIPO: '', TQT_CALIBRE: '',
     SOPORTE: 'Ambiente', MODO: 'Sin soporte',
@@ -5480,6 +5481,9 @@ function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, pati
     OCUPADA: true, STATUS_CAMA: 'Ocupada', PATIENT_ID: patientId, COD_PACIENTE: val(evo.COD_PACIENTE, cama.COD_PACIENTE),
     NOMBRE: val(evo.PAC_NOMBRE, cama.NOMBRE), EDAD: val(evo.PAC_EDAD, cama.EDAD), SEXO: val(evo.PAC_SEXO, cama.SEXO),
     RUT: _rutNormal(val(evo.PAC_RUT, cama.RUT)),   // PAC_RUT es transitorio: el RUT persiste solo en cama/archivo
+    // 2-dic-2026: código del paciente del hospital y residente a cargo, transitorios como PAC_RUT (viven en la cama).
+    COD_HOSPITAL: String(val(evo.PAC_COD_HOSPITAL, cama.COD_HOSPITAL) || '').trim().slice(0, 20),
+    RESIDENTE: String(val(evo.PAC_RESIDENTE, cama.RESIDENTE) || '').trim().toUpperCase().slice(0, 6),
     TALLA_CM: val(evo.PAC_TALLA, cama.TALLA_CM), PESO_IDEAL_KG: val(evo.PAC_PESO_IDEAL, cama.PESO_IDEAL_KG),
     BARTHEL: val(evo.PAC_BARTHEL, cama.BARTHEL), ECF: val(evo.PAC_ECF, cama.ECF),
     DIAGNOSTICO: val(evo.PAC_DIAGNOSTICO, cama.DIAGNOSTICO), DIAG_REM: val(evo.PAC_DIAG_REM, cama.DIAG_REM),
@@ -8192,11 +8196,15 @@ function guardarIdentificacion(datos, ctx) {
       if (edad && !(/^\d{1,3}$/.test(edad) && +edad <= 120)) return err('Revisa la edad.', ERR.VALIDACION);
       if (sexo && ['M', 'F'].indexOf(sexo) === -1) return err('Sexo: M o F.', ERR.VALIDACION);
       var cambios = { NOMBRE: nombre, RUT: rut, DIAGNOSTICO: diag };
+      // 2-dic-2026: código del paciente del hospital y residente a cargo (solo si vienen en el pedido).
+      if (datos && datos.codHospital !== undefined) cambios.COD_HOSPITAL = String(datos.codHospital || '').trim().slice(0, 20);
+      if (datos && datos.residente !== undefined) cambios.RESIDENTE = String(datos.residente || '').trim().toUpperCase().slice(0, 6);
       if (edad) cambios.EDAD = +edad;
       if (sexo) cambios.SEXO = sexo;
       repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, cambios);
       SpreadsheetApp.flush();
-      return ok({ idCama: id, nombre: nombre, rut: rut, edad: cambios.EDAD != null ? cambios.EDAD : cama.EDAD, sexo: cambios.SEXO || cama.SEXO, diagnostico: diag });
+      return ok({ idCama: id, nombre: nombre, rut: rut, edad: cambios.EDAD != null ? cambios.EDAD : cama.EDAD, sexo: cambios.SEXO || cama.SEXO, diagnostico: diag,
+        codHospital: cambios.COD_HOSPITAL != null ? cambios.COD_HOSPITAL : (cama.COD_HOSPITAL || ''), residente: cambios.RESIDENTE != null ? cambios.RESIDENTE : (cama.RESIDENTE || '') });
     } catch (e) { return err('guardarIdentificacion: ' + e.message, ERR.INTERNO, e); }
   });
 }
@@ -8384,6 +8392,7 @@ function kaptusIngreso(cuerpo) {
       viaAerea: via, soporte: String(cuerpo.soporte || 'Ambiente').slice(0, 30), modo: String(cuerpo.modo || 'Sin soporte').slice(0, 30),
       diagnostico: diag, totNum: via === 'TOT' ? String(cuerpo.calibre || '').slice(0, 6) : '', totCm: via === 'TOT' ? String(cuerpo.fijacionCm || '').slice(0, 6) : '',
       tqtCal: via === 'TQT' ? String(cuerpo.calibre || '').slice(0, 6) : '', firmaKine: firma || 'KAPTUS',
+      codHospital: String(cuerpo.codHospital || '').trim().slice(0, 20), residente: String(cuerpo.residente || '').trim().slice(0, 6),
     }, { firma: firma, email: '' });
     if (!r || r.ok === false) return { ok: false, error: 'NO_SE_INGRESO', detalle: String((r && r.error) || '').slice(0, 200) };
     _pulseAuditar('KAPTUS', 'KAPTUS_INGRESO', 'cama ' + n + ' ingresada desde el celular' + (nombre ? '' : ' (sin nombre)'));
@@ -8408,6 +8417,7 @@ function kaptusIngreso(cuerpo) {
   }
   var avisos = [];
   var datos = { idCama: String(n), nombre: String(cama.NOMBRE || ''), rut: String(cama.RUT || ''), edad: cama.EDAD, sexo: String(cama.SEXO || ''), diagnostico: String(cama.DIAGNOSTICO || '') };
+  var codK = String(cuerpo.codHospital || '').trim().slice(0, 20), resK = String(cuerpo.residente || '').trim().toUpperCase().slice(0, 6);
   var cambia = false;
   if (nombre) {
     if (_kaptusNombreProvisorio(cama.NOMBRE)) { datos.nombre = nombre; cambia = true; }
@@ -8420,6 +8430,8 @@ function kaptusIngreso(cuerpo) {
   if (edad !== '' && !String(cama.EDAD || '').trim()) { datos.edad = edad; cambia = true; }
   if (sexo && !String(cama.SEXO || '').trim()) { datos.sexo = sexo; cambia = true; }
   if (diag && !String(cama.DIAGNOSTICO || '').trim()) { datos.diagnostico = diag; cambia = true; }
+  if (codK && !String(cama.COD_HOSPITAL || '').trim()) { datos.codHospital = codK; cambia = true; }
+  if (resK && !String(cama.RESIDENTE || '').trim()) { datos.residente = resK; cambia = true; }
   if (!cambia) return { ok: true, estado: 'sin_cambios', pid: String(cama.PATIENT_ID || ''), paciente: { nombre: String(cama.NOMBRE || ''), edad: cama.EDAD || null, rut: String(cama.RUT || '') }, avisos: avisos };
   var g = guardarIdentificacion(datos, { firma: firma, email: '' });
   if (!g || g.ok === false) return { ok: false, error: 'NO_SE_GUARDO', detalle: String((g && g.error) || '').slice(0, 200) };

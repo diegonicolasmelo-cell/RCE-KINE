@@ -403,6 +403,9 @@ const ESQUEMA = {
     ['METAS_JSON','texto'],['TS_METAS','texto'],
     // 1-dic-2026: estado de la vía aérea ANTES de un evento del celular (la evolución de ese turno parte de ahí).
     ['VA_KAPTUS_JSON','texto'],
+    // 2-dic-2026 (jefatura, vía Diego): código del paciente del hospital (CP; los NN lo tienen aunque no tengan RUT) y el
+    // residente a cargo (R1, R2, R3…). Se piden al ingreso y salen en la Lista de pacientes. Como el RUT: no van a REM ni tablero.
+    ['COD_HOSPITAL','texto'],['RESIDENTE','texto'],
   ]},
   EVOLUCIONES:         { headerRows: 3, cols: _COLS_EVOLUCIONES },
   EVOLUCIONES_ARCHIVO: { headerRows: 3, cols: _COLS_EVOLUCIONES },
