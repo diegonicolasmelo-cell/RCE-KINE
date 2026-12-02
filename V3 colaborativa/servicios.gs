@@ -8398,7 +8398,12 @@ function kaptusIngreso(cuerpo) {
   var ingRce = String(cama.TS_INGRESO || '').slice(0, 16);
   var lejos = _KAPTUS_RE_TS.test(tsK) && _KAPTUS_RE_TS.test(ingRce) &&
     Math.abs(new Date(tsK.replace(' ', 'T') + ':00').getTime() - new Date(ingRce.replace(' ', 'T') + ':00').getTime()) > 36 * 3600 * 1000;
-  if (pidC ? pidC !== String(cama.PATIENT_ID || '') : lejos) {
+  // 2-dic-2026 (Diego: «vinculemos a través del RUT»): si el celular manda un RUT y la cama ya tiene el suyo, manda
+  // el RUT y no la hora ni el episodio. Igual ⇒ es la misma persona (aunque se anotó a otra hora o con otro episodio);
+  // distinto ⇒ es otro paciente. Sin RUT en alguno de los dos lados, rige lo de antes (episodio u hora).
+  var rutCama = String(cama.RUT || '').trim();
+  var porRut = rut && rutCama ? (_rutNormal(rut) === _rutNormal(rutCama) ? 'mismo' : 'otro') : '';
+  if (porRut === 'otro' || (porRut === '' && (pidC ? pidC !== String(cama.PATIENT_ID || '') : lejos))) {
     return { ok: false, error: 'OTRO_PACIENTE_EN_CAMA', ingreso: ingRce };
   }
   var avisos = [];
