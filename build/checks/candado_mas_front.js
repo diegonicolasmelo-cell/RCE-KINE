@@ -26,7 +26,8 @@ const HOY = dias(0), AYER = dias(-1), ANTIER = dias(-2);
 (async () => {
   // Los dos sitios que pintan el botón usan la misma función (fuente, no DOM).
   const src = fs.readFileSync(path.join(__dirname, '..', '..', 'v2', 'index.html'), 'utf8');
-  si('la tarjeta y el Registro pintan el ➕ con _evBotonHTML', (src.match(/_evBotonHTML\(/g)||[]).length >= 3);
+  // 2-dic-2026 (Diego): el ➕ de evento posterior salió de la tarjeta; queda en el Registro (definición + 1 uso).
+  si('el Registro pinta el ➕ con _evBotonHTML y la tarjeta ya no', (src.match(/_evBotonHTML\(/g)||[]).length === 2 && !/_evBotonHTML\(c\.ID_CAMA/.test(src));
   si('…y no queda ningún ➕ pintado a mano', !/onclick="evAbrir\('\$\{[^"]*"\>➕<\/button>/.test(src));
 
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });
