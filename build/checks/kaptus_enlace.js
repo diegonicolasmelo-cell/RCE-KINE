@@ -410,5 +410,19 @@ eq('se crea en bodega', [r.estado, v9.UBIC_TIPO, String(v9.ACTIVO)], ['creado', 
 eq('el mismo nombre no se duplica', [P({ accion: 'altaEquipo', token: 'llave-enlace', nombre: 'vela 9', categoria: 'VM' }).estado, DB.VENTILADORES.filter(x => x.NOMBRE === 'Vela 9').length], ['ya_existe', 1]);
 eq('una categoría rara se rechaza', P({ accion: 'altaEquipo', token: 'llave-enlace', nombre: 'X 1', categoria: 'OTRA' }).error, 'CATEGORIA_INVALIDA');
 
+console.log('\n30 · El alta dada en el celular la archiva el RCE (2-dic-2026)');
+Object.assign(cama(7), { OCUPADA: true, PATIENT_ID: 'pid-7', NOMBRE: 'Paciente Siete', VIA_AEREA: 'Natural', SOPORTE: 'Ambiente', FECHA_INGRESO: hace(3), TS_INGRESO: hace(3) + ' 10:00',
+  METAS_JSON: '{"fase":"Weaning","plan":"PVE mañana"}', TS_METAS: hace(1) + ' 10:00', HISTORIA_ENTREGA: 'Historia del 7', VA_KAPTUS_JSON: '{"x":1}' });
+const archAntes = (DB.ARCHIVO_PACIENTES || []).length;
+r = manda([item('alta-otro-pid-1', { tipo: 'EVENTO', evento: 'EGRESO', cama: 7, pid: 'pid-OTRO', horaToma: SIM.fecha + ' 09:50', datos: { motivo: 'ALTA', destino: 'Medicina' } })]);
+eq('un egreso de OTRO episodio no egresa a quien está en la cama', String(cama(7).OCUPADA), 'true');
+r = manda([item('alta-pid7-0001', { tipo: 'EVENTO', evento: 'EGRESO', cama: 7, pid: 'pid-7', horaToma: SIM.fecha + ' 09:55', datos: { motivo: 'ALTA', destino: 'Medicina' } })]);
+eq('el egreso del celular libera la cama en el RCE', String(cama(7).OCUPADA), 'false');
+eq('…y archiva el episodio (Archivados)', (DB.ARCHIVO_PACIENTES || []).length, archAntes + 1);
+const arch7 = (DB.ARCHIVO_PACIENTES || []).find(a => a.PATIENT_ID === 'pid-7') || {};
+eq('…con el motivo y el destino del celular', [arch7.MOTIVO_EGRESO, arch7.DESTINO_EGRESO], ['Traslado a sala', 'Medicina']);
+eq('…y borra historia, metas, fase, plan y la vía del celular', [cama(7).HISTORIA_ENTREGA, cama(7).METAS_JSON, cama(7).TS_METAS, cama(7).VA_KAPTUS_JSON], ['', '', '', '']);
+eq('el egreso no queda como evento en la sábana', (DB.KAPTUS_EVENTOS || []).filter(x => x.CODIGO === 'EGRESO').length, 0);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
