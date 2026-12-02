@@ -123,6 +123,7 @@ function ingresarPaciente(datos, ctx) {
         OCUPADA: true, STATUS_CAMA: 'Ocupada', PATIENT_ID: patientId, COD_PACIENTE: cod,
         NOMBRE: nombre, EDAD: edad, SEXO: sexo, TALLA_CM: talla,
         RUT: _rutNormal(datos.rut || ''),
+        COD_HOSPITAL: String(datos.codHospital || '').trim().slice(0, 20), RESIDENTE: String(datos.residente || '').trim().toUpperCase().slice(0, 6),
         PESO_IDEAL_KG: calcularPI(sexo, talla) || '',
         BARTHEL: datos.barthel || '', ECF: datos.ecf || '',
         DIAGNOSTICO: datos.diagnostico || '', DIAG_REM: datos.diagRem || '',
@@ -662,7 +663,7 @@ function limpiarCama(idCama) {
 function _limpiarCamaInterno(idCama) {
   const vacio = {
     OCUPADA: false, STATUS_CAMA: 'Libre', PATIENT_ID: '', COD_PACIENTE: '',
-    NOMBRE: '', EDAD: '', SEXO: '', TALLA_CM: '', PESO_IDEAL_KG: '', BARTHEL: '', ECF: '', RUT: '',
+    NOMBRE: '', EDAD: '', SEXO: '', TALLA_CM: '', PESO_IDEAL_KG: '', BARTHEL: '', ECF: '', RUT: '', COD_HOSPITAL: '', RESIDENTE: '',
     DIAGNOSTICO: '', DIAG_REM: '', AISLAMIENTO: false, AISL_MICRO: '',
     VIA_AEREA: 'Natural', TOT_NUMERO: '', TOT_CM_LABIO: '', TQT_TIPO: '', TQT_CALIBRE: '',
     SOPORTE: 'Ambiente', MODO: 'Sin soporte',
