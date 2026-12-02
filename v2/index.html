@@ -689,6 +689,10 @@ tr.r-tot td.tv{color:#fde68a!important;font-family:'Courier New',monospace;font-
 .ld-h2 .ld-f{margin-left:auto;font-weight:800;font-size:9pt;border:1.5px solid #000;padding:1px 7px;}
 .ld-h2 .ld-n{font-weight:700;}
 .ld-pac{margin-bottom:4px;break-inside:avoid;}
+.ld-res{display:flex;gap:18px;margin:0 0 6px;font-size:9pt;}
+.ld-res span{display:flex;align-items:flex-end;gap:5px;flex:1;}
+.ld-res i{flex:1;border-bottom:1.2px solid #000;height:14px;}
+.ld-vacia .ld-big{color:#000;}
 .ld-t{border-collapse:collapse;width:100%;table-layout:fixed;}
 .ld-c{border:1.2px solid #000;padding:1px 5px;font-size:6.8pt;}
 .ld-big{font-size:9.5pt;font-weight:800;}
@@ -3246,6 +3250,8 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   <div style="padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
     <div class="col" style="grid-column:1/-1;"><label for="idNombre">Nombre</label><input id="idNombre" type="text" maxlength="80" style="height:34px;"></div>
     <div class="col"><label for="idRut">RUT</label><input id="idRut" type="text" maxlength="12" placeholder="12.345.678-9" style="height:34px;"></div>
+    <div class="col"><label for="idCod">Código paciente</label><input id="idCod" type="text" maxlength="20" placeholder="CP" style="height:34px;"></div>
+    <div class="col"><label for="idRes">Residente a cargo</label><select id="idRes" style="height:34px;"><option value="">—</option><option>R1</option><option>R2</option><option>R3</option><option>R4</option></select></div>
     <div class="col"><label for="idEdad">Edad</label><input id="idEdad" type="number" min="0" max="120" style="height:34px;"></div>
     <div class="col"><label for="idSexo">Sexo</label><select id="idSexo" style="height:34px;"><option value="">—</option><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
     <div class="col" style="grid-column:1/-1;"><label for="idDiag">Diagnóstico</label><input id="idDiag" type="text" maxlength="200" style="height:34px;"></div>
@@ -3643,6 +3649,9 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
               <span id="rutHint" style="font-size:.68rem;min-height:1em;"></span>
               <div id="dRutAlert" class="hidden" style="margin-top:2px;padding:5px 9px;border:1px solid #fca5a5;background:#fef2f2;border-radius:5px;font-size:.75rem;color:#b91c1c;"></div>
             </div>
+            <!-- 2-dic-2026 (jefatura): código del paciente del hospital (también para los NN) y residente a cargo. Salen en la Lista de pacientes. -->
+            <div class="col ws" style="min-width:110px;"><label>Código paciente</label><input type="text" id="fCodHosp" maxlength="20" placeholder="CP" autocomplete="off"></div>
+            <div class="col ws"><label>Residente</label><select id="fResidente"><option value="">—</option><option>R1</option><option>R2</option><option>R3</option><option>R4</option></select></div>
             <div class="col ws"><label>Edad</label><input type="number" id="fEdad" min="0" max="120"></div>
             <div class="col ws"><label>Sexo</label><select id="fSexo" onchange="calcPI()"><option value="" disabled selected>-</option><option value="M">M</option><option value="F">F</option></select></div>
             <div class="col ws"><label>Talla cm</label><input type="number" id="fTalla" oninput="calcPI()"></div>
@@ -7330,7 +7339,7 @@ function reintentarGuardado(){
    es compartido (Ley 19.628). Cama, turno y valores clínicos alcanzan.
    Un borrador NO es una evolución: no escribe en EVOLUCIONES ni saca la cama
    de ninguna lista de pendientes. */
-const _BORR_SIN_IDENTIDAD = ['fNombre','fRut','fEdad','fDx'];
+const _BORR_SIN_IDENTIDAD = ['fNombre','fRut','fEdad','fDx','fCodHosp'];
 const _BORR_RE = /^CAMA_[^_]+_\d{4}-\d{2}-\d{2}-[A-Za-z]+$/;   // SHIFT es 'Dia'/'Noche', no una inicial
 
 function _turnoKeyVigente(){ return (v('gDate')||hoy())+'-'+SHIFT; }
@@ -7674,7 +7683,7 @@ document.addEventListener('keydown', e=>{
 
 function fillCama(c, fecha) {
   const s=(id,val)=>{ const e=$(id); if(e&&val!==undefined&&val!==null&&val!=='') e.value=String(val); };
-  s('fNombre',c.NOMBRE); s('fEdad',c.EDAD); s('fRut',c.RUT||''); if(c.NOMBRE) actualizarTituloPanel(c.NOMBRE);
+  s('fNombre',c.NOMBRE); s('fEdad',c.EDAD); s('fRut',c.RUT||''); s('fCodHosp',c.COD_HOSPITAL||''); s('fResidente',c.RESIDENTE||''); if(c.NOMBRE) actualizarTituloPanel(c.NOMBRE);
   if(c.SEXO) { $('fSexo').value=c.SEXO; calcPI(); }
   s('fTalla',c.TALLA_CM); s('fBarthel',c.BARTHEL); s('fEcf',c.ECF);
   updBarthelLbl('fBarthel','lblBarthel'); updEcfLbl('fEcf','lblEcf');
@@ -9245,7 +9254,7 @@ function guardar() {
   const datos={
     ID_CAMA:id, TURNO_KEY:tkey, ES_INGRESO:v('cIng')==='true',
     TRANS_MOTIVO:_transMotivo||'',   // 🗂️ razón escrita si la vía aérea cambió sin evento (va al hito, no a EVOLUCIONES)
-    PAC_NOMBRE:v('fNombre'), PAC_EDAD:v('fEdad'), PAC_RUT:v('fRut'),
+    PAC_NOMBRE:v('fNombre'), PAC_EDAD:v('fEdad'), PAC_RUT:v('fRut'), PAC_COD_HOSPITAL:v('fCodHosp'), PAC_RESIDENTE:v('fResidente'),
     PAC_SEXO:v('fSexo'), PAC_TALLA:v('fTalla'), PAC_BARTHEL:v('fBarthel'),
     PAC_ECF:v('fEcf'), PAC_DIAGNOSTICO:v('fDx'), PAC_DIAG_REM:v('fRem'),
     PAC_CHARLSON:v('fCharlson'), PAC_INGRESO_TIPO:v('fIngTipo'),
@@ -20894,18 +20903,19 @@ function identAbrir(idCama){
   _ID_CAMA=String(idCama);
   $('idTit').textContent='✏️ Identificación · Cama '+idCama;
   $('idNombre').value=c.NOMBRE||''; $('idRut').value=c.RUT||''; $('idEdad').value=c.EDAD||'';
-  $('idSexo').value=c.SEXO||''; $('idDiag').value=c.DIAGNOSTICO||'';
+  $('idSexo').value=c.SEXO||''; $('idDiag').value=c.DIAGNOSTICO||''; $('idCod').value=c.COD_HOSPITAL||''; $('idRes').value=c.RESIDENTE||'';
   $('idMod').classList.add('on'); $('ovl').classList.add('on');
   setTimeout(()=>$('idNombre').focus(),50);
 }
 function identCerrar(){ $('idMod').classList.remove('on'); $('ovl').classList.remove('on'); }
 function identGuardar(){
   const d={ idCama:_ID_CAMA, nombre:String(v('idNombre')||'').trim(), rut:String(v('idRut')||'').trim(),
-    edad:String(v('idEdad')||'').trim(), sexo:v('idSexo')||'', diagnostico:String(v('idDiag')||'').trim() };
+    edad:String(v('idEdad')||'').trim(), sexo:v('idSexo')||'', diagnostico:String(v('idDiag')||'').trim(),
+    codHospital:String(v('idCod')||'').trim(), residente:v('idRes')||'' };
   if(!d.nombre){ toast('⚠️ El nombre no puede quedar vacío'); return; }
   gs('GUARDAR_IDENTIFICACION', d, r=>{
     const c=(DB||[]).find(x=>String(x.ID_CAMA)===_ID_CAMA);
-    if(c){ c.NOMBRE=r.nombre; c.RUT=r.rut; c.EDAD=r.edad; c.SEXO=r.sexo; c.DIAGNOSTICO=r.diagnostico; }
+    if(c){ c.NOMBRE=r.nombre; c.RUT=r.rut; c.EDAD=r.edad; c.SEXO=r.sexo; c.DIAGNOSTICO=r.diagnostico; c.COD_HOSPITAL=r.codHospital||''; c.RESIDENTE=r.residente||''; }
     identCerrar(); toast('✅ Identificación corregida'); try{ renderGrid(); }catch(e){}
   }, e=>toast('❌ '+e));
 }
@@ -21112,10 +21122,20 @@ const _LD_ESCALAS=[
 function listaDelDiaHTML(camas, fechaISO, horaTxt){
   const f=(fechaISO||'').split('-').reverse().join('/');
   const filas=camas.slice().sort((a,b)=>(parseInt(a.ID_CAMA)||0)-(parseInt(b.ID_CAMA)||0));
+  const ocup=c=>c.OCUPADA===true||String(c.OCUPADA).toUpperCase()==='TRUE';
+  const n=filas.filter(ocup).length;
+  // 2-dic-2026 (jefatura, vía Diego): arriba, el espacio para asignar a los residentes (R1, R2, R3); por paciente, su
+  // residente a cargo y el código del paciente; las camas vacías quedan en su lugar, en blanco; sin la fecha por fila
+  // (la fecha va arriba de la hoja).
   return `<div class="ld-h1">CUIDADOS RESPIRATORIOS — PACIENTES DEL DÍA</div>
   <div class="ld-h2">Unidad de Paciente Crítico Adulto · Hospital San Pablo de Coquimbo
-    <span class="ld-f">FECHA ${f}${horaTxt?` · ${horaTxt} h`:''}</span> <span class="ld-n">${filas.length} pacientes</span></div>
+    <span class="ld-f">FECHA ${f}${horaTxt?` · ${horaTxt} h`:''}</span> <span class="ld-n">${n} pacientes</span></div>
+  <div class="ld-res">${['R1','R2','R3'].map(r=>`<span><b>${r}</b><i></i></span>`).join('')}</div>
   ${filas.map(c=>{
+    if(!ocup(c)) return `<div class="ld-pac ld-vacia"><table class="ld-t"><tr>
+        <td class="ld-c" style="width:34px;text-align:center;"><b>R</b><br><span class="ld-big">&nbsp;</span></td>
+        <td class="ld-c" style="width:46px;text-align:center;"><b>CAMA</b><br><span class="ld-big">${c.ID_CAMA||''}</span></td>
+        <td class="ld-c"><b>NOMBRE DE PACIENTE</b><br><span class="ld-big">&nbsp;</span></td></tr></table></div>`;
     let dias='';
     try{ dias=(typeof diasCal==='function')?String(diasCal(c.TS_INGRESO||'',_isoDia(c.FECHA_INGRESO),fechaISO)):'';
       if(dias==='null'||dias==='undefined'||dias==='NaN') dias=''; }catch(e){ dias=''; }
@@ -21123,13 +21143,14 @@ function listaDelDiaHTML(camas, fechaISO, horaTxt){
       .map(e=>`<span class="ld-esc"><b>${e.l}</b> ${c[e.k]}</span>`).join('');
     return `<div class="ld-pac">
       <table class="ld-t"><tr>
+        <td class="ld-c" style="width:34px;text-align:center;"><b>R</b><br><span class="ld-big">${_escSt(c.RESIDENTE||'')||'&nbsp;'}</span></td>
         <td class="ld-c" style="width:46px;text-align:center;"><b>CAMA</b><br><span class="ld-big">${c.ID_CAMA||''}</span></td>
         <td class="ld-c" style="width:42px;text-align:center;"><b>EDAD</b><br><span class="ld-big">${c.EDAD||''}</span></td>
-        <td class="ld-c"><b>NOMBRE DE PACIENTE</b><br><span class="ld-big">${String(c.NOMBRE||'').toUpperCase()}</span></td>
-        <td class="ld-c" style="width:112px;text-align:center;"><b>RUT</b><br><span class="ld-big">${c.RUT||'&nbsp;'}</span></td>
-        <td class="ld-c" style="width:104px;text-align:center;"><b>INGRESO</b><br><span class="ld-big" style="font-size:9pt;white-space:nowrap;">${_ingresoTxt(c)||'&nbsp;'}</span></td>
+        <td class="ld-c"><b>NOMBRE DE PACIENTE</b><br><span class="ld-big">${_escSt(String(c.NOMBRE||'').toUpperCase())}</span></td>
+        <td class="ld-c" style="width:104px;text-align:center;"><b>RUT</b><br><span class="ld-big">${c.RUT||'&nbsp;'}</span></td>
+        <td class="ld-c" style="width:84px;text-align:center;"><b>CÓD. PACIENTE</b><br><span class="ld-big">${_escSt(c.COD_HOSPITAL||'')||'&nbsp;'}</span></td>
+        <td class="ld-c" style="width:100px;text-align:center;"><b>INGRESO</b><br><span class="ld-big" style="font-size:9pt;white-space:nowrap;">${_ingresoTxt(c)||'&nbsp;'}</span></td>
         <td class="ld-c" style="width:40px;text-align:center;"><b>DÍAS</b><br><span class="ld-big">${dias||'&nbsp;'}</span></td>
-        <td class="ld-c" style="width:80px;text-align:center;background:#f2f2f2;"><b>FECHA</b><br><span class="ld-big">${f}</span></td>
       </tr></table>
       <div class="ld-dx"><b>DIAGNÓSTICO:</b> ${c.DIAGNOSTICO||'—'}${esc?`<span class="ld-escs">${esc}</span>`:''}</div>
     </div>`;
@@ -21146,9 +21167,12 @@ function _imprimirListado(){
   const ocupadas=(DB||[]).filter(c=>c.OCUPADA===true||c.OCUPADA==='TRUE')
     .slice().sort((a,b)=>(parseInt(a.ID_CAMA)||0)-(parseInt(b.ID_CAMA)||0));
   if(!ocupadas.length){ toast('No hay pacientes hospitalizados que imprimir.'); return; }
+  // 2-dic-2026: las camas vacías también, en su lugar (solo las de la unidad, no las de prueba).
+  const nC=parseInt((window.CFG&&CFG.NUM_CAMAS)||18)||18;
+  const todas=(DB||[]).filter(c=>{ const k=parseInt(c.ID_CAMA); return String(k)===String(c.ID_CAMA).trim() && k>=1 && k<=nC; });
   // Fecha y hora del reloj, no del turno: la lista es de quienes están AHORA.
   // La hora impresa además avisa qué tan fresca es la hoja que anda dando vueltas.
-  $('listaPrint').innerHTML=listaDelDiaHTML(ocupadas, _fechaPapel(), _horaAhoraCli());
+  $('listaPrint').innerHTML=listaDelDiaHTML(todas.length?todas:ocupadas, _fechaPapel(), _horaAhoraCli());
   _imprimirVertical('print-lista');
   toast('🖨️ Listado de pacientes · '+ocupadas.length+' pacientes');
 }

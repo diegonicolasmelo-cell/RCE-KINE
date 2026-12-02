@@ -91,7 +91,8 @@ const MM = 3.779528;
     r.listaPortrait = !!$('pgOrientacion') && $('pgOrientacion').textContent.indexOf('portrait') !== -1;
     const L = $('listaPrint').innerHTML;
     r.listaPacientes = (L.match(/class="ld-pac"/g) || []).length;      // 3 ocupadas
-    r.listaLibreFuera = L.indexOf('>3<') === -1 || L.indexOf('CAMA</b><br><span class="ld-big">3<') === -1;
+    // 2-dic-2026 (jefatura): la cama libre SÍ entra, en su lugar y en blanco.
+    r.listaLibreFuera = /ld-vacia[\s\S]*?CAMA<\/b><br><span class="ld-big">3</.test(L);
     r.listaOrden = L.indexOf('PRIMER PACIENTE') < L.indexOf('SEGUNDO PACIENTE');
     r.listaFranja = ['PRIMER PACIENTE', '1-9', '10/08/2026', 'Shock séptico'].every(x => L.indexOf(x) !== -1);
     // 🎯 El pedido de terreno: la hoja se fecha con el reloj y dice a qué hora salió.
@@ -159,7 +160,7 @@ const MM = 3.779528;
   ok('clase print-lista activa', R.listaClase);
   ok('se inyecta @page VERTICAL', R.listaPortrait);
   eq('una franja por paciente presente', R.listaPacientes, 3);
-  ok('la cama libre NO entra', R.listaLibreFuera);
+  ok('la cama libre entra en su lugar, en blanco', R.listaLibreFuera);
   ok('ordenadas por número de cama', R.listaOrden);
   ok('la franja trae nombre, RUT, fecha y diagnóstico', R.listaFranja);
   ok('salen las escalas registradas (APACHE, Charlson, MRC)', R.escalasQueHay);
