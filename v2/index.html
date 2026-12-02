@@ -1052,6 +1052,12 @@ table.rhb2 .rl{width:128px;text-align:left;}
 .e2-ev-h{font-family:ui-monospace,Consolas,monospace;color:#123a5c;font-weight:700}
 .e2-evlista li{position:relative}
 .e2-ev-acc{position:absolute;right:0;top:0;display:flex;gap:3px}
+#listaLado{position:fixed;right:0;top:46%;z-index:40;display:flex;align-items:center;gap:6px;background:#0c8073;color:#fff;border:0;border-radius:10px 0 0 10px;padding:9px 12px;font-weight:700;font-size:.8rem;cursor:pointer;box-shadow:-2px 2px 8px rgba(0,0,0,.18)}
+#listaLado span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width .2s}
+#listaLado:hover span,#listaLado:focus span{max-width:150px}
+@media (max-width:740px){ #listaLado{top:auto;bottom:70px;} }
+.e2-tl-cel{flex-wrap:wrap}
+.e2-ev-nota{flex:1 1 100%;margin:3px 0 2px;border:1px solid #cbd5d6;border-radius:6px;padding:3px 8px;font-size:.78rem;background:#fff}
 .e2-ev-lapiz{border:1px solid #d5dde6;background:#fff;border-radius:6px;font-size:.75rem;padding:0 6px;cursor:pointer;color:#123a5c}
 .e2-ev-corr{color:#9a5b00;font-size:.7rem}
 .e2-origen{margin-left:auto;font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
@@ -2677,6 +2683,8 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <span style="width:9px;height:9px;border-radius:99px;background:#f59e0b;display:inline-block;animation:bootPulse 1s ease-in-out infinite;"></span>
     Mostrando lo último que viste · actualizando con el servidor…
   </div>
+  <!-- 2-dic-2026 (Diego): la lista del día, a un costado de Camas, con su impresora. Es el mismo listado del Registro. -->
+  <button type="button" id="listaLado" class="no-print" onclick="imprimirListaDelDia()" title="Imprime la lista de los pacientes que están en la unidad ahora (cama, edad, nombre, RUT, días y diagnóstico)">🖨️<span>Lista de pacientes</span></button>
   <div class="grid" id="bedGrid"></div>
 </div>
 
@@ -6443,7 +6451,7 @@ function _e2Locales(){
   }
   const CK_LIG={upot:['cUPOT',()=>{ hide('dUpotDet'); const m=$('cUPOTmed'); if(m) m.checked=false; }],rcp:['cProcRCP',hRCP],imagen:['cProcImagen'],pabellon:['cProcPabellon'],asist:['cProcAsistMed'],ktm:null,ktmno:null};
   if(_e2Ktm && !(ANOTS||[]).some(x=>x.k===_e2Ktm.c)) add(_e2Ktm.h,_e2Ktm.n,null,()=>{ _e2Ktm=null; });
-  (ANOTS||[]).forEach((x,i)=>add(x.h,x.t,null,()=>{ const l=CK_LIG[x.k]; anotQuitar(i); if(l) _e2Desmarcar(l[0],l[1]||_renderAutoProcs); }));
+  (ANOTS||[]).forEach((x,i)=>{ if(x.ev) return; add(x.h,x.t,null,()=>{ const l=CK_LIG[x.k]; anotQuitar(i); if(l) _e2Desmarcar(l[0],l[1]||_renderAutoProcs); }); });
   (PROCS||[]).forEach((x,i)=>add('',x,null,()=>quitarProc(i)));
   return L;
 }
@@ -6462,7 +6470,9 @@ function _e2Eventos(){
   [['e2cRcp','__nunca__'],['e2cCult','__nunca__'],['e2cTubo','__nunca__'],['e2cPos',null]].forEach(([w,c])=>{ const el=$(w); if(!el) return;
     const on=c ? !!($(c)&&$(c).checked) : !!(($('cProno')&&$('cProno').checked)||($('cPronoEv')&&$('cPronoEv').checked)||($('cSupinoEv')&&$('cSupinoEv').checked));
     if(on) el.classList.remove('hidden'); else if(!el.dataset.abierto) el.classList.add('hidden'); });
-  const firma=JSON.stringify([cel.map(e=>[e.id,e.hora,e.corregido]),loc.map(x=>[x.h,x.n]),!!coord]);
+  // 2-dic-2026: la nota de un evento sigue su hora si coordinación la corrige.
+  (ANOTS||[]).forEach(x=>{ if(x.ev){ const c=cel.find(e=>String(e.id)===String(x.ev)); if(c&&c.hora) x.h=c.hora; } });
+  const firma=JSON.stringify([cel.map(e=>[e.id,e.hora,e.corregido]),loc.map(x=>[x.h,x.n]),!!coord,(ANOTS||[]).filter(x=>x.ev).map(x=>[x.ev,x.n])]);
   if(_e2EvDe===firma) return;
   if(ul.querySelector('.e2-corr')) return;   // con una corrección a medio escribir no se repinta
   _e2EvDe=firma; _e2EvCoord=coord;
@@ -6474,12 +6484,24 @@ function _e2Eventos(){
       return '<li class="e2-tl-i e2-tl-cel" data-ev="'+_escSt(e.id||'')+'"><span class="e2-ev-h">'+_escSt(e.hora||'—')+'</span><span class="e2-tl-n">'+_escSt(e.nombre||e.codigo)+
         (e.corregido?' <small class="e2-ev-corr" title="Hora corregida por coordinación">corregida</small>':'')+'</span>'+
         '<span class="e2-ev-acc"><button type="button" class="e2-ev-lapiz" data-nodirty title="Corregir la hora" onclick="_e2CorrAbrir(this)">✎</button>'+
-        (coord&&e.id?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Anular: el evento no ocurrió (coordinación)" onclick="_e2CorrAbrir(this,true)">Anular</button>':'')+'</span></li>'; }
+        (coord&&e.id?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Anular: el evento no ocurrió (coordinación)" onclick="_e2CorrAbrir(this,true)">Anular</button>':'')+'</span>'+
+        (e.id?'<input type="text" class="e2-ev-nota" maxlength="150" placeholder="Nota (opcional): va al texto de la evolución" value="'+_escSt(((ANOTS||[]).find(x=>String(x.ev)===String(e.id))||{}).n||'').replace(/"/g,'&quot;')+'" onchange="_e2NotaEv(this)">':'')+'</li>'; }
     const i=loc.indexOf(f);
     return '<li class="e2-tl-i e2-tl-loc"><span class="e2-ev-h">'+_escSt(f.h||'—')+'</span><span class="e2-tl-n">'+_escSt(f.n)+'</span><span class="e2-ev-acc">'+
       (f.abrir?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Ver o completar el detalle" onclick="_e2AbrirDet('+i+')">Detalle</button>':'')+
       (f.quitar?'<button type="button" class="e2-ev-lapiz" data-nodirty title="Quitar este evento" onclick="_e2QuitarLoc('+i+')">✕</button>':'')+'</span></li>';
   }).join('') : '<li class="e2-ev-vacio">Sin eventos en este turno.</li>';
+}
+/** Nota de un evento del celular (2-dic-2026, Diego): «18:30 extubación programada: aparece un espacio para nota; si se
+ *  anota, se guarda en el texto». Va como anotación del turno ligada al evento: sale en el texto con su hora y se guarda con
+ *  la evolución. Vacía, se quita. */
+function _e2NotaEv(inp){
+  const li=inp.closest('li'); if(!li) return;
+  const id=li.dataset.ev, ev=((_kaptusTurno&&_kaptusTurno.eventos)||[]).find(x=>String(x.id)===String(id)); if(!ev) return;
+  const n=String(inp.value||'').trim().slice(0,150);
+  ANOTS=(ANOTS||[]).filter(x=>String(x.ev)!==String(id));
+  if(n) ANOTS.push({t:String(ev.nombre||ev.codigo)+': '+n, h:ev.hora||'', k:'evnota', ev:String(id), n:n});
+  anotRender(); _anotTexRefrescar();
 }
 let _e2Quitar=[], _e2Abrir=[];
 function _e2QuitarLoc(i){ const f=_e2Quitar[i]; if(f) f(); _e2Tocado(); }
@@ -11608,6 +11630,9 @@ function _sabAlerta(et, v){
 /** La tabla de la sábana. `imprimir`: sin botones ni enlaces, «!» en vez de ⚠. */
 function _sabTablaHTML(cols, imprimir){
   const esc=_tlEscHtml;
+  // 2-dic-2026 (Diego): lo MÁS NUEVO a la izquierda y lo más antiguo a la derecha, así la columna de rótulos queda junto a lo
+  // último. Los cambios (negrita) se calculan en orden cronológico y recién al pintar se invierte.
+  const crono=cols; cols=cols.slice().reverse();
   const grupos=[]; cols.forEach(x=>{ const g=grupos[grupos.length-1]; if(g&&g.k===x.key) g.n++; else grupos.push({k:x.key,n:1}); });
   let h='<table class="sab-t"><thead><tr class="sab-dias"><th></th>'+
     grupos.map(g=>`<th colspan="${g.n}">${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
@@ -11622,17 +11647,17 @@ function _sabTablaHTML(cols, imprimir){
   h+='</tr></thead><tbody>';
   let grupoAct='';
   SAB_FILAS.forEach(([g,et,f])=>{
-    const vals=cols.map(x=>{ try{ return f(x.e)||''; }catch(_){ return ''; } });
+    const vals=crono.map(x=>{ try{ return f(x.e)||''; }catch(_){ return ''; } });
     if(!vals.some(Boolean)) return;              // fila vacía en el rango: no se muestra
     if(g!==grupoAct){ grupoAct=g; h+=`<tr class="sab-g"><td colspan="${cols.length+1}">${esc(g)}</td></tr>`; }
     let prev='';
     h+='<tr><td>'+esc(et)+'</td>'+vals.map((v,j)=>{
       const al=_sabAlerta(et,v);
-      const cls=[cols[j].src==='r'?'sab-evo':'', cols[j].ev.length?'sab-evt sab-c-'+(cols[j].cat||_sabCat('',cols[j].ev.join(' '))):'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':''].join(' ').trim();
+      const cls=[crono[j].src==='r'?'sab-evo':'', crono[j].ev.length?'sab-evt sab-c-'+(crono[j].cat||_sabCat('',crono[j].ev.join(' '))):'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':''].join(' ').trim();
       if(v) prev=v;
       const marca=al?(imprimir?'<b>!</b> ':'<span class="sab-tri" aria-hidden="true">⚠</span>'):'';
       return `<td class="${cls}"${al?` title="Fuera de rango: ${esc(al)}"`:''}>${marca}${v?esc(v):'--'}</td>`;
-    }).join('')+'</tr>';
+    }).reverse().join('')+'</tr>';
   });
   h+=`<tr><td>Firma</td>${cols.map(x=>`<td class="${x.src==='r'?'sab-evo':''}">${esc(x.firma)||'--'}</td>`).join('')}</tr>`;
   return h+'</tbody></table>';
@@ -11666,7 +11691,7 @@ function _sabEnganchar(){
   top.addEventListener('scroll',()=>{ if(sinc){ sinc=false; return; } sinc=true; sc.scrollLeft=top.scrollLeft; });
   sc.addEventListener('scroll',()=>{ if(sinc){ sinc=false; return; } sinc=true; top.scrollLeft=sc.scrollLeft; });
   // Al abrir, se ve lo más reciente (a la derecha).
-  sc.scrollLeft=sc.scrollWidth; top.scrollLeft=sc.scrollLeft;
+  sc.scrollLeft=0; top.scrollLeft=0;   // 2-dic-2026: lo más nuevo está a la izquierda
   let x0=null, l0=0, movio=false;
   sc.addEventListener('mousedown',e=>{ if(e.button!==0||e.target.closest('button,a,.sab-ed,select,input')) return; x0=e.clientX; l0=sc.scrollLeft; movio=false; sc.classList.add('arrastrando'); e.preventDefault(); });
   window.addEventListener('mousemove',e=>{ if(x0===null) return; const dx=e.clientX-x0; if(Math.abs(dx)>3) movio=true; sc.scrollLeft=l0-dx; });
