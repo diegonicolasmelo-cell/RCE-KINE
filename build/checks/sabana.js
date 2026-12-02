@@ -73,12 +73,12 @@ const path = require('path');
   // v7.15: abre en 24 h (la noche de ayer + el turno de hoy).
   // 2-dic-2026 (Diego): la sábana es SOLO de Kaptus; la evolución del RCE no agrega columna (alimenta la estadística).
   eq('rango «24 h» por defecto: solo los 3 controles de Kaptus, en orden (sin columnas de evolución del RCE)',
-     JSON.stringify(S.cols), JSON.stringify(['09:10K', 'Extubación 10:4010:40K', '13:00K']));
+     JSON.stringify(S.cols), JSON.stringify(['13:00K', 'Extubación 10:4010:40K', '09:10K']));   // lo más nuevo a la izquierda
   eq('la columna con evento lleva la línea roja', S.evtLinea, true);
-  eq('FC solo existe en los controles de Kaptus (la evolución muestra --)', S.fc.map(x => x.t).join('|'), '98|104|92');
-  eq('negrita solo donde cambió el soporte', S.sop.map(x => x.b ? '*' + x.t : x.t).join('|'), 'VM|*CNAF|CNAF');
-  eq('FiO₂ con negrita en cada cambio', S.fio2.map(x => x.b ? '*' + x.t : x.t).join('|'), '30|*40|*35');
-  eq('un vacío se escribe «--», no un número inventado', S.peep.map(x => x.t).join('|'), '6|--|--');
+  eq('FC solo existe en los controles de Kaptus (la evolución muestra --)', S.fc.map(x => x.t).join('|'), '92|104|98');
+  eq('negrita solo donde cambió el soporte', S.sop.map(x => x.b ? '*' + x.t : x.t).join('|'), 'CNAF|*CNAF|VM');
+  eq('FiO₂ con negrita en cada cambio', S.fio2.map(x => x.b ? '*' + x.t : x.t).join('|'), '*35|*40|30');
+  eq('un vacío se escribe «--», no un número inventado', S.peep.map(x => x.t).join('|'), '--|--|6');
   eq('la fila sin datos en el rango no aparece', S.sinFilaPlateau, true);
   eq('flechas: cama anterior y siguiente OCUPADAS', S.prev + ' / ' + S.next, '‹ Cama 2 / Cama 5 ›');
   eq('…y dice cuál es entre las ocupadas', /cama 3 de 5 ocupadas/.test(S.nav), true);
@@ -163,6 +163,21 @@ const path = require('path');
     eq('Hb con flecha de cambio respecto de la toma anterior', X.hb, '8,1 ↑');
   }
 
+  // 2-dic-2026 (Diego): la nota de un evento del celular se guarda como anotación ligada y sale en el texto con su hora.
+  {
+    const N = await p.evaluate(() => {
+      _kaptusTurno = { eventos: [{ id: 'ev1', codigo: 'EXTUBACION', nombre: 'Extubación programada', hora: '18:30' }] };
+      ANOTS = [];
+      const li = document.createElement('li'); li.dataset.ev = 'ev1'; const inp = document.createElement('input'); li.appendChild(inp);
+      inp.value = 'tolera bien, sin estridor'; _e2NotaEv(inp);
+      const uno = JSON.stringify(ANOTS);
+      inp.value = ''; _e2NotaEv(inp);
+      return { uno, vacia: ANOTS.length };
+    });
+    eq('la nota del evento queda como anotación con su hora y su evento', N.uno, JSON.stringify([{ t: 'Extubación programada: tolera bien, sin estridor', h: '18:30', k: 'evnota', ev: 'ev1', n: 'tolera bien, sin estridor' }]));
+    eq('…y vacía se quita', N.vacia, 0);
+  }
+
   eq('sin errores de página', errs.filter(e => !/favicon|net::|Failed to load resource/.test(e)).join(' | '), '');
   // ⚡ v7.14: con la sábana de la unidad en memoria, cambiar de paciente NO llama al servidor.
   {
@@ -197,7 +212,7 @@ const path = require('path');
       return { ev: cols.map(c => c.ev.join(' ')), cats: [...d.querySelectorAll('thead .sab-ev')].map(x => x.className.replace('sab-ev ', '')) };
     });
     eq('29-nov: sin cambios de equipos ni ronda; la KTM con su nivel', JSON.stringify(C.ev), JSON.stringify(['KTM nivel 2', 'Extubación', 'Cultivo']));
-    eq('29-nov: colores — KTM azul, extubación roja, cultivo verde', JSON.stringify(C.cats), JSON.stringify(['sab-c-ktm', 'sab-c-crit', 'sab-c-cult']));
+    eq('29-nov: colores — KTM azul, extubación roja, cultivo verde', JSON.stringify(C.cats), JSON.stringify(['sab-c-cult', 'sab-c-crit', 'sab-c-ktm']));
   }
 
   await b.close();
