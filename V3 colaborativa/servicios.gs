@@ -2041,8 +2041,7 @@ function coordFicha(datos) {
  */
 function coordSupervisiones(datos) {
   try {
-    const g = coordExigirSesion(datos && datos.token);
-    if (!g.ok) return g;
+    // 1-dic-2026 (Diego: «libera para todos, por el momento no tenemos coordinación»): ya no exige la sesión de coordinación.
     const hoy = hoyISO();
     const mes = /^\d{4}-\d{2}$/.test(String((datos && datos.mes) || '')) ? String(datos.mes) : hoy.slice(0, 7);
     // Nombre de cada firma (KINESIOLOGOS) para escribir al supervisor completo.
