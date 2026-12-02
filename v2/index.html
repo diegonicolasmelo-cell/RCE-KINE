@@ -6427,7 +6427,7 @@ function _e2Mudar(){
 }
 let _e2EvDe=undefined;
 let _e2EvCoord=null;
-const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','NOTA_ENTREGA','METAS','SUPERVISION_SUCCION','ANULACION','CORRECCION','APK'];
+const _E2_FUERA=['RONDA','FILTRO','EQUIPOS','TRASLADO','NOTA','NOTA_ENTREGA','METAS','SUPERVISION_SUCCION','ANULACION','CORRECCION','APK','EGRESO'];
 function _e2Cel(){ const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
   return ((k&&k.eventos)||[]).filter(e=>_E2_FUERA.indexOf(String(e.codigo))===-1); }
 /** Lo agregado aquí, leído de los campos del formulario (la verdad sigue estando en ellos). */
@@ -11536,7 +11536,7 @@ const _SAB_EV_KAPTUS = {INTUBACION:'Intubación',EXTUBACION:'Extubación',REINTU
 /* 29-nov-2026 (Diego): en la sábana solo lo CLÍNICO. Los movimientos de equipos, la ronda y los cambios de cama
    quedan en la ronda/bodega, no aquí. Y cada evento con su color: rojo lo crítico (vía aérea, prono, paro,
    traslados), azul la kinesiterapia motora, verde el cultivo, ámbar el destete (PVE) y gris lo demás. */
-const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1,NOTA_ENTREGA:1,METAS:1,APK:1,SUPERVISION_SUCCION:1};   // 1-dic-2026 (Diego): la APK ya no es un hito de la sábana: vive en la pestaña APK
+const _SAB_FUERA={EQUIPOS:1,RONDA:1,TRASLADO:1,FILTRO:1,HMEF:1,NOTA_ENTREGA:1,METAS:1,APK:1,SUPERVISION_SUCCION:1,EGRESO:1};   // 1-dic-2026 (Diego): la APK ya no es un hito de la sábana: vive en la pestaña APK
 function _sabCat(cod, txt){
   const c=String(cod||''), t=String(txt||'').toLowerCase();
   if(/^(INTUBACION|EXTUBACION|REINTUBACION|AUTOEXTUBACION|EXTUBACION_ACCIDENTAL|DECANULACION|TQT|PRONO|SUPINO|IMAGEN|PCR|FALLA_POST_EXTUB)$/.test(c)

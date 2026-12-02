@@ -1003,6 +1003,8 @@ function _limpiarCamaInterno(idCama) {
     DISP_EDIT_JSON: '',   // el sello de quién escribió los filtros es del episodio que se va
     HISTORIA_ENTREGA: '', HISTORIA_FIRMA: '', HISTORIA_FECHA: '',   // la historia es del episodio que se va
     WEAN_PVE_JSON: '', WEAN_CAND_PVE: false,
+    // 2-dic-2026 (Diego): las metas, la fase y el plan, y la vía aérea que trajo el celular, son del episodio que se va.
+    METAS_JSON: '', TS_METAS: '', VA_KAPTUS_JSON: '',
   };
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), vacio);
 }
@@ -7371,7 +7373,16 @@ var KAPTUS_EVENTOS = {
   // Pauta de cotejo APK firmada en el celular (28-nov-2026, Diego: «el APK en ambos»): la sábana la nombra
   // y la hoja APK del historial sale con las marcas puestas. No es un evento clínico ni cuenta para cifras.
   APK: 'APK',
+  // 2-dic-2026 (Diego: «que cualquier colega dé el alta desde el celular, pero que el RCE archive igual»): el egreso del
+  // celular. No se guarda como evento: el RCE da el alta oficial de ese episodio (archiva, libera y limpia la cama).
+  EGRESO: 'Egreso',
 };
+
+/** Destino del celular → motivo del RCE (el mismo cuadro del modal de egreso del PC). */
+var _KAPTUS_DEST_MOTIVO = { 'Medicina': 'Traslado a sala', 'Cirugía': 'Traslado a sala', 'Traumatología': 'Traslado a sala',
+  'Neurología/Neurocirugía': 'Traslado a sala', 'Pediatría': 'Traslado a sala', 'Pensionado': 'Traslado a sala', 'Psiquiatría': 'Traslado a sala',
+  'UGA': 'Traslado a sala', 'UTI': 'Traslado a sala', 'Domicilio': 'Alta a domicilio', 'ELEAM': 'Traslado a otro establecimiento',
+  'Otro hospital': 'Traslado a otro establecimiento', 'Anatomía patológica': 'Fallecimiento' };
 
 var _KAPTUS_RE_TS = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/;
 var _KAPTUS_RE_ID = /^[A-Za-z0-9_-]{6,64}$/;
@@ -7671,6 +7682,7 @@ function kaptusDesdeServidor(cuerpo) {
     (marcas[obj] = marcas[obj] || []).push({ cod: String(f.CODIGO), pid: String(f.PATIENT_ID || ''), datos: d, firma: String(f.FIRMA || ''), en: String(f.RECIBIDO_EN || '') });
   };
   ['ANULACION', 'CORRECCION'].forEach(function (cod) { try { repoLeerTodos('KAPTUS_EVENTOS', 'CODIGO', cod).forEach(anotarMarca); } catch (e) { /* sin hoja */ } });
+  const altas = [];   // 2-dic-2026: egresos del celular; se ejecutan al soltar el candado (el alta toma el suyo)
   const r = _pulseConLock(function () {
     lista.forEach(function (it) {
       const id = String((it && it.id) || '');
@@ -7715,6 +7727,11 @@ function kaptusDesdeServidor(cuerpo) {
       } else if (it.tipo === 'EVENTO') {
         const cod = String(it.evento || '').toUpperCase();
         if (!KAPTUS_EVENTOS[cod]) return no('EVENTO_DESCONOCIDO');
+        if (cod === 'EGRESO') {
+          if (it.relleno) { recibidos.push(id); return; }
+          altas.push({ id: id, cama: String(cama), pid: pid, datos: it.datos || {}, firma: firma, turno: t.turno });
+          recibidos.push(id); return;
+        }
         // 25-nov-2026 · Coordinación anuló un evento en el celular: la copia del RCE queda «anulado» y
         // deja de leerse (sábana, prellenado). La marca también se guarda, como constancia.
         // Solo se aplica dentro del MISMO episodio (28-nov-2026): una marca de otro paciente no toca nada.
@@ -7751,6 +7768,19 @@ function kaptusDesdeServidor(cuerpo) {
     return { ok: true };
   });
   if (r && r.ok === false) return r;
+  // 2-dic-2026: el alta oficial de cada egreso del celular, solo si la cama SIGUE con ese mismo episodio.
+  altas.forEach(function (a) {
+    try {
+      const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', a.cama) || {};
+      if (!esVerdadero(c.OCUPADA) || String(c.PATIENT_ID || '') !== a.pid) return;
+      let destino = String(a.datos.destino || '').trim();
+      if (/fallec/i.test(destino) || String(a.datos.motivo || '') === 'FALLECIMIENTO') destino = 'Anatomía patológica';
+      const motivo = _KAPTUS_DEST_MOTIVO[destino] || (String(a.datos.motivo || '') === 'OTROS' ? 'Traslado a otro establecimiento' : 'Traslado a sala');
+      const rr = darAltaPaciente({ idCama: a.cama, motivoEgreso: motivo, destinoEgreso: destino || 'Sin especificar', firmaKine: a.firma || 'KAPTUS',
+        turno: a.turno || 'Dia', observaciones: 'Alta registrada desde Kaptus (celular)' }, { firma: a.firma || 'KAPTUS', email: '' });
+      _pulseAuditar('KAPTUS', 'KAPTUS_EGRESO', 'cama ' + a.cama + (rr && rr.ok !== false ? ' egresada desde el celular' : ' · no se pudo egresar: ' + String((rr && rr.error) || '').slice(0, 120)));
+    } catch (e) { _pulseAuditar('KAPTUS', 'KAPTUS_EGRESO', 'cama ' + a.cama + ' · error: ' + e.message); }
+  });
   _pulseAuditar('KAPTUS', 'KAPTUS_ENLACE', recibidos.length + ' recibidos, ' + rechazados.length + ' rechazados' +
     (avisosEquipos.length ? ' · equipos: ' + avisosEquipos.join(' | ') : ''));
   return { ok: true, recibidos: recibidos, rechazados: rechazados, avisosEquipos: avisosEquipos };
