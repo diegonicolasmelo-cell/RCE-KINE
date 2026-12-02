@@ -62,8 +62,7 @@ const path = require('path');
       cols: th.map(x => x.textContent),
       fc: fila('Frec. cardiaca'), sop: fila('Soporte'), fio2: fila('FiO₂'), peep: fila('PEEP / EPAP'),
       sinFilaPlateau: !fila('P. plateau'),
-      evtLinea: th[2].classList.contains('sab-evt'),
-      evoEditar: !!th[4].querySelector('.sab-ed'),
+      evtLinea: th[1].classList.contains('sab-evt'),
       nav: document.querySelector('.sab-quien')?.textContent || '',
       prev: document.querySelectorAll('.sab-flecha')[0]?.textContent.trim(),
       next: document.querySelectorAll('.sab-flecha')[1]?.textContent.trim(),
@@ -72,14 +71,14 @@ const path = require('path');
   });
   eq('el botón de la tarjeta abre directo la pestaña Sábana', S.tabOn, true);
   // v7.15: abre en 24 h (la noche de ayer + el turno de hoy).
-  eq('rango «24 h» por defecto: la evolución de anoche, los 3 controles de Kaptus y la de hoy, en orden',
-     JSON.stringify(S.cols), JSON.stringify(['EvoluciónRCEeditar', '09:10K', 'Extubación 10:4010:40K', '13:00K', 'ExtubaciónEvoluciónRCEeditar']));
+  // 2-dic-2026 (Diego): la sábana es SOLO de Kaptus; la evolución del RCE no agrega columna (alimenta la estadística).
+  eq('rango «24 h» por defecto: solo los 3 controles de Kaptus, en orden (sin columnas de evolución del RCE)',
+     JSON.stringify(S.cols), JSON.stringify(['09:10K', 'Extubación 10:4010:40K', '13:00K']));
   eq('la columna con evento lleva la línea roja', S.evtLinea, true);
-  eq('la evolución del RCE se muestra siempre y trae «editar»', S.evoEditar, true);
-  eq('FC solo existe en los controles de Kaptus (la evolución muestra --)', S.fc.map(x => x.t).join('|'), '--|98|104|92|--');
-  eq('negrita solo donde cambió el soporte', S.sop.map(x => x.b ? '*' + x.t : x.t).join('|'), 'VM|VM|*CNAF|CNAF|CNAF');
-  eq('FiO₂ con negrita en cada cambio', S.fio2.map(x => x.b ? '*' + x.t : x.t).join('|'), '35|*30|*40|*35|*30');
-  eq('un vacío se escribe «--», no un número inventado', S.peep.map(x => x.t).join('|'), '6|6|--|--|--');
+  eq('FC solo existe en los controles de Kaptus (la evolución muestra --)', S.fc.map(x => x.t).join('|'), '98|104|92');
+  eq('negrita solo donde cambió el soporte', S.sop.map(x => x.b ? '*' + x.t : x.t).join('|'), 'VM|*CNAF|CNAF');
+  eq('FiO₂ con negrita en cada cambio', S.fio2.map(x => x.b ? '*' + x.t : x.t).join('|'), '30|*40|*35');
+  eq('un vacío se escribe «--», no un número inventado', S.peep.map(x => x.t).join('|'), '6|--|--');
   eq('la fila sin datos en el rango no aparece', S.sinFilaPlateau, true);
   eq('flechas: cama anterior y siguiente OCUPADAS', S.prev + ' / ' + S.next, '‹ Cama 2 / Cama 5 ›');
   eq('…y dice cuál es entre las ocupadas', /cama 3 de 5 ocupadas/.test(S.nav), true);
@@ -88,13 +87,13 @@ const path = require('path');
   // Rango 24 h: el turno anterior y el vigente.
   const R24 = await p.evaluate(() => { sabRango('24h');
     return [...document.querySelectorAll('#tlBody table.sab-t thead tr.sab-dias th')].slice(1).map(x => x.textContent); });
-  eq('rango 24 h: el turno anterior y el vigente', R24.length, 2);
+  eq('rango 24 h: solo los turnos con controles de Kaptus', R24.length, 1);
   // v7.15 · «Por turno»: una columna por turno; manda la evolución y junta los eventos del turno.
   const PT = await p.evaluate(() => { sabRango('turnos');
     const th = [...document.querySelectorAll('#tlBody table.sab-t thead tr:not(.sab-dias) th')].slice(1).map(x => x.textContent);
     sabRango('24h'); return th; });
-  eq('«Por turno»: una columna por turno', PT.length, 2);
-  eq('…con la evolución y los eventos del turno juntos', /Extubación/.test(PT[1]) && /Evolución/.test(PT[1]), true);
+  eq('«Por turno»: una columna por turno con controles', PT.length, 1);
+  eq('…con los eventos del turno juntos', /Extubación/.test(PT[0]), true);
   // v7.15 · solo la Sábana: sin Resumen ni Hoja UCI.
   const SOLO = await p.evaluate(() => ({ res: !!document.getElementById('tlMt-res'), hoja: !!document.getElementById('tlMt-hoja') }));
   eq('el historial ya no tiene Resumen ni Hoja UCI', SOLO.res || SOLO.hoja, false);
@@ -125,7 +124,7 @@ const path = require('path');
   await p.evaluate(h => { window._HIST = Object.assign({}, h, { kaptus: [] }); SAB_RANGO = '24h'; abrirTL('3', 'sab'); }, HIST);
   await p.waitForTimeout(150);
   const SK = await p.evaluate(() => [...document.querySelectorAll('#tlBody table.sab-t thead tr:not(.sab-dias) th')].slice(1).map(x => x.textContent));
-  eq('sin Kaptus: una columna por evolución, como hoy', JSON.stringify(SK), JSON.stringify(['EvoluciónRCEeditar', 'ExtubaciónEvoluciónRCEeditar']));
+  eq('sin Kaptus: no hay columnas (la evolución del RCE no se repite en la sábana)', JSON.stringify(SK), JSON.stringify([]));
 
   // 1-dic-2026 (Diego: «el botón de sábana aún está duplicado»): la Sábana se abre con «Hist.» (es su primera pestaña);
   // el antiguo 🗒️ pasó a ser «📋 APK».
@@ -135,6 +134,34 @@ const path = require('path');
   // 1-dic-2026 (Diego): «saca el APK cumple como hito relevante de la sábana».
   const SC = await p.evaluate(() => sabanaColumnas('24h', [], [], null, [{ CODIGO: 'APK', NOMBRE: 'APK cumple', TURNO_KEY: '2026-12-01-Dia', HORA: '2026-12-01 10:00' }, { CODIGO: 'PRONO', NOMBRE: 'Inicio de prono', TURNO_KEY: '2026-12-01-Dia', HORA: '2026-12-01 11:00' }]).map(c => c.ev.join()));
   eq('el APK no es un hito de la sábana (el prono sí)', SC, ['Prono']);
+
+  // 2-dic-2026 (Diego): DVA con DOSIS (no «baja/alta»), SAS solo el actual, y la pestaña Exámenes (GSA + laboratorio por toma).
+  {
+    await p.evaluate(h => {
+      window._HIST = Object.assign({}, h, { kaptus: [{ TURNO_KEY: hoy() + '-Dia', HORA_TOMA: hoy() + ' 09:10', FIRMA: 'DM', ESTADO: 'ok',
+        datos: { SED_SAS: 3, SED_SAS_META: 4, KAP_DVA_DETALLE: 'Noradrenalina 0,12 mcg/kg/min (esc. 2)', KAP_DVA_NIVEL: 'ALTA' }, eventos: [] }],
+        gsa: [{ ID_GSA: 'pegado-1', FECHA: hoy(), HORA: '07:00', PH: 7.28, PACO2: 52, PAO2: 80, LACTATO: 2.4, HB: 6.8, LEUCOCITOS: 14.2, PCR: 120 },
+              { ID_GSA: 'g2', FECHA: hoy(), HORA: '12:00', PH: 7.38, PACO2: 44, PAO2: 95, HB: 8.1 }] });
+      SAB_RANGO = '24h'; abrirTL('3', 'sab');
+      return 1; }, HIST);
+    await p.waitForTimeout(300);
+    const X = await p.evaluate(() => {
+      const fila = et => { const tr = [...document.querySelectorAll('#tlBody table.sab-t tbody tr')].find(r => r.cells[0].textContent === et); return tr ? tr.cells[1].textContent : null; };
+      const sab = { sas: fila('SAS'), dva: fila('DVA · dosis') };
+      setTLtab('exa');
+      const tr = et => [...document.querySelectorAll('#tlBody table.sab-t tbody tr')].find(r => r.cells[0].textContent === et);
+      return { sab, tabOn: document.getElementById('tlMt-exa').classList.contains('on'), cols: document.querySelectorAll('#tlBody table.sab-t thead th').length,
+        ph: tr('pH') && [...tr('pH').cells].slice(1, 3).map(c => c.textContent), phFuera: !!tr('pH').cells[1].classList.contains('sab-al'),
+        leu: !!tr('Leucocitos'), pcr: !!tr('PCR'), hb: tr('Hb') && tr('Hb').cells[2].textContent };
+    });
+    eq('la sábana muestra el SAS actual, sin la meta', X.sab.sas, '3');
+    eq('…y la DVA con su dosis, no «alta/media/baja»', X.sab.dva, 'Noradrenalina 0,12 mcg/kg/min');
+    eq('la pestaña Exámenes existe y se enciende', X.tabOn, true);
+    eq('una columna por toma (examen + 2 tomas + tendencia)', X.cols, 4);
+    eq('pH de cada toma, y el 7,28 va marcado fuera de rango', [X.ph, X.phFuera], [['7,28', '7,38 ↑'], true]);
+    eq('trae leucocitos y PCR (lo pegado desde la tarjeta)', [X.leu, X.pcr], [true, true]);
+    eq('Hb con flecha de cambio respecto de la toma anterior', X.hb, '8,1 ↑');
+  }
 
   eq('sin errores de página', errs.filter(e => !/favicon|net::|Failed to load resource/.test(e)).join(' | '), '');
   // ⚡ v7.14: con la sábana de la unidad en memoria, cambiar de paciente NO llama al servidor.

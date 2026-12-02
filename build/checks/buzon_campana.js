@@ -162,9 +162,10 @@ si('★ la entrega escribe el motivo al lado del chip pendiente',
   entSrc.includes('MRC-SS pendiente — cooperador, evaluable desde ya') &&
   entSrc.includes('MRC/FSS no evaluables aún — '));
 const idxS = fs.readFileSync(path.join(v2, 'index.html'), 'utf8');
-si('★ el badge de la tarjeta lleva tooltip con el motivo',
-  idxS.includes('pendiente: paciente cooperador sin medición registrada') &&
-  idxS.includes('MRC/FSS no evaluables aún'));
+// 2-dic-2026 (Diego): las etiquetas «MRC/FSS pend.» y «no evaluables aún» salen de la tarjeta (siguen en la campana y la entrega).
+si('★ la tarjeta ya no pinta las etiquetas de MRC/FSS pendientes',
+  !idxS.includes('pendiente: paciente cooperador sin medición registrada') &&
+  !idxS.includes('📋 MRC/FSS no evaluables aún</span>'));
 
 console.log('\n3d · El aviso de coordinación exige la sesión (v5.96)');
 // El candado vive en el servicio: sin sesión válida, nada entra al registro.

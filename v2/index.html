@@ -2077,7 +2077,10 @@ html[data-masc="persona"] #tutBtn.cumple .cump-deco{display:none;}
    mascota crecida debajo. */
 /* v7.15 (Diego, 23-nov-2026): fuera la mascota (Mauri y Servi), las festividades y el tutorial.
    «Si la podemos incorporar posteriormente lo hacemos». Queda el código, apagado aquí. */
-#tutBtn, #lovMasc, #lovF18, #lovConfeti, .masc-persona, .masc-servi{display:none!important;}
+#tutBtn, #lovF18, #lovConfeti, .masc-persona, .masc-servi{display:none!important;}
+/* 2-dic-2026 (Diego): vuelve la mascota SOLO en la zona de carga, y es Don Mauri (el kinesiólogo), elija lo que elija el navegador. */
+html #lov #lovMasc .masc-persona{display:block!important;}
+html #lov #lovMasc .masc-servi{display:none!important;}
 #faseChips.fase-heredada select{background:#fffbeb;border-color:#f59e0b;}   /* v7.15: fase heredada, en ámbar */
 #cumpleGlobo{position:fixed;right:14px;bottom:112px;z-index:61;width:236px;background:#fff;
   border:1px solid #f5b942;border-radius:13px;padding:12px 14px 11px;font-size:.8rem;line-height:1.5;
@@ -5378,6 +5381,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <!-- v7.15 (Diego, 23-nov-2026): el historial es la Sábana. Resumen, Hoja UCI y Secciones
          salieron: eran tres vistas de lo mismo. Las hojas oficiales se imprimen desde «Otras hojas». -->
     <button class="tl-mtab on" id="tlMt-sab" onclick="setTLtab('sab')">🗒️ Sábana</button>
+    <button class="tl-mtab" id="tlMt-exa" onclick="setTLtab('exa')">🧪 Exámenes</button>
     <button class="tl-mtab" id="tlMt-apk" onclick="setTLtab('apk')">📋 APK</button>
     <span style="flex:1;"></span>
     <select class="tl-mtab" id="tlOtrasHojas" onchange="tlOtraHoja(this)" title="Hojas oficiales de este paciente" style="border:0;background:transparent;">
@@ -6075,7 +6079,8 @@ function renderGrid() {
           const _fs=fir?` · ${String(fir).replace(/[<>&"]/g,'')}`:'';
           // El tooltip dice el MOTIVO (Diego, 5-sep-2026): cooperador sin
           // medición = evaluable desde ya.
-          if(!_t(valr)) return `<span class="abadge a-pend"${_oc} title="${lbl} pendiente: paciente cooperador sin medición registrada en el episodio — evaluable desde ya. Toca para medir">📋 ${lbl} pend.</span>`;
+          // 2-dic-2026 (Diego): fuera la etiqueta «pend.» de la tarjeta; solo se ve lo ya medido.
+          if(!_t(valr)) return '';
           const ed=_edadEv(fch);
           if(ed!=null&&ed>cutEval)
             return `<span class="abadge"${_oc.replace('style="','style="background:#d9770618;color:#b45309;border:1px solid #d9770655;')} title="Última ${lbl} hace ${ed} días (alerta configurable: >${cutEval} d sin re-evaluar en paciente cooperador). Toca para medir de nuevo">📋 ${lbl} ${valr} · hace ${ed}d${_fs}</span>`;
@@ -6097,7 +6102,7 @@ function renderGrid() {
           const _cp=String(c.ULT_COOP||'').trim();
           // Diego, 6-sep: tooltip acotado — «Sin medir: motivo».
           const _mot=_cp?_cp:'cooperación sin registrar';
-          al+=`<span class="abadge" style="background:#64748b14;color:#64748b;border:1px solid #64748b44;" title="Sin medir: ${_mot}">📋 MRC/FSS no evaluables aún</span>`;
+          void _mot;   // 2-dic-2026 (Diego): fuera la etiqueta «MRC/FSS no evaluables aún» de la tarjeta
         }
       }
 
@@ -6144,7 +6149,6 @@ function renderGrid() {
           <button class="btl" onclick="abrirTL('${c.ID_CAMA}')">⏱️ Hist.</button>
           <button class="btl" onclick="abrirTL('${c.ID_CAMA}','apk')" title="Pautas APK del paciente, cada una con su firma">📋 APK</button>
           <button class="btl" onclick="historiaAbrir('${c.ID_CAMA}')" title="${c.HISTORIA_ENTREGA?'Historia para la entrega · '+(c.HISTORIA_FIRMA||'')+' '+(c.HISTORIA_FECHA||''):'Agregar la historia para la entrega (se ve en el celular)'}" style="${c.HISTORIA_ENTREGA?'':'opacity:.55;'}">📝</button>
-          ${_evBotonHTML(c.ID_CAMA, c.PATIENT_ID||'', 'btl')}
           <button class="balt" onclick="egreso('${c.ID_CAMA}')">🏠 Egr.</button>
         `}</div>`;
     } else {
@@ -10914,13 +10918,13 @@ function setTLturno(t) {
   renderTL();
 }
 function _updateTLTabsUI() {
-  ['sab','res','hoja','apk'].forEach(t => {
+  ['sab','res','hoja','exa','apk'].forEach(t => {
     const b = $('tlMt-' + t); if (b) b.classList.toggle('on', t === TL_TAB);
   });
 }
 function _updateTLFiltersUI() {
   // La Hoja UCI trae su propia barra (segmentos, rango, filas vacías)
-  const _fl=$('tlFiltros'); if(_fl) _fl.classList.toggle('hidden', TL_TAB==='hoja'||TL_TAB==='sab');
+  const _fl=$('tlFiltros'); if(_fl) _fl.classList.toggle('hidden', TL_TAB==='hoja'||TL_TAB==='sab'||TL_TAB==='exa');
   // El filtro por tipo (era exclusivo del tab Eventos) ya no aplica
   $('tlTipoLbl').classList.add('hidden');
   $('tlTipoSel').classList.add('hidden');
@@ -11379,11 +11383,68 @@ function _hjEnganchar(){
   });
 }
 
+/* 🧪 EXÁMENES (historial · 2-dic-2026, Diego): la GSA y el laboratorio del episodio, una columna por toma, con su
+   tendencia desde el ingreso. Reúne lo que llega del laboratorio (PDF), lo pegado desde la tarjeta de la cama y los
+   gases anotados en la evolución. Los valores pegados ya no se pierden por no estar en la evolución. */
+const EXA_FILAS=[
+  ['Gasometría','pH','PH',2],['Gasometría','PaCO₂','PACO2',1],['Gasometría','PaO₂','PAO2',0],['Gasometría','HCO₃','HCO3',1],['Gasometría','EB','EB',1],
+  ['Gasometría','SatO₂','SATO2',0],['Gasometría','FiO₂','FIO2',0],['Gasometría','PaFi','PAFI',0],['Gasometría','Lactato','LACTATO',1],
+  ['Laboratorio','Hb','HB',1],['Laboratorio','Hto','HTO',1],['Laboratorio','Leucocitos','LEUCOCITOS',0],['Laboratorio','Plaquetas','PLAQUETAS',0],
+  ['Laboratorio','PCR','PCR',1],['Laboratorio','INR','INR',2],['Laboratorio','K⁺','K',1],['Laboratorio','Na⁺','NA',0],['Laboratorio','Glicemia','GLICEMIA',0]];
+function _exaNum(x){ const k=parseFloat(String(x==null?'':x).replace(',','.')); return isNaN(k)?null:k; }
+function _exaFuera(c,k){
+  if(k==null) return false;
+  switch(c){ case 'PH': return k<7.30||k>7.50; case 'PACO2': return k>50; case 'PAFI': return k<200; case 'HB': return k<7;
+    case 'K': return k<3.5||k>5.5; case 'PLAQUETAS': return k>1000?k<100000:k<100; case 'LACTATO': return k>2; default: return false; }
+}
+/** Las tomas del episodio, de la más antigua a la más nueva: laboratorio/pegado (TL_GSA) + gases de las evoluciones. */
+function _exaTomas(){
+  const t=[];
+  (TL_GSA||[]).forEach(g=>{ const m=String(g.FECHA||'').slice(0,10); if(!m) return;
+    const o={fecha:m, hora:String(g.HORA||'').slice(0,5), ori:/^pegado/.test(String(g.ID_GSA||''))?'pegado':'lab', v:{}};
+    EXA_FILAS.forEach(f=>{ const k=_exaNum(g[f[2]]); if(k!=null) o.v[f[2]]=k; });
+    if(Object.keys(o.v).length) t.push(o); });
+  (TL_EVOS||[]).forEach(e=>{ if(!(e.GSA_TOMADA===true||String(e.GSA_TOMADA).toUpperCase()==='TRUE')) return;
+    const f=String(e.TURNO_KEY||'').slice(0,10); if(!f) return;
+    const map={PH:'GSA_PH',PACO2:'GSA_PACO2',PAO2:'GSA_PAO2',HCO3:'GSA_HCO3',EB:'GSA_EB',SATO2:'GSA_SAO2',FIO2:'GSA_FIO2',LACTATO:'GSA_LACTATO'};
+    const o={fecha:f, hora:String(e.GSA_HORA||'').slice(0,5), ori:'evolución', v:{}};
+    Object.keys(map).forEach(c=>{ const k=_exaNum(e[map[c]]); if(k!=null) o.v[c]=k; });
+    if(Object.keys(o.v).length) t.push(o); });
+  t.sort((a,b)=>(a.fecha+a.hora)<(b.fecha+b.hora)?-1:((a.fecha+a.hora)>(b.fecha+b.hora)?1:0));
+  return t;
+}
+function _exaSpark(vals){
+  const v=vals.filter(x=>x!=null); if(v.length<2) return '';
+  const mn=Math.min.apply(null,v), mx=Math.max.apply(null,v), W=70, H=18, r=mx-mn||1;
+  const pts=vals.map((x,i)=>x==null?null:[(vals.length===1?0:i/(vals.length-1))*W, H-2-((x-mn)/r)*(H-4)]).filter(Boolean);
+  return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><polyline fill="none" stroke="#0c8073" stroke-width="1.5" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/></svg>';
+}
+function examenesHTML(){
+  const esc=_tlEscHtml, tomas=_exaTomas();
+  if(!tomas.length) return '<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay exámenes en este episodio. Pégalos con el ícono 🧪 de la tarjeta de la cama.</div>';
+  const fmt=(k,d)=>String(d!=null?k.toFixed(d):k).replace('.',',');
+  const dd=f=>f.slice(8,10)+'-'+f.slice(5,7);
+  let h='<div class="sab-scroll"><table class="sab-t"><thead><tr><th>Examen</th>'+tomas.map(t=>'<th>'+esc(dd(t.fecha))+(t.hora?'<br><span style="font-weight:400">'+esc(t.hora)+'</span>':'')+
+    '<span class="sab-f '+(t.ori==='evolución'?'sab-fr':'sab-fk')+'" title="'+(t.ori==='lab'?'Del laboratorio':t.ori==='pegado'?'Pegado desde la tarjeta':'Anotado en la evolución')+'">'+(t.ori==='lab'?'LAB':t.ori==='pegado'?'📋':'RCE')+'</span></th>').join('')+'<th>Tendencia</th></tr></thead><tbody>';
+  let g='';
+  EXA_FILAS.forEach(f=>{
+    const vals=tomas.map(t=>t.v[f[2]]!=null?t.v[f[2]]:null);
+    if(!vals.some(x=>x!=null)) return;
+    if(f[0]!==g){ g=f[0]; h+='<tr class="sab-g"><td colspan="'+(tomas.length+2)+'">'+esc(g)+'</td></tr>'; }
+    h+='<tr><td>'+esc(f[1])+'</td>'+vals.map((k,i)=>{
+      if(k==null) return '<td class="sab-vac">--</td>';
+      const ant=vals.slice(0,i).reverse().find(x=>x!=null), fl=ant==null?'':(k>ant?' ↑':(k<ant?' ↓':''));
+      const fu=_exaFuera(f[2],k);
+      return '<td'+(fu?' class="sab-al" title="Fuera de rango"':'')+'>'+(fu?'<b>'+fmt(k,f[3])+fl+'</b>':fmt(k,f[3])+fl)+'</td>'; }).join('')+'<td>'+_exaSpark(vals)+'</td></tr>';
+  });
+  return h+'</tbody></table></div><div class="sab-pie">Una columna por toma, desde el ingreso. <span class="sab-f sab-fk">LAB</span> laboratorio · 📋 pegado desde la tarjeta · <span class="sab-f sab-fr">RCE</span> anotado en la evolución · en negrita lo fuera de rango · ↑↓ cambio respecto de la toma anterior.</div>';
+}
 function renderTL() {
   if (!$('tlBody')) return;
   // v7.15: el historial es solo la Sábana (Resumen y Hoja UCI salieron del historial).
   // 1-dic-2026 (Diego): segunda pestaña, los documentos APK de la cama, cada uno con su firma.
   if (TL_TAB === 'apk') { $('tlBody').innerHTML = apkListaHTML(); return; }
+  if (TL_TAB === 'exa') { $('tlBody').innerHTML = examenesHTML(); return; }
   TL_TAB = 'sab';
   $('tlBody').innerHTML = sabanaHTML(); _sabEnganchar();
 }
@@ -11412,8 +11473,8 @@ const SAB_FILAS = [
       return a&&b ? a+'/'+b+(m?' ('+m+')':'') : (m?'PAM '+m:''); }],
   ['Monitorización','SpO₂', e=>_sabTxt(HJ_F.spo2.f(e))],
   ['Monitorización','Glasgow', e=>_sabTxt(HJ_F.gcs.f(e))],
-  ['Monitorización','SAS', e=>_sabTxt(HJ_F.sas.f(e))],
-  ['Monitorización','DVA', e=>_sabTxt(HJ_F.dva.f(e))],
+  ['Monitorización','SAS', e=>_sabNum(e,'SED_SAS')],   // 2-dic-2026: solo el SAS actual (sin la meta, para que no se confunda)
+  ['Monitorización','DVA · dosis', e=>String(e.KAP_DVA_DETALLE||'').replace(/\s*\(esc\.\s*\d\)/g,'').replace(/ · /g,' · ')||_sabTxt(HJ_F.dva.f(e))],
   ['Terapia ventilatoria','Vía aérea', e=>_sabTxt(HJ_F.va.f(e))],
   ['Terapia ventilatoria','Soporte', e=>_sabTxt(HJ_F.sop.f(e))],
   ['Terapia ventilatoria','Modo', e=>_sabTxt(HJ_F.modo.f(e))],
@@ -11471,8 +11532,9 @@ function sabanaColumnas(rango, evos, kaptus, turnoHoy, kevs){
   (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{},
     firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).filter(x=>!_SAB_FUERA[String(x.tipo)]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
     tit:String(k.HORA_TOMA).slice(11,16)}));
-  (evos||[]).forEach(e=>cols.push({src:'r', key:String(e.TURNO_KEY), ord:'~', e:e, firma:e.PLAN_FIRMA_KINE||'',
-    ev:(typeof _tlEventosSlot==='function'?_tlEventosSlot(e):[]).map(x=>x[1]), tit:'Evolución', cama:String(e.ID_CAMA||'')}));
+  // 2-dic-2026 (Diego): «en la sábana solo deben aparecer controles de Kaptus; el guardar del RCE guarda y no agrega
+  // una columna combinada, sería redundar». La evolución del RCE alimenta la estadística; Kaptus, la sábana.
+  void evos;
   // Comparación por código, NO localeCompare: el «~» de la evolución tiene que
   // quedar DESPUÉS de las horas, y localeCompare ordena la puntuación antes.
   const _cmp=(x,y)=>x<y?-1:(x>y?1:0);
@@ -11484,7 +11546,7 @@ function sabanaColumnas(rango, evos, kaptus, turnoHoy, kevs){
     const porTurno={}, orden=[];
     cols.forEach(x=>{ if(!porTurno[x.key]){ porTurno[x.key]=[]; orden.push(x.key); } porTurno[x.key].push(x); });
     return orden.map(k=>{
-      const l=porTurno[k], evo=l.filter(x=>x.src==='r').pop(), ult=l.filter(x=>x.src==='k'&&Object.keys(x.e||{}).length).pop();
+      const l=porTurno[k], evo=null, ult=l.filter(x=>x.src==='k'&&Object.keys(x.e||{}).length).pop();
       const base=evo||ult||l[l.length-1];
       const ev=[]; l.forEach(x=>x.ev.forEach(t=>{ if(ev.indexOf(t)===-1) ev.push(t); }));
       return Object.assign({}, base, { ev, tit: evo ? 'Evolución' : (ult ? 'Último ' + ult.tit : base.tit), ord: '~' });
@@ -11592,7 +11654,7 @@ function sabanaHTML(){
   const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno, TL_KAPTUS_EV);
   if(!cols.length) return nav+barra+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay evoluciones ni controles en este episodio.</div>';
   const h='<div class="sab-scroll-top" aria-hidden="true"><div></div></div><div class="sab-scroll">'+_sabTablaHTML(cols,false)+'</div>'+
-    '<div class="sab-pie"><span class="sab-f sab-fk">K</span> control anotado en Kaptus · <span class="sab-f sab-fr">RCE</span> evolución guardada en el PC («editar» la abre) · en negrita lo que cambió · <span class="sab-tri">⚠</span> fuera de rango · línea roja: hubo un evento · arrastra la tabla con el mouse para moverte.</div>';
+    '<div class="sab-pie"><span class="sab-f sab-fk">K</span> control anotado en Kaptus · solo controles de Kaptus (la evolución del RCE no se repite aquí) · en negrita lo que cambió · <span class="sab-tri">⚠</span> fuera de rango · línea roja: hubo un evento · arrastra la tabla con el mouse para moverte.</div>';
   return nav+barra+h;
 }
 /** Barra de desplazamiento también arriba, sincronizada, y arrastre con el mouse (v7.15). */
