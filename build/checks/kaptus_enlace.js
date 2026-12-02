@@ -300,10 +300,15 @@ r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo
 eq('cama libre: queda ingresada, con nombre provisorio', [r.ok, r.estado, String(cama(11).OCUPADA), cama(11).NOMBRE, cama(11).VIA_AEREA, cama(11).SOPORTE, String(cama(11).EDAD)], [true, 'ingresado', 'true', 'Sin nombre · cama 11', 'TOT', 'VM', '64']);
 r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Paciente Ficticia', rut: '11.111.111-1', diagnostico: 'Neumonía' });
 eq('ocupada: completa el nombre provisorio, el RUT y el diagnóstico', [r.estado, cama(11).NOMBRE, cama(11).RUT, cama(11).DIAGNOSTICO], ['completado', 'Paciente Ficticia', '11.111.111-1', 'Neumonía']);
-r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Otro Nombre', rut: '22.222.222-2' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Otro Nombre', rut: '11.111.111-1' });
 eq('con otro episodio (pid) la cama ocupada no se toca', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-123', nombre: 'X' }).error, 'OTRO_PACIENTE_EN_CAMA');
 eq('sin vínculo y con un ingreso de hace días: es otro paciente', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', rut: '22.222.222-2' }).error, 'OTRO_PACIENTE_EN_CAMA');
-eq('un nombre o RUT real distinto NO se pisa: se avisa', [r.estado, cama(11).NOMBRE, cama(11).RUT, r.avisos.length], ['sin_cambios', 'Paciente Ficticia', '11.111.111-1', 2]);
+eq('un nombre real distinto NO se pisa: se avisa', [r.estado, cama(11).NOMBRE, cama(11).RUT, r.avisos.length], ['sin_cambios', 'Paciente Ficticia', '11.111.111-1', 1]);
+// 2-dic-2026 (Diego: «vinculemos a través del RUT»): con RUT en los dos lados manda el RUT, no la hora ni el episodio.
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', pid: 'otro-pid-123', rut: '11.111.111-1' });
+eq('mismo RUT: es el mismo paciente aunque la hora y el episodio no calcen (devuelve el episodio de la cama)', [r.ok, r.estado, r.pid === String(cama(11).PATIENT_ID)], [true, 'sin_cambios', true]);
+eq('otro RUT: es otro paciente aunque la hora calce', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, rut: '22.222.222-2' }).error, 'OTRO_PACIENTE_EN_CAMA');
+eq('el mismo RUT escrito sin puntos ni guion también es el mismo', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', rut: '111111111' }).ok, true);
 
 console.log('\n24 · El ventilador no se va de la cama sin que nadie lo mueva (28-nov-2026)');
 Object.assign(cama(6), { OCUPADA: true, PATIENT_ID: 'pid-6', VIA_AEREA: 'Natural', SOPORTE: 'Oxigenoterapia/OAF', TS_INGRESO: hace(2) + ' 10:00' });
