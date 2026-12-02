@@ -2981,7 +2981,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
         <b>&#128203; Pauta 22 &middot; Aspiraci&oacute;n por circuito cerrado</b><br>
         <span style="font-weight:400;font-size:.78rem">Se llena con lo aplicado en el celular. Se imprime igual a la hoja del hospital.</span></button>
     </div>
-    <p class="lab-s" style="padding:0 4px">La pauta se aplica desde Kaptus en el celular (Eventos &rarr; Pauta 22). Aqu&iacute; se ve el documento por mes; solo con la sesi&oacute;n de Coordinaci&oacute;n.</p>
+    <p class="lab-s" style="padding:0 4px">La pauta se aplica desde Kaptus en el celular (Eventos &rarr; Pauta 22). Aqu&iacute; se ve el documento por mes, abierto para todo el equipo.</p>
   </div>
 </div>
 
@@ -19873,7 +19873,6 @@ ${ultima?`<table class="sx-t"><tr><td>N° Total de pautas aplicadas (a)</td><td>
 const _SUP_MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 let _supMes='', _supItems=[];
 function pautasAbrir22(){
-  if(!(typeof COORD_TK!=='undefined'&&COORD_TK)) return toast('Las pautas evalúan a personas: abre 🔐 Coordinación con tu clave y vuelve aquí.', 6000);
   supAbrir();
 }
 function supAbrir(){
@@ -19886,7 +19885,7 @@ function supAbrir(){
     '<span id="supN" class="lab-s"></span><span style="flex:1"></span>'+
     '<button type="button" class="e2nr-btn" onclick="supImprimir()">🖨️ Imprimir / guardar PDF</button>'+
     '<button type="button" class="e2nr-btn" onclick="$(\'supDlg\').classList.add(\'hidden\')">Cerrar</button></div>'+
-    '<p class="lab-s">Solo Coordinación. Cada colega que aplica la pauta en el celular la firma como supervisor; el documento se va llenando con cada evaluación y se imprime en carta vertical, igual a la hoja del hospital.</p>'+
+    '<p class="lab-s">Abierto para todo el equipo. Cada colega que aplica la pauta en el celular la firma como supervisor; el documento se va llenando con cada evaluación y se imprime en carta vertical, igual a la hoja del hospital.</p>'+
     '<div id="supVista" style="overflow:auto;background:#eef3f2;padding:10px;border-radius:8px;max-height:62vh"></div></div>';
   w.classList.remove('hidden'); supCargar(_supMes);
 }

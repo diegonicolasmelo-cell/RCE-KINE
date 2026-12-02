@@ -357,7 +357,7 @@ eq('no sale en las vistas del paciente (sábana, historial)', global.kaptusEvent
 { const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'v2', 'svc_coordinacion.gs'), 'utf8');
   global.coordExigirSesion = t => t === 'COORD_OK' ? { ok: true, firma: 'MCC', usuario: 'coord1' } : { ok: false, error: 'sin sesión' };
   (0, eval)(src.slice(src.indexOf('function coordSupervisiones'))); }
-eq('sin sesión de Coordinación no se ve', global.coordSupervisiones({ token: 'malo', mes: SIM.fecha.slice(0, 7) }).ok, false);
+eq('abierto para todo el equipo (sin sesión de Coordinación)', global.coordSupervisiones({ token: 'malo', mes: SIM.fecha.slice(0, 7) }).ok, true);
 { const r = global.coordSupervisiones({ token: 'COORD_OK', mes: SIM.fecha.slice(0, 7) }); const x = (r.data || {}).items || [];
   eq('Coordinación la ve por mes, con el RUT del paciente y lo marcado', [x.length, x[0] && x[0].rut, x[0] && x[0].supervisado, x[0] && x[0].resp], [1, '16.666.666-6', 'MFB', '1,1,0,1,1,1,1']);
   eq('otro mes: nada', ((global.coordSupervisiones({ token: 'COORD_OK', mes: '2001-01' }).data || {}).items || []).length, 0); }
