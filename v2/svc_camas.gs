@@ -688,6 +688,8 @@ function _limpiarCamaInterno(idCama) {
     DISP_EDIT_JSON: '',   // el sello de quién escribió los filtros es del episodio que se va
     HISTORIA_ENTREGA: '', HISTORIA_FIRMA: '', HISTORIA_FECHA: '',   // la historia es del episodio que se va
     WEAN_PVE_JSON: '', WEAN_CAND_PVE: false,
+    // 2-dic-2026 (Diego): las metas, la fase y el plan, y la vía aérea que trajo el celular, son del episodio que se va.
+    METAS_JSON: '', TS_METAS: '', VA_KAPTUS_JSON: '',
   };
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), vacio);
 }
