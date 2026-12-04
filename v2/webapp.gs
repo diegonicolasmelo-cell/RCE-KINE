@@ -3,6 +3,14 @@
  * doGet sirve la app (index). Con ?page=spike sirve el spike de GIS.
  */
 function doGet(e) {
+  // La PWA móvil de Kaptus comparte este Apps Script, pero recibe JSON y no el
+  // HTML de la estación. El canal explícito evita confundir su GET con RCE.
+  if (e && e.parameter && e.parameter.canal === 'kaptus-movil-v2') {
+    let r;
+    try { r = KaptusNativo.procesarGet(e.parameter); }
+    catch (x) { console.error('Kaptus GET', x); r = { ok: false, error: 'ERROR_INTERNO' }; }
+    return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+  }
   const page = (e && e.parameter && e.parameter.page) || '';
   if (page === 'spike') return _paginaSpike();
   // v2.1: index se sirve como ARCHIVO PLANO (sin plantilla ni scriptlets).
