@@ -95,9 +95,17 @@ function _knDatosControl(c) {
 
 var _KN_CODIGOS = {
   EXTUBACION_PROGRAMADA:'EXTUBACION', AUTOEXTUBACION:'AUTOEXTUBACION', REINTUBACION:'REINTUBACION',
-  TRAQUEOSTOMIA:'TQT', DECANULACION:'DECANULACION', EVALUACION_PVE:'PVE',
+  FALLA_POST_EXTUB:'FALLA_POST_EXTUB', TRAQUEOSTOMIA:'TQT', DECANULACION:'DECANULACION',
+  INICIO_PVE:'PVE', FIN_PVE:'PVE_FIN', PVE_NO_REALIZADA:'PVE_NO_REALIZADA', PVE_SIN_EXTUBAR:'PVE_SIN_EXTUBAR',
   ANULACION_EVENTO:'ANULACION', CORRECCION_EVENTO:'CORRECCION', INICIO_PRONO:'PRONO', SUPINACION:'SUPINO',
-  DESVINCULACION:'DESVINCULACION', RECONEXION:'RECONEXION', TERAPIA_FISICA:'KTM', IMT:'IMT'
+  DESVINCULACION:'DESVINCULACION', RECONEXION:'RECONEXION', CAMBIO_TUBO:'CAMBIO_TUBO',
+  CAMBIO_CANULA:'CAMBIO_CANULA', AJUSTE_TUBO:'AJUSTE_TUBO', TERAPIA_FISICA:'KTM', IMT:'IMT',
+  EDUCACION:'EDUCACION', AET:'AET', TOMA_CULTIVO:'CULTIVO', TRASLADO_IMAGEN:'IMAGEN',
+  ASISTENCIA_PROCEDIMIENTO:'ASISTENCIA', ASISTENCIA_FBC:'ASISTENCIA', EVALUACION_PUNTUAL:'EVALUACION',
+  SUSPENSION_SEDACION:'SUSPENSION_SEDACION', SUSPENSION_DVA:'SUSPENSION_DVA', FIN_BNM:'FIN_BNM',
+  EVENTO_LIBRE:'NOTA', NOTA_ENTREGA:'NOTA_ENTREGA', TRASLADO_CAMA:'TRASLADO',
+  CAMBIO_EQUIPOS:'EQUIPOS', RONDA_EQUIPOS:'RONDA', CAMBIO_HMEF:'FILTRO', CAMBIO_FILTRO:'FILTRO',
+  METAS:'METAS', SUPERVISION_SUCCION:'SUPERVISION_SUCCION'
 };
 
 /**
@@ -122,8 +130,11 @@ function _knIntegrarHistorial(episodioId, pidRevisado, confirmar) {
   if (!cama) throw new Error('Cama inválida en el episodio original.');
   var controles = _knFilas('CONTROLES').filter(function (c) { return String(c.episodioId) === String(episodioId); });
   var eventos = _knFilas('EVENTOS').filter(function (e) { return String(e.episodioId) === String(episodioId); });
-  var anulados = {};
-  eventos.forEach(function (e) { if (e.tipo === 'ANULACION_EVENTO') anulados[String(e.anulaId || '')] = true; });
+  var anulados = {}, correcciones = {};
+  eventos.slice().sort(function (a, b) { return String(a.registradoEn || '').localeCompare(String(b.registradoEn || '')); }).forEach(function (e) {
+    if (e.tipo === 'ANULACION_EVENTO') anulados[String(e.anulaId || '')] = true;
+    if (e.tipo === 'CORRECCION_EVENTO' && _knHora(e.en)) correcciones[String(e.corrigeId || '')] = e.en;
+  });
   var idsC = {}, idsE = {};
   repoLeerTodos('KAPTUS_CONTROLES').forEach(function (f) { idsC[String(f.ID_CONTROL)] = String(f.PATIENT_ID); });
   repoLeerTodos('KAPTUS_EVENTOS').forEach(function (f) { idsE[String(f.ID_EVENTO)] = String(f.PATIENT_ID); });
@@ -139,15 +150,19 @@ function _knIntegrarHistorial(episodioId, pidRevisado, confirmar) {
     idsC[id] = true;
   });
   eventos.forEach(function (e) {
-    var cod = _KN_CODIGOS[e.tipo], ts = _knHora(e.realizadaEn || e.registradoEn), id = String(e.id || '');
+    var cod = _KN_CODIGOS[e.tipo], id = String(e.id || '');
+    var ts = _knHora(correcciones[id] || e.realizadaEn || e.registradoEn);
     if (!cod) return;
+    if (e.tipo === 'AUTOEXTUBACION' && e.accidental) cod = 'EXTUBACION_ACCIDENTAL';
     if (!id || !ts) { invalidos++; return; }
     if (idsE[id]) { if (idsE[id] !== pid) conflictos++; return; }
     var t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
     filasE.push({ ID_EVENTO:id, ID_CAMA:cama[1], PATIENT_ID:pid, FECHA:t.fecha, TURNO:t.turno,
       TURNO_KEY:t.turnoKey, HORA:ts, CODIGO:cod, FIRMA:_kaptusFirmaDe({autor:e.rutAutor},_kaptusFirmasPorCorreo()),
       ESTADO:anulados[id] || cod === 'ANULACION' || cod === 'CORRECCION' ? 'anulado' : 'vigente',
-      DATOS_JSON:'{}', RECIBIDO_EN:_tsAhora() });
+      DATOS_JSON:JSON.stringify(e.tipo === 'CORRECCION_EVENTO' ? { corrige:e.corrigeId, en:_knHora(e.en) }
+        : e.tipo === 'ANULACION_EVENTO' ? { anula:e.anulaId }
+        : e.tipo === 'EVENTO_LIBRE' ? { descripcion:String(e.descripcion || '').slice(0, 140) } : {}), RECIBIDO_EN:_tsAhora() });
     idsE[id] = true;
   });
   var resultado = { episodioKaptus:String(episodioId), patientId:pid,

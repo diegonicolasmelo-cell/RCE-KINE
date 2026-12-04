@@ -124,7 +124,11 @@ const ep = { id: 'ep-vinculado#1', episodioId: 'ep-vinculado', registradoEn: '20
   cama: 'UCI-03', ingresadoEn: '2026-11-30T09:00:00Z', pidRce: 'pid-ficticio' };
 const ctrl = { id: 'control-vinculado', episodioId: 'ep-vinculado', registradoEn: '2026-12-01T10:00:00Z',
   viaAerea: 'NATURAL', ventilacion: { modalidad: 'O2_NARICERA', flujo: 2 }, fc: 90, pas: 110, pad: 70, spo2: 96 };
-assert.equal(ctx.KaptusNativo.procesarPost({ ...lote, episodios: [ep], controles: [ctrl] }).ok, true);
+const ext = { id: 'evento-extubacion', episodioId: 'ep-vinculado', tipo: 'EXTUBACION_PROGRAMADA',
+  registradoEn: '2026-12-01T10:15:00Z' };
+const corr = { id: 'evento-correccion', episodioId: 'ep-vinculado', tipo: 'CORRECCION_EVENTO',
+  corrigeId: ext.id, en: '2026-12-01T10:30:00Z', registradoEn: '2026-12-01T11:00:00Z' };
+assert.equal(ctx.KaptusNativo.procesarPost({ ...lote, episodios: [ep], controles: [ctrl], eventos: [ext, corr] }).ok, true);
 const proyeccion = { KAPTUS_CONTROLES: [], KAPTUS_EVENTOS: [] };
 ctx.repoLeerTodos = nombre => nombre === 'CAMAS_ESTADO' ? [{ PATIENT_ID: 'pid-ficticio' }] : proyeccion[nombre] || [];
 ctx.repoInsertarVarios = (nombre, filas) => { proyeccion[nombre].push(...filas); };
@@ -139,6 +143,8 @@ assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', false).controlesNue
 assert.equal(proyeccion.KAPTUS_CONTROLES.length, 0);
 assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', true).controlesNuevos, 1);
 assert.equal(proyeccion.KAPTUS_CONTROLES[0].DATOS_JSON.includes('"VENT_MODO":"NRC"'), true);
+assert.equal(proyeccion.KAPTUS_EVENTOS.find(e => e.ID_EVENTO === ext.id).CODIGO, 'EXTUBACION');
+assert.equal(proyeccion.KAPTUS_EVENTOS.find(e => e.ID_EVENTO === ext.id).HORA, '2026-12-01 10:30');
 assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', true).controlesNuevos, 0);
 proyeccion.KAPTUS_CONTROLES[0].PATIENT_ID = 'otro-pid';
 assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', false).conflictos, 1);
