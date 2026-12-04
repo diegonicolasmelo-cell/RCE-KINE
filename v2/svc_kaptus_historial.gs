@@ -156,6 +156,7 @@ function _knIntegrarHistorial(episodioId, pidRevisado, confirmar) {
   if (!cama) throw new Error('Cama inválida en el episodio original.');
   var controles = _knFilas('CONTROLES').filter(function (c) { return String(c.episodioId) === String(episodioId); });
   var eventos = _knFilas('EVENTOS').filter(function (e) { return String(e.episodioId) === String(episodioId); });
+  var pautas = _knFilas('APK').filter(function (a) { return String(a.episodioId) === String(episodioId); });
   var anulados = {}, correcciones = {};
   eventos.slice().sort(function (a, b) { return String(a.registradoEn || '').localeCompare(String(b.registradoEn || '')); }).forEach(function (e) {
     if (e.tipo === 'ANULACION_EVENTO') anulados[String(e.anulaId || '')] = true;
@@ -168,12 +169,12 @@ function _knIntegrarHistorial(episodioId, pidRevisado, confirmar) {
   controles.forEach(function (c) {
     var ts = _knHora(c.registradoEn), id = String(c.id || '');
     if (!id || !ts) { invalidos++; return; }
-    if (idsC[id]) { if (idsC[id] !== pid) conflictos++; return; }
+    if (Object.prototype.hasOwnProperty.call(idsC, id)) { if (idsC[id] !== pid) conflictos++; return; }
     var t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
     filasC.push({ ID_CONTROL:id, ID_CAMA:cama[1], PATIENT_ID:pid, FECHA:t.fecha, TURNO:t.turno,
       TURNO_KEY:t.turnoKey, HORA_TOMA:ts, FIRMA:_kaptusFirmaDe({autor:c.rutAutor},_kaptusFirmasPorCorreo()),
       ESTADO:'vigente', DATOS_JSON:JSON.stringify(_knDatosControl(c)), EVENTOS_JSON:'[]', RECIBIDO_EN:_tsAhora() });
-    idsC[id] = true;
+    idsC[id] = pid;
   });
   eventos.forEach(function (e) {
     var cod = _KN_CODIGOS[e.tipo], id = String(e.id || '');
@@ -181,7 +182,7 @@ function _knIntegrarHistorial(episodioId, pidRevisado, confirmar) {
     if (!cod) return;
     if (e.tipo === 'AUTOEXTUBACION' && e.accidental) cod = 'EXTUBACION_ACCIDENTAL';
     if (!id || !ts) { invalidos++; return; }
-    if (idsE[id]) { if (idsE[id] !== pid) conflictos++; return; }
+    if (Object.prototype.hasOwnProperty.call(idsE, id)) { if (idsE[id] !== pid) conflictos++; return; }
     var t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
     filasE.push({ ID_EVENTO:id, ID_CAMA:cama[1], PATIENT_ID:pid, FECHA:t.fecha, TURNO:t.turno,
       TURNO_KEY:t.turnoKey, HORA:ts, CODIGO:cod, FIRMA:_kaptusFirmaDe({autor:e.rutAutor},_kaptusFirmasPorCorreo()),
@@ -189,7 +190,21 @@ function _knIntegrarHistorial(episodioId, pidRevisado, confirmar) {
       DATOS_JSON:JSON.stringify(e.tipo === 'CORRECCION_EVENTO' ? { corrige:e.corrigeId, en:_knHora(e.en) }
         : e.tipo === 'ANULACION_EVENTO' ? { anula:e.anulaId }
         : e.tipo === 'EVENTO_LIBRE' ? { descripcion:String(e.descripcion || '').slice(0, 140) } : {}), RECIBIDO_EN:_tsAhora() });
-    idsE[id] = true;
+    idsE[id] = pid;
+  });
+  pautas.forEach(function (a) {
+    var id = String(a.id || '');
+    var ts = /^\d{4}-\d{2}-\d{2}$/.test(String(a.fecha || '')) && /^\d{2}:\d{2}$/.test(String(a.hora || ''))
+      ? String(a.fecha) + ' ' + String(a.hora) : _knHora(a.registradoEn);
+    if (!id || !ts) { invalidos++; return; }
+    if (Object.prototype.hasOwnProperty.call(idsE, id)) { if (idsE[id] !== pid) conflictos++; return; }
+    var t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
+    filasE.push({ ID_EVENTO:id, ID_CAMA:cama[1], PATIENT_ID:pid, FECHA:t.fecha, TURNO:t.turno,
+      TURNO_KEY:t.turnoKey, HORA:ts, CODIGO:'APK', FIRMA:_kaptusFirmaDe({autor:a.rutAutor},_kaptusFirmasPorCorreo()),
+      ESTADO:'vigente', DATOS_JSON:JSON.stringify({ fecha:a.fecha, hora:a.hora, resultado:a.resultado,
+        marcas:Array.isArray(a.marcas) ? a.marcas.join(',') : '', version:String(a.versionPauta || '').slice(0, 40) }),
+      RECIBIDO_EN:_tsAhora() });
+    idsE[id] = pid;
   });
   var resultado = { episodioKaptus:String(episodioId), patientId:pid,
     controlesNuevos:filasC.length, eventosNuevos:filasE.length, invalidos:invalidos,

@@ -6,7 +6,7 @@ Estado: código preparado en rama de prueba; sin despliegue ni datos reales movi
 
 La PWA móvil de Kaptus usa el `doGet`/`doPost` del Apps Script de RCE KINE con el canal `kaptus-movil-v2`. El backend nativo queda encapsulado en `KaptusNativo`; sus hojas y propiedades tienen prefijo `KN_`. El RCE conserva su entrada web y Pulse. Los controles nuevos llegan al mismo libro nativo y se reflejan en las tablas `KAPTUS_*` del RCE mediante una llamada interna. GitHub Pages solo muestra la ruta móvil al construir con `VITE_KAPTUS_SOLO_MOVIL=true`.
 
-La migración guarda las filas originales de `episodios`, `controles`, `eventos`, `apk` y `referencia` (cifrada) sin alterar sus identificadores. `usuarios` conserva las huellas PIN solo después de trasladar de forma privada `PIN_PEPPER`. Ningún control histórico actualiza `CAMAS_ESTADO` al importarse. La proyección retrospectiva a la sábana RCE requiere verificar un `PATIENT_ID` por episodio; no se infiere identidad por cama y hora.
+La migración guarda los registros únicos originales de `episodios`, `controles`, `eventos`, `apk` y `referencia` (cifrada) sin alterar sus identificadores. Los duplicados idénticos se detectan y consolidan por ID. `usuarios` conserva las huellas PIN solo después de trasladar de forma privada `PIN_PEPPER`. Ningún control histórico actualiza `CAMAS_ESTADO` al importarse. La proyección retrospectiva de controles, eventos y pautas APK a la sábana RCE requiere verificar un `PATIENT_ID` por episodio; no se infiere identidad por cama y hora.
 
 ## Ensayo en una copia
 

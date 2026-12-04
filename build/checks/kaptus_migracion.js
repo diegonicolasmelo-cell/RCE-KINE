@@ -131,7 +131,16 @@ const ext = { id: 'evento-extubacion', episodioId: 'ep-vinculado', tipo: 'EXTUBA
   registradoEn: '2026-12-01T10:15:00Z' };
 const corr = { id: 'evento-correccion', episodioId: 'ep-vinculado', tipo: 'CORRECCION_EVENTO',
   corrigeId: ext.id, en: '2026-12-01T10:30:00Z', registradoEn: '2026-12-01T11:00:00Z' };
-assert.equal(ctx.KaptusNativo.procesarPost({ ...lote, episodios: [ep], controles: [ctrl], eventos: [ext, corr] }).ok, true);
+const apk = { id: 'apk-vinculada', episodioId: 'ep-vinculado', fecha: '2026-12-01', hora: '10:45',
+  registradoEn: '2026-12-01T10:45:00Z', resultado: 'CUMPLE', marcas: [1, 0, 'NA'], versionPauta: '22' };
+assert.equal(ctx.KaptusNativo.procesarPost({ ...lote, episodios: [ep], controles: [ctrl], eventos: [ext, corr], apk: [apk] }).ok, true);
+// La planilla real trae duplicados exactos; la proyección no los considera conflicto.
+const ctrlRow = destino.hojas.KN_CONTROLES.filas.find(r => r[0] === ctrl.id);
+destino.hojas.KN_CONTROLES.filas.push(ctrlRow.slice());
+const extRow = destino.hojas.KN_EVENTOS.filas.find(r => r[0] === ext.id);
+destino.hojas.KN_EVENTOS.filas.push(extRow.slice());
+const apkRow = destino.hojas.KN_APK.filas.find(r => r[0] === apk.id);
+destino.hojas.KN_APK.filas.push(apkRow.slice());
 const proyeccion = { KAPTUS_CONTROLES: [], KAPTUS_EVENTOS: [] };
 ctx.repoLeerTodos = nombre => nombre === 'CAMAS_ESTADO' ? [{ PATIENT_ID: 'pid-ficticio' }] : proyeccion[nombre] || [];
 ctx.repoInsertarVarios = (nombre, filas) => { proyeccion[nombre].push(...filas); };
@@ -148,6 +157,8 @@ assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', true).controlesNuev
 assert.equal(proyeccion.KAPTUS_CONTROLES[0].DATOS_JSON.includes('"VENT_MODO":"NRC"'), true);
 assert.equal(proyeccion.KAPTUS_EVENTOS.find(e => e.ID_EVENTO === ext.id).CODIGO, 'EXTUBACION');
 assert.equal(proyeccion.KAPTUS_EVENTOS.find(e => e.ID_EVENTO === ext.id).HORA, '2026-12-01 10:30');
+assert.equal(proyeccion.KAPTUS_EVENTOS.find(e => e.ID_EVENTO === apk.id).CODIGO, 'APK');
+assert.equal(proyeccion.KAPTUS_EVENTOS.filter(e => e.ID_EVENTO === apk.id).length, 1);
 origen.hojas.pendientes_rce = new Hoja('pendientes_rce', [
   ['id', 'creado', 'json'],
   [ext.id, '2026-12-01', JSON.stringify({ id: ext.id, tipo: 'EVENTO', pid: 'pid-ficticio' })],
@@ -164,6 +175,6 @@ const pendientes = ctx.kaptusHistorialPendiente();
 assert.equal(pendientes.candidatosUnicos, 1);
 assert.equal(pendientes.porRevisar.find(x => x.episodioKaptus === 'ep-sin-pid').coincidenciasExactas, 1);
 proyeccion.KAPTUS_CONTROLES[0].PATIENT_ID = 'otro-pid';
-assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', false).conflictos, 1);
+assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', false).conflictos, 2);
 assert.throws(() => ctx.kaptusIntegrarHistorial('ep-vinculado', '', true), /conflictos de PATIENT_ID/);
 console.log('OK: backend aislado, historial idempotente, conflictos, continuidad PIN y API móvil');
