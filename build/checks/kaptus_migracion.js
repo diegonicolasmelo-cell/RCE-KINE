@@ -94,6 +94,9 @@ assert.equal(destino.hojas.KN_USUARIOS.filas[1][2], 'hash-viejo');
 assert.equal(ctx.kaptusMigracionVerificar(origen.id).hojas.controles.faltantes, 0);
 origen.hojas.controles.filas.push(origen.hojas.controles.filas[1].slice());
 assert.equal(ctx.kaptusMigracionVerificar(origen.id).hojas.controles.duplicadosIdenticosOrigen, 1);
+destino.hojas.KN_CONTROLES.filas.push(destino.hojas.KN_CONTROLES.filas[1].slice());
+assert.equal(ctx.kaptusMigracionVerificar(origen.id).hojas.controles.duplicadosIdenticosDestino, 1);
+destino.hojas.KN_CONTROLES.filas.pop();
 origen.hojas.controles.filas.pop();
 
 origen.hojas.controles.filas[1][3] = JSON.stringify({ ...raw, fc: 120 });

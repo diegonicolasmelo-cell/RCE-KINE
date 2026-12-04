@@ -148,12 +148,16 @@ function kaptusMigracionVerificar(origenId) {
     if (!a || !b) { salida.hojas[nombre] = { faltaHoja: true }; salida.completo = false; return; }
     var src = a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, cols).getValues() : [];
     var dst = b.getLastRow() > 1 ? b.getRange(2, 1, b.getLastRow() - 1, cols).getValues() : [];
-    var mapa = {}, origenIds = {}, repetidos = 0, repetidosOrigen = 0,
+    var mapa = {}, origenIds = {}, repetidos = 0, conflictosDestino = 0, repetidosOrigen = 0,
       conflictosOrigen = 0, faltantes = 0, distintos = 0;
     dst.forEach(function (row) {
       var id = String(row[0]);
-      if (Object.prototype.hasOwnProperty.call(mapa, id)) repetidos++;
-      mapa[id] = row.map(String).join('\u001f');
+      var firma = row.map(String).join('\u001f');
+      if (Object.prototype.hasOwnProperty.call(mapa, id)) {
+        if (mapa[id] === firma) repetidos++;
+        else conflictosDestino++;
+      }
+      mapa[id] = firma;
     });
     src.forEach(function (row) {
       var id = String(row[0]);
@@ -168,8 +172,9 @@ function kaptusMigracionVerificar(origenId) {
     });
     salida.hojas[nombre] = { origen: src.length, destino: dst.length,
       duplicadosIdenticosOrigen: repetidosOrigen, conflictosOrigen: conflictosOrigen,
-      faltantes: faltantes, distintos: distintos, duplicadosDestino: repetidos };
-    if (faltantes || distintos || repetidos || conflictosOrigen) salida.completo = false;
+      faltantes: faltantes, distintos: distintos,
+      duplicadosIdenticosDestino: repetidos, conflictosDestino: conflictosDestino };
+    if (faltantes || distintos || conflictosDestino || conflictosOrigen) salida.completo = false;
   });
   return salida;
 }
