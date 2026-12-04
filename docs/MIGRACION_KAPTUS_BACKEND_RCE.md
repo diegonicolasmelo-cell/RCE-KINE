@@ -1,6 +1,12 @@
 # Migración del backend de Kaptus al RCE KINE
 
-Estado: código preparado en rama de prueba; sin despliegue ni datos reales movidos.
+Estado: código preparado en rama de prueba; copia privada de ensayo preparada. Sin Apps Script de ensayo instalado, sin despliegue ni cambio del backend de producción.
+
+## Estado del ensayo privado
+
+Las pestañas históricas están copiadas en el libro de prueba y se conciliaron las filas nuevas observadas durante el ensayo. El proyecto Apps Script creado para la copia sigue vacío; falta instalar el paquete y ejecutar la verificación funcional. Ningún historial se ha proyectado todavía a una ficha RCE, y la PWA no apunta al ensayo. Mantener los identificadores de los libros, permisos, cifras clínicas y resultados de conciliación individual fuera del repositorio.
+
+Antes de cualquier corte, repetir la conciliación de filas nuevas y la verificación completa por ID y contenido en un periodo sin nuevas escrituras.
 
 ## Destino y alcance
 
