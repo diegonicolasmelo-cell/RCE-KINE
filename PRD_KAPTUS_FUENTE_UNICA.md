@@ -170,10 +170,28 @@ CUANDO el PC abre la evolución de un turno
 
 Ojo: el último reclamo **no** lo resuelve tener un solo servidor; lo resuelve la etapa 5 (el PC como visor sin herencia).
 
-## 9 · Preguntas abiertas para Diego
+## 9 · Decisiones de Diego (4-dic-2026)
 
-1. ¿Qué cuenta como «atención» del REM desde el celular: al menos un control en el turno, o algo más?
-2. El texto oficial de la evolución, ¿lo sigue firmando y guardando el PC, o puede salir directo del celular?
-3. Lo ya registrado en la planilla de Kaptus, ¿se trae a la base única o queda como archivo de solo lectura?
-4. ¿Desde qué mes se quiere que la estadística salga de Kaptus? (Los meses anteriores siguen saliendo de EVOLUCIONES.)
-5. Manuel también publica: ¿quién se hace cargo de revisar las diferencias del mes en paralelo?
+1. **Atención del REM:** se cuenta igual que en el RCE, porque los dos guardan lo mismo. La regla del REM no cambia;
+   solo cambia de dónde se lee.
+2. **Texto oficial:** se guarda el texto, pero **el guardado ya no vuelve a escribir los datos**, porque los datos ya
+   quedaron registrados desde el celular. O sea, «guardar la evolución» = guardar el texto (y lo que se corrigió),
+   nunca una copia de todo el turno.
+   *(Interpretado de su mensaje: «el texto oficial lo guarda… pero no guarda los datos ya que ya está guardado desde el
+   celular». Confirmar si el texto se guarda desde el celular o desde el PC.)*
+3. **Lo registrado en Kaptus:** se traen **solo los pacientes vigentes**, con su historial de controles y eventos, para
+   que no pierdan su sábana. Los pacientes nuevos y los controles nuevos van directo a la base única. Después el
+   servidor y la planilla de Kaptus **se dejan de usar**.
+
+**Consecuencias para las etapas:**
+- La etapa 1 (doble escritura) se acorta: basta con probar unos días que el canal directo funciona y luego migrar a
+  los vigentes de una vez.
+- La etapa 6 ya no es «planilla de Kaptus de solo lectura»: se deja de usar. Antes de apagarla se guarda una copia de
+  respaldo en Drive (por si hay que consultar a un egresado anterior).
+- Los egresados que solo están en la planilla de Kaptus no se migran: su registro oficial es el del RCE de ese momento.
+
+## 10 · Preguntas que quedan
+
+1. ¿Desde qué mes se quiere que la estadística salga de la base única? (Los meses anteriores siguen saliendo de EVOLUCIONES.)
+2. Manuel también publica: ¿quién revisa las diferencias del mes en paralelo?
+3. Confirmar el punto 2 de arriba: el texto oficial, ¿se guarda desde el celular, desde el PC o desde ambos?
