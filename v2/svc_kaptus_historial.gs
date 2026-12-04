@@ -61,11 +61,12 @@ function kaptusHistorialPendiente() {
     else {
       var hallazgo = destino[id] || { candidatos: {}, coincidencias: 0 };
       var lista = Object.keys(hallazgo.candidatos);
-      if (lista.length === 1) candidatosUnicos++;
+      if (lista.length === 1 && pids[lista[0]]) candidatosUnicos++;
       if (lista.length > 1) ambiguos++;
       porRevisar.push({ episodioKaptus: id, pidDeclarado: pid, cama: String(latest[id].cama || ''),
         ingreso: String(latest[id].ingresadoEn || '').slice(0, 16),
-        candidatosPorIdExacto: lista, coincidenciasExactas: hallazgo.coincidencias });
+        candidatosPorIdExacto: lista, candidatosAusentesEnRce: lista.filter(function (x) { return !pids[x]; }),
+        coincidenciasExactas: hallazgo.coincidencias });
     }
   });
   return { total: total, vinculados: vinculados, candidatosUnicos: candidatosUnicos,
