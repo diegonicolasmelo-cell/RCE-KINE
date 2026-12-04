@@ -37,15 +37,40 @@ function kaptusHistorialPendiente() {
     var id = String(ep.episodioId || ep.id || '');
     if (id && (!latest[id] || String(ep.registradoEn || '') > String(latest[id].registradoEn || ''))) latest[id] = ep;
   });
-  var total = 0, vinculados = 0, porRevisar = [];
+  // Coincidencia por ID exacto del registro ya recibido en RCE: permite
+  // proponer vínculo para revisión, sin deducir identidad de cama/fecha.
+  var destino = {};
+  [['CONTROLES', 'KAPTUS_CONTROLES', 'ID_CONTROL'], ['EVENTOS', 'KAPTUS_EVENTOS', 'ID_EVENTO']].forEach(function (partes) {
+    var porId = {};
+    repoLeerTodos(partes[1]).forEach(function (r) {
+      if (r[partes[2]] && r.PATIENT_ID) porId[String(r[partes[2]])] = String(r.PATIENT_ID);
+    });
+    _knFilas(partes[0]).forEach(function (r) {
+      var ep = String(r.episodioId || ''), pid = porId[String(r.id || '')];
+      if (!ep || !pid) return;
+      if (!destino[ep]) destino[ep] = { candidatos: {}, coincidencias: 0 };
+      destino[ep].candidatos[pid] = true;
+      destino[ep].coincidencias++;
+    });
+  });
+  var total = 0, vinculados = 0, candidatosUnicos = 0, ambiguos = 0, porRevisar = [];
   Object.keys(latest).forEach(function (id) {
     total++;
     var pid = String(latest[id].pidRce || '');
     if (pid && pids[pid]) vinculados++;
-    else porRevisar.push({ episodioKaptus: id, pidDeclarado: pid, cama: String(latest[id].cama || ''),
-      ingreso: String(latest[id].ingresadoEn || '').slice(0, 16) });
+    else {
+      var hallazgo = destino[id] || { candidatos: {}, coincidencias: 0 };
+      var lista = Object.keys(hallazgo.candidatos);
+      if (lista.length === 1) candidatosUnicos++;
+      if (lista.length > 1) ambiguos++;
+      porRevisar.push({ episodioKaptus: id, pidDeclarado: pid, cama: String(latest[id].cama || ''),
+        ingreso: String(latest[id].ingresadoEn || '').slice(0, 16),
+        candidatosPorIdExacto: lista, coincidenciasExactas: hallazgo.coincidencias });
+    }
   });
-  return { total: total, vinculados: vinculados, porRevisar: porRevisar };
+  return { total: total, vinculados: vinculados, candidatosUnicos: candidatosUnicos,
+    ambiguos: ambiguos, sinCoincidencias: porRevisar.filter(function (x) { return !x.coincidenciasExactas; }).length,
+    porRevisar: porRevisar };
 }
 
 function _knHora(iso) {

@@ -85,6 +85,9 @@ function kaptusMigrarLote(origenId, nombre, desdeFila, limite, confirmar) {
   var expected = KAPTUS_MIGRACION_HOJAS[nombre];
   var head = source.getRange(1, 1, 1, expected.length).getValues()[0].map(String);
   var destHead = target.getRange(1, 1, 1, expected.length).getValues()[0].map(String);
+  // La planilla KAPTUS csv existente tiene vacía la celda G1 de usuarios,
+  // aunque G contiene el valor opcional museo. El destino lleva el encabezado.
+  if (nombre === 'usuarios' && head[6] === '') head[6] = 'museo';
   if (head.join('|') !== expected.join('|') || destHead.join('|') !== expected.join('|')) throw new Error('Encabezados incompatibles en ' + nombre + '.');
   var fila = Math.max(2, Math.floor(Number(desdeFila) || 2));
   var n = Math.min(200, Math.max(1, Math.floor(Number(limite) || 100)));
@@ -145,7 +148,8 @@ function kaptusMigracionVerificar(origenId) {
     if (!a || !b) { salida.hojas[nombre] = { faltaHoja: true }; salida.completo = false; return; }
     var src = a.getLastRow() > 1 ? a.getRange(2, 1, a.getLastRow() - 1, cols).getValues() : [];
     var dst = b.getLastRow() > 1 ? b.getRange(2, 1, b.getLastRow() - 1, cols).getValues() : [];
-    var mapa = {}, repetidos = 0, faltantes = 0, distintos = 0;
+    var mapa = {}, origenIds = {}, repetidos = 0, repetidosOrigen = 0,
+      conflictosOrigen = 0, faltantes = 0, distintos = 0;
     dst.forEach(function (row) {
       var id = String(row[0]);
       if (Object.prototype.hasOwnProperty.call(mapa, id)) repetidos++;
@@ -153,12 +157,44 @@ function kaptusMigracionVerificar(origenId) {
     });
     src.forEach(function (row) {
       var id = String(row[0]);
+      var firma = row.map(String).join('\u001f');
+      if (Object.prototype.hasOwnProperty.call(origenIds, id)) {
+        if (origenIds[id] === firma) repetidosOrigen++;
+        else conflictosOrigen++;
+      }
+      origenIds[id] = firma;
       if (!Object.prototype.hasOwnProperty.call(mapa, id)) faltantes++;
-      else if (mapa[id] !== row.map(String).join('\u001f')) distintos++;
+      else if (mapa[id] !== firma) distintos++;
     });
     salida.hojas[nombre] = { origen: src.length, destino: dst.length,
+      duplicadosIdenticosOrigen: repetidosOrigen, conflictosOrigen: conflictosOrigen,
       faltantes: faltantes, distintos: distintos, duplicadosDestino: repetidos };
-    if (faltantes || distintos || repetidos) salida.completo = false;
+    if (faltantes || distintos || repetidos || conflictosOrigen) salida.completo = false;
   });
   return salida;
+}
+
+/** Cola anterior: sólo coteja IDs y PATIENT_ID, no la reenvía ni la borra. */
+function kaptusConciliarPendientes(origenId) {
+  var ctx = _kaptusMigracionLibros(origenId);
+  var hoja = ctx.origen.getSheetByName('pendientes_rce');
+  if (!hoja) throw new Error('No existe pendientes_rce en Kaptus anterior.');
+  var ids = { CONTROL: {}, EVENTO: {} };
+  [['CONTROL', 'KAPTUS_CONTROLES', 'ID_CONTROL'], ['EVENTO', 'KAPTUS_EVENTOS', 'ID_EVENTO']].forEach(function (p) {
+    repoLeerTodos(p[1]).forEach(function (r) { if (r[p[2]]) ids[p[0]][String(r[p[2]])] = String(r.PATIENT_ID || ''); });
+  });
+  var out = { total:0, yaRecibidos:0, faltantes:0, contradictorios:0, invalidos:0 };
+  if (hoja.getLastRow() < 2) return out;
+  hoja.getRange(2, 1, hoja.getLastRow() - 1, 3).getValues().forEach(function (r) {
+    out.total++;
+    try {
+      var item = JSON.parse(String(r[2] || ''));
+      if (!item || !ids[item.tipo] || String(r[0]) !== String(item.id)) { out.invalidos++; return; }
+      var pid = ids[item.tipo][String(item.id)];
+      if (pid === undefined) out.faltantes++;
+      else if (item.pid && String(item.pid) !== pid) out.contradictorios++;
+      else out.yaRecibidos++;
+    } catch (e) { out.invalidos++; }
+  });
+  return out;
 }

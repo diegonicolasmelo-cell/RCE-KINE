@@ -67,7 +67,7 @@ origen.hojas.controles = new Hoja('controles', [
   [raw.id, raw.episodioId, raw.registradoEn, JSON.stringify(raw)]
 ]);
 origen.hojas.usuarios = new Hoja('usuarios', [
-  ['correo', 'sal', 'hashPin', 'nombre', 'turno', 'rol', 'museo', 'tester'],
+  ['correo', 'sal', 'hashPin', 'nombre', 'turno', 'rol', '', 'tester'],
   ['colega@example.test', 'sal-vieja', 'hash-viejo', 'Colega Ficticio', 'T1', 'KINE_CLINICO', '', '']
 ]);
 assert.throws(() => ctx.kaptusMigrarLote(origen.id, 'usuarios', 2, 100, true), /continuidad del PIN/);
@@ -92,6 +92,9 @@ assert.equal(usuario.nuevos, 1);
 assert.equal(destino.hojas.KN_USUARIOS.filas[1][1], 'sal-vieja');
 assert.equal(destino.hojas.KN_USUARIOS.filas[1][2], 'hash-viejo');
 assert.equal(ctx.kaptusMigracionVerificar(origen.id).hojas.controles.faltantes, 0);
+origen.hojas.controles.filas.push(origen.hojas.controles.filas[1].slice());
+assert.equal(ctx.kaptusMigracionVerificar(origen.id).hojas.controles.duplicadosIdenticosOrigen, 1);
+origen.hojas.controles.filas.pop();
 
 origen.hojas.controles.filas[1][3] = JSON.stringify({ ...raw, fc: 120 });
 assert.equal(ctx.kaptusMigracionVerificar(origen.id).hojas.controles.distintos, 1);
@@ -145,7 +148,21 @@ assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', true).controlesNuev
 assert.equal(proyeccion.KAPTUS_CONTROLES[0].DATOS_JSON.includes('"VENT_MODO":"NRC"'), true);
 assert.equal(proyeccion.KAPTUS_EVENTOS.find(e => e.ID_EVENTO === ext.id).CODIGO, 'EXTUBACION');
 assert.equal(proyeccion.KAPTUS_EVENTOS.find(e => e.ID_EVENTO === ext.id).HORA, '2026-12-01 10:30');
+origen.hojas.pendientes_rce = new Hoja('pendientes_rce', [
+  ['id', 'creado', 'json'],
+  [ext.id, '2026-12-01', JSON.stringify({ id: ext.id, tipo: 'EVENTO', pid: 'pid-ficticio' })],
+  ['falta-control', '2026-12-01', JSON.stringify({ id: 'falta-control', tipo: 'CONTROL' })]
+]);
+assert.equal(ctx.kaptusConciliarPendientes(origen.id).yaRecibidos, 1);
+assert.equal(ctx.kaptusConciliarPendientes(origen.id).faltantes, 1);
 assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', true).controlesNuevos, 0);
+const epSinPid = { ...ep, id: 'ep-sin-pid#1', episodioId: 'ep-sin-pid', pidRce: undefined };
+const ctrlSinPid = { ...ctrl, id: 'control-sin-pid', episodioId: 'ep-sin-pid' };
+assert.equal(ctx.KaptusNativo.procesarPost({ ...lote, episodios: [epSinPid], controles: [ctrlSinPid], eventos: [] }).ok, true);
+proyeccion.KAPTUS_CONTROLES.push({ ID_CONTROL: ctrlSinPid.id, PATIENT_ID: 'pid-ficticio' });
+const pendientes = ctx.kaptusHistorialPendiente();
+assert.equal(pendientes.candidatosUnicos, 1);
+assert.equal(pendientes.porRevisar.find(x => x.episodioKaptus === 'ep-sin-pid').coincidenciasExactas, 1);
 proyeccion.KAPTUS_CONTROLES[0].PATIENT_ID = 'otro-pid';
 assert.equal(ctx.kaptusIntegrarHistorial('ep-vinculado', '', false).conflictos, 1);
 assert.throws(() => ctx.kaptusIntegrarHistorial('ep-vinculado', '', true), /conflictos de PATIENT_ID/);
