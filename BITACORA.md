@@ -8668,3 +8668,26 @@ aprobación institucional (Ley 19.628). El RUT jamás aparece en REM, tablero ni
 exportaciones. En análisis y pipelines, filtrar por `PATIENT_ID`, nunca por
 `ID_CAMA` sola — pero **en los lectores del episodio EN VIVO, no**: ahí el pid
 puede faltar y filtrar esconde datos verdaderos del paciente que está en la cama.
+
+
+---
+
+## 🚚 Un solo backend · etapa 1: el servidor del celular dentro del RCE (5-dic-2026)
+
+Diego: «migrar el backend de Kaptus a un solo backend, el del RCE, en la hoja kine versión 3.0… me urge». Se eligió el
+**traslado tal cual** antes que reescribir: `build/movil_desde_kaptus.py` convierte el `Codigo.gs` de Kaptus en
+`v2/svc_movil.gs` con un lexer mínimo (no toca strings, comentarios ni regex): prefijo `mov_` a las 78 funciones y
+variables de primer nivel (chocaban `login`, `leer`, `HOJAS`…), hojas `MOVIL_*`, Propiedades `MOVIL_*`, y
+`UrlFetchApp` → `mov_UrlFetchLocal`, que entrega a `pulseAtender` en memoria cuando el destino es `LOCAL`.
+`mov_enlaceRce_` devuelve `{url:'LOCAL', token: KAPTUS_SERVIDOR_TOKEN}`: todo pasa por las mismas validaciones del
+enlace. `cargarDotacion` NO se traslada: traía correos y nombres del equipo escritos (el repo es público).
+
+Puerta (`webapp.gs`): POST con la llave del celular (huella `MOVIL_APP_TOKEN_HASH`) o `registrarLlaves` → `movilPost`;
+lo demás a Pulse. GET con `token`/`recurso` → `movilGet`; sin ellos, el index del RCE.
+
+🪤 Las contraseñas de los colegas dependen de la «pimienta» (`PIN_PEPPER`) del proyecto de Kaptus: la migración copia
+las llaves ANTES de `mov_inicializarLibro()`, que si no crearía una nueva y dejaría todas las contraseñas inválidas.
+Las Propiedades no se pueden leer entre proyectos: `exportarLlavesParaRce()` (se pega en Kaptus) las deja en una hoja
+oculta temporal que la migración lee y borra.
+
+Guardia `backend_unico.js` (choques de nombres, privacidad, puerta, enlace interno, orden de la migración).
