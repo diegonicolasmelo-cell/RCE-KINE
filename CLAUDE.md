@@ -199,6 +199,16 @@ Mauri solo en la pantalla de carga. Esquema: `METAS_JSON`, `TS_METAS`,
 `VA_KAPTUS_JSON`, `COD_HOSPITAL`, `RESIDENTE` en CAMAS_ESTADO y `LEUCOCITOS` en
 GSA_IMPORTADAS ⇒ **`crearORepararEstructura()`** al publicar.
 
+**🚚 Un solo backend — etapa 1 PROGRAMADA (5-dic-2026, rama `backend-unico-celular-en-rce`)**: el servidor de
+Kaptus vive ahora dentro del RCE como `v2/svc_movil.gs`, **generado** por `build/movil_desde_kaptus.py` desde
+`RCE-ALMA/backend/apps-script/Codigo.gs` (traslado tal cual: prefijo `mov_`, hojas y Propiedades `MOVIL_*`, el
+enlace al RCE es una llamada interna a `pulseAtender`). `webapp.gs` deriva al celular los POST con su llave y los
+GET con `?token=`/`?recurso=`. La mudanza (`svc_movil_migracion.gs`: `movilMigrarSIMULACRO/CONFIRMAR`) trae la
+dotación, las llaves y SOLO los pacientes vigentes; en Kaptus se corre antes `exportarLlavesParaRce()`. Los
+celulares cambian solo la dirección (enlace `#config?u=…&a=…`). 🪤 Cambios futuros al servidor del celular: se
+editan en Codigo.gs y se REGENERA svc_movil.gs (o, ya apagado Kaptus, se edita svc_movil.gs y se deja de generar).
+Guardia `backend_unico.js`. Siguiente: unir `MOVIL_*` con `KAPTUS_*` y la estadística desde ahí (PRD).
+
 **🔴 El proyecto grande que viene — `PRD_KAPTUS_FUENTE_UNICA.md`**: Kaptus pasa a ser
 la fuente única del registro y el RCE el visor/corrector, con **un solo backend (el
 del RCE)**. Decisiones de Diego (4-dic): la atención del REM se cuenta igual que hoy;

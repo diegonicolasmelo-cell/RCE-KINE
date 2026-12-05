@@ -4,6 +4,9 @@
  */
 function doGet(e) {
   const page = (e && e.parameter && e.parameter.page) || '';
+  // Un solo backend (5-dic-2026): las lecturas del celular (Kaptus) llegan con ?token=… o ?recurso=…
+  const _p = (e && e.parameter) || {};
+  if ((_p.token || _p.recurso) && typeof movilGet === 'function') return movilGet(_p);
   if (page === 'spike') return _paginaSpike();
   // v2.1: index se sirve como ARCHIVO PLANO (sin plantilla ni scriptlets).
   // La compilación de plantillas demostró romper el arranque en el bootstrap
@@ -25,5 +28,10 @@ function doGet(e) {
  * más. El detalle está en svc_pulse.gs y en docs/CONTRATO_PUERTA_PULSE.md.
  */
 function doPost(e) {
+  // Un solo backend (5-dic-2026): si el pedido trae la llave del celular, lo atiende svc_movil.gs (el servidor de
+  // Kaptus trasladado). Todo lo demás sigue a la puerta de Pulse como siempre.
+  let cuerpo = null;
+  try { cuerpo = JSON.parse((e && e.postData && e.postData.contents) || ''); } catch (x) { cuerpo = null; }
+  if (typeof movilEsDelCelular === 'function' && movilEsDelCelular(cuerpo)) return movilPost(cuerpo);
   return pulsePuerta(e);
 }
