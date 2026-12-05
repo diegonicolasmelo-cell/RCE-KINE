@@ -63,6 +63,7 @@ const mig = fs.readFileSync(path.join(v2, 'svc_movil_migracion.gs'), 'utf8');
 si('la migración tiene simulacro y trae solo los vigentes', /function movilMigrarSIMULACRO/.test(mig) && /_movilVigentes/.test(mig));
 si('…y pone las llaves ANTES de crear las hojas (si no, las contraseñas dejan de servir)', mig.indexOf("props.setProperty('MOVIL_' + k") < mig.indexOf('mov_inicializarLibro();'));
 si('…y no deja un ID de planilla escrito en el código', /var MOVIL_ID_PLANILLA_KAPTUS = '';/.test(mig));
+si('modo simple: sin llaves de Kaptus, las contraseñas quedan en blanco (la app pide crear una) y hay llave nueva', /conPimienta \? f : f\.map/.test(mig) && /function movilNuevaLlaveApp/.test(mig) && /if \(llavesH\) origen\.deleteSheet/.test(mig));
 
 console.log(fallos ? '\n❌ ' + fallos + ' FALLOS' : '\n✅ un solo backend: en orden');
 process.exit(fallos ? 1 : 0);
