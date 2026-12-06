@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.17-sabana-media-pantalla">
+<meta name="rce-version" content="7.18-ctaf-sin-vol-min">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5749,7 +5749,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.16-eventos-en-linea]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.18-ctaf-sin-vol-min]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -6854,8 +6854,11 @@ function _e2VentResumen(){
   const vt=val('r_vt'), fr=val('r_fr');
   const l2=[vt?'<span>VT <b>'+_escSt(vt)+'</b>'+mlkg+'</span>':'', it('FR',fr), it('PS',val('r_ps')), it('PEEP',val('r_peep')), it('IPAP',val('r_ipap')), it('EPAP',val('r_epap')),
     it('Flujo',val('r_flujo'),' L/min'), it('O₂',val('r_litros'),' L/min'), it('FiO₂',val('r_fio2'),'%'), it('SpO₂',val('r_spo2'),'%')].join('');
+  // 6-dic-2026 (Manuel: «en CTAF me aparece volumen minuto, parámetro no evaluable en CTAF ni CNAF»): el Vol. min
+  // y el Tobin vienen del ÚLTIMO control del celular, que puede ser de otro soporte; solo se muestran en VM o VNI.
+  const conVent=sop==='VM'||sop==='VNI';
   const l3=[it('Pmax',val('r_pmax')), ctrl&&!asinc?it('Ppl',val('r_ppl')):'', ctrl&&!asinc?it('ΔP',d.CALC_DP):'', ctrl&&!asinc?it('Cest',d.CALC_CESR):'',
-    it('Vol. min',d.CALC_VOL_MIN), !ctrl?it('Tobin',d.CALC_TOBIN):''].join('');
+    conVent?it('Vol. min',d.CALC_VOL_MIN):'', conVent&&!ctrl?it('Tobin',d.CALC_TOBIN):''].join('');
   const gsa=$('cGSA')?.checked ? [it('pH',val('fGsaPh')),it('PaO₂',val('fGsaPao2')),it('PaCO₂',val('fGsaPaco2')),it('HCO₃',val('fGsaHco3')),it('Lactato',val('fGsaLact'))].join('') : '';
   const pafi=val('r_pafi');
   const html=on
