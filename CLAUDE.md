@@ -205,8 +205,10 @@ Kaptus vive ahora dentro del RCE como `v2/svc_movil.gs`, **generado** por `build
 enlace al RCE es una llamada interna a `pulseAtender`). `webapp.gs` deriva al celular los POST con su llave y los
 GET con `?token=`/`?recurso=`. La mudanza (`svc_movil_migracion.gs`: `movilMigrarSIMULACRO/CONFIRMAR`) trae la
 dotación, las llaves y SOLO los pacientes vigentes; en Kaptus se corre antes `exportarLlavesParaRce()`. Los
-celulares cambian solo la dirección (enlace `#config?u=…&a=…`). 🪤 Cambios futuros al servidor del celular: se
-editan en Codigo.gs y se REGENERA svc_movil.gs (o, ya apagado Kaptus, se edita svc_movil.gs y se deja de generar).
+celulares cambian solo la dirección (enlace `#config?u=…&a=…`). 🔴 **Desde el 6-dic-2026 `v2/svc_movil.gs` ES
+la fuente** (Diego: «RCE-ALMA debe quedar de lado»): se edita directo aquí. `build/movil_desde_kaptus.py` y el
+`Codigo.gs` de RCE-ALMA **ya no se usan** — no regenerar (pisaría los cambios hechos aquí). La app del celular se muda
+a un repositorio nuevo y limpio (opción A, 6-dic); RCE-ALMA queda archivado.
 Guardia `backend_unico.js`. Siguiente: unir `MOVIL_*` con `KAPTUS_*` y la estadística desde ahí (PRD).
 
 **🔴 El proyecto grande que viene — `PRD_KAPTUS_FUENTE_UNICA.md`**: Kaptus pasa a ser
