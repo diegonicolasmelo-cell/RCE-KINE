@@ -6994,6 +6994,13 @@ function gsaPegarCama(datos, ctx) {
       let n = 0;
       CL.forEach(function (k) { const x = Number(v[k]); if (v[k] !== '' && v[k] !== null && v[k] !== undefined && isFinite(x)) { fila[k] = x; n++; } });
       if (!n) return err('No llegó ningún valor del informe.', ERR.VALIDACION);
+      // 6-dic-2026 (Diego: «el gas se guardaba dos veces»): el MISMO informe (mismo paciente, fecha, hora y valores)
+      // pegado de nuevo no crea otra fila; se responde con la que ya estaba.
+      const ya = repoLeerTodos('GSA_IMPORTADAS', 'PATIENT_ID', String(cama.PATIENT_ID)).find(function (g) {
+        return String(g.FECHA).slice(0, 10) === fecha && String(g.HORA).slice(0, 5) === hora && String(g.ESTADO) === 'ok' &&
+          Object.keys(fila).every(function (k) { return Number(g[k]) === fila[k]; });
+      });
+      if (ya) return ok({ entidad: 'GSA_IMPORTADAS', accion: 'laboratorio ya guardado cama ' + idCama, id: String(ya.ID_GSA), n: n, repetido: true });
       const tl = turnoLogicoServidor(fecha, hora);
       const quien = (ctx && ctx.firma) ? ctx.firma : 'la unidad';
       const id = 'pegado-' + Utilities.getUuid();
