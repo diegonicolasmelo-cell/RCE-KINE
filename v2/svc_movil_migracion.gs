@@ -104,9 +104,10 @@ function movilNuevaLlaveApp() {
   const props = PropertiesService.getScriptProperties();
   props.setProperty('MOVIL_APP_TOKEN_HASH', mov_sha256Hex(llave));
   props.deleteProperty('MOVIL_APP_TOKEN');
-  const url = ScriptApp.getService().getUrl() || '<URL /exec del RCE>';
-  Logger.log('Llave de los celulares (cópiala ahora, no se vuelve a mostrar):\n' + llave +
-    '\n\nEnlace para cada celular:\nhttps://<dirección de la app>/#config?u=' + encodeURIComponent(url) + '&a=' + llave);
+  // 6-dic-2026: desde el editor, ScriptApp.getService().getUrl() devuelve la dirección /dev (solo sirve al dueño): no
+  // se usa. La dirección va escrita a mano: la /exec de la implementación vigente.
+  Logger.log('Llave de los celulares (cópiala ahora, no se vuelve a mostrar y NO la compartas en chats ni capturas):\n' + llave +
+    '\n\nEnlace para cada celular (reemplaza lo que va entre < >):\nhttps://<dirección de la app>/#config?u=<dirección /exec de la implementación vigente>&a=' + llave);
   mov_registrarAuditoria('', 'llave_app_nueva', '');
   return { ok: true };
 }
