@@ -11,6 +11,11 @@ Uso: python3 build/movil_desde_kaptus.py <ruta a Codigo.gs> [salida]
 """
 import re, sys
 
+# 6-dic-2026: RETIRADO. v2/svc_movil.gs es la fuente y se edita directo; regenerar pisaría esos cambios.
+if '--forzar-regenerar' not in sys.argv:
+    sys.exit('RETIRADO (6-dic-2026): v2/svc_movil.gs se edita directo. Ver CLAUDE.md, «Un solo backend».')
+sys.argv = [a for a in sys.argv if a != '--forzar-regenerar']
+
 src = open(sys.argv[1], encoding='utf-8').read()
 out_path = sys.argv[2] if len(sys.argv) > 2 else 'v2/svc_movil.gs'
 
