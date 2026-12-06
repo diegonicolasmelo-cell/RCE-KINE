@@ -344,7 +344,13 @@ const idPend = pend[0].ID_GSA;
   const g = DB.GSA_IMPORTADAS.find(x => x.ID_GSA === (r.data || {}).id) || {};
   if (!r.ok) console.log('ERR', JSON.stringify(r));
   eq('pegado en la tarjeta: queda emparejado al paciente con PCR, lactato y leucocitos', [r.ok, g.PATIENT_ID, g.ESTADO, g.PCR, g.LACTATO, g.LEUCOCITOS], [true, 'pid-cama8', 'ok', 120, 1.2, 14.2]);
-  si('a una cama vacía no se pega', !gsaPegarCama({ idCama: '12', valores: { PH: 7.4 } }, {}).ok); }
+  si('a una cama vacía no se pega', !gsaPegarCama({ idCama: '12', valores: { PH: 7.4 } }, {}).ok);
+  // 6-dic-2026 (Diego: «el gas se guardaba dos veces»): pegar de nuevo el MISMO informe no crea otra fila.
+  const antes = DB.GSA_IMPORTADAS.length;
+  const r2 = gsaPegarCama({ idCama: '8', fecha: '2026-09-04', hora: '04:10', valores: { PH: 7.41, PCR: 120, LACTATO: 1.2, LEUCOCITOS: 14.2 } }, { firma: 'DMV' });
+  eq('el mismo informe pegado dos veces: una sola fila, y avisa que ya estaba', [DB.GSA_IMPORTADAS.length - antes, r2.ok, (r2.data || {}).repetido, (r2.data || {}).id], [0, true, true, (r.data || {}).id]);
+  const r3 = gsaPegarCama({ idCama: '8', fecha: '2026-09-04', hora: '10:30', valores: { PH: 7.38 } }, { firma: 'DMV' });
+  eq('otro gas (otra hora) sí se guarda', [DB.GSA_IMPORTADAS.length - antes, !!(r3.data || {}).repetido], [1, false]); }
 si('sin cama no se asigna', !gsaAsignar({ idGsa: idPend, idCama: '' }, {}).ok);
 si('a una cama vacía tampoco', !gsaAsignar({ idGsa: idPend, idCama: '12' }, {}).ok);
 si('un gas que no existe tampoco', !gsaAsignar({ idGsa: 'nope', idCama: '3' }, {}).ok);

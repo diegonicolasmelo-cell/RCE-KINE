@@ -14728,8 +14728,13 @@ function labUsar(){
   const L=_labLeido; if(!L) return; const v=L.valores;
   // Desde la tarjeta de la cama: va directo a la hoja diaria del paciente (como los gases del PDF).
   if(_labCama){ const id=_labCama;
-    api('GSA_PEGAR',{idCama:id, fecha:L.fecha||'', hora:L.hora||'', valores:v}).then(()=>{ _labLeido=null; labCerrar(); toast('🧪 Laboratorio guardado en la hoja diaria · cama '+id); })
-      .catch(e=>toast('⚠️ No se pudo guardar el laboratorio: '+((e&&e.message)||e)));
+    // 6-dic-2026 (Diego: «el gas se guardaba dos veces»): mientras el servidor responde, el botón queda apagado; un
+    // segundo clic ya no manda otro guardado.
+    const b=$('labUsar'); if(b){ if(b.dataset.guardando) return; b.dataset.guardando='1'; b.disabled=true; b.textContent='Guardando…'; }
+    const listo=()=>{ if(b){ delete b.dataset.guardando; b.disabled=false; b.textContent='Guardar en la hoja diaria'; } };
+    api('GSA_PEGAR',{idCama:id, fecha:L.fecha||'', hora:L.hora||'', valores:v}).then(r=>{ listo(); _labLeido=null; labCerrar();
+        toast(r&&r.repetido ? '🧪 Ese laboratorio ya estaba guardado · cama '+id : '🧪 Laboratorio guardado en la hoja diaria · cama '+id); })
+      .catch(e=>{ listo(); toast('⚠️ No se pudo guardar el laboratorio: '+((e&&e.message)||e)); });
     return; }
   const pon=(id,x)=>{ const e=$(id); if(e && x!==undefined){ e.value=String(x); e.dispatchEvent(new Event('input',{bubbles:true})); } };
   const gas=['PH','PACO2','PAO2','HCO3','EB','LACTATO','SATO2','PAFI'].some(k=>v[k]!==undefined);
