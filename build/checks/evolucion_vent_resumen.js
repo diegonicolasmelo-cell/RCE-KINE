@@ -52,6 +52,16 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   await p.waitForTimeout(1500);
   const B = await p.evaluate(() => $('e2VentRes').innerText.replace(/\s+/g, ' '));
   eq('CPAP/PS: sin ΔP ni Cest (no hay meseta), con Tobin', [/ΔP/.test(B), /Cest/.test(B), /Tobin 62/.test(B)], [false, false, true]);
+  // 6-dic-2026 (Manuel, cama 17): en CTAF el Vol. min no se evalúa; aunque el celular lo traiga de otro control, no sale.
+  // Y el flujo del alto flujo llena «Flujo L/m» (VENT_FLUJO).
+  await p.evaluate(() => {
+    window._EVO = { actual: null, previa: { ID_CAMA: '4', PATIENT_ID: 'p4', TURNO_KEY: '2026-08-08-Noche', VENT_VIA_AEREA: 'TQT', VENT_SOPORTE: 'Oxigenoterapia/OAF', VENT_MODO: 'CTAF' },
+      kaptus: { hora: '10:40', datos: { VENT_VIA_AEREA: 'TQT', VENT_SOPORTE: 'Oxigenoterapia/OAF', VENT_MODO: 'CTAF', VENT_FLUJO: 50, VENT_FIO2: 40, VENT_FR: 22, CALC_VOL_MIN: 9, CALC_TOBIN: 55 }, eventos: [] } };
+    DB = [{ ID_CAMA: '4', OCUPADA: true, PATIENT_ID: 'p4', NOMBRE: 'Prueba', VIA_AEREA: 'TQT', SOPORTE: 'Oxigenoterapia/OAF' }]; abrirPanel('4', false);
+  });
+  await p.waitForTimeout(1500);
+  const C = await p.evaluate(() => ({ t: $('e2VentRes').innerText.replace(/\s+/g, ' '), flujo: v('r_flujo') }));
+  eq('CTAF: con flujo, sin Vol. min ni Tobin', [/CTAF/.test(C.t), /Flujo 50/.test(C.t), C.flujo, /Vol\. min/.test(C.t), /Tobin/.test(C.t)], [true, true, '50', false, false]);
   eq('sin errores de página', errs, []);
   await b.close();
   console.log(fails.length ? '\n❌ ' + fails.length + ' fallas' : '\n✅ Ventilación en resumen: todo en orden');
