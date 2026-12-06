@@ -830,6 +830,8 @@ function _kaptusCenso(camas) {
       edad: edad >= 0 && edad <= 120 ? edad : null,
       // Fecha de etiqueta de cada filtro (28-nov-2026): editada en el RCE, vuelve al celular.
       filtros: { hme: dia(c.DISP_HME_FECHA), tc: dia(c.DISP_TC_FECHA), hepa: dia(c.DISP_HEPA_FECHA) },
+      // 6-dic-2026: residente a cargo de ESTE episodio (R1, R2…), para ordenar las tarjetas del médico. Vacío si no hay.
+      residente: /^R\d{1,2}$/.test(String(c.RESIDENTE || '').trim().toUpperCase()) ? String(c.RESIDENTE).trim().toUpperCase() : '',
     });
   });
   return out;
@@ -1380,4 +1382,45 @@ function _kaptusModoACama(idCama, pid, d, ts) {
   const ref = [String(c.TS_INICIO_VA || '').slice(0, 16), String(c.TS_INICIO_SOPORTE || '').slice(0, 16)].sort().pop() || '';
   if (ref && String(ts).slice(0, 16) < ref) return;
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), { MODO: modo.slice(0, 40) });
+}
+
+
+/**
+ * accion 'examenesKaptus' (servidor del celular → RCE, 6-dic-2026): los exámenes de UN episodio (pid) para la pestaña
+ * «Exámenes» del celular: gases y laboratorio importados o pegados (GSA_IMPORTADAS) y los gases anotados en las
+ * evoluciones. Se buscan por EPISODIO, nunca por cama: una cama reutilizada no muestra los exámenes de otro paciente.
+ * Sin nombre ni RUT. cuerpo: { token, pid }.
+ */
+function kaptusExamenes(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var pid = String((cuerpo && cuerpo.pid) || '');
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(pid)) return { ok: false, error: 'SIN_VINCULO' };
+  var num = function (x) { var k = parseFloat(String(x == null ? '' : x).replace(',', '.')); return isFinite(k) ? k : null; };
+  var MAPA = { ph: 'PH', paco2: 'PACO2', pao2: 'PAO2', hco3: 'HCO3', eb: 'EB', sao2: 'SATO2', fio2: 'FIO2', pafi: 'PAFI', lact: 'LACTATO',
+    hb: 'HB', hto: 'HTO', leuco: 'LEUCOCITOS', plaq: 'PLAQUETAS', pcr: 'PCR', inr: 'INR', k: 'K', na: 'NA', glic: 'GLICEMIA' };
+  var tomas = [];
+  try {
+    repoLeerTodos('GSA_IMPORTADAS', 'PATIENT_ID', pid).forEach(function (g) {
+      if (String(g.ESTADO) !== 'ok') return;
+      var v = {}, n = 0;
+      Object.keys(MAPA).forEach(function (k) { var x = num(g[MAPA[k]]); if (x !== null) { v[k] = x; n++; } });
+      if (!n) return;
+      tomas.push({ fecha: String(_statISO(g.FECHA) || String(g.FECHA || '').slice(0, 10)), hora: String(g.HORA || '').slice(0, 5),
+        origen: /^pegado/.test(String(g.ID_GSA || '')) ? 'pegado' : 'lab', v: v });
+    });
+  } catch (e) { /* sin hoja de gases */ }
+  try {
+    var EV = { ph: 'GSA_PH', paco2: 'GSA_PACO2', pao2: 'GSA_PAO2', hco3: 'GSA_HCO3', eb: 'GSA_EB', sao2: 'GSA_SAO2', fio2: 'GSA_FIO2', lact: 'GSA_LACTATO' };
+    repoLeerTodos('EVOLUCIONES', 'PATIENT_ID', pid).forEach(function (e) {
+      if (!esVerdadero(e.GSA_TOMADA)) return;
+      var v = {}, n = 0;
+      Object.keys(EV).forEach(function (k) { var x = num(e[EV[k]]); if (x !== null) { v[k] = x; n++; } });
+      if (!n) return;
+      tomas.push({ fecha: String(e.TURNO_KEY || '').slice(0, 10), hora: String(e.GSA_HORA || '').slice(0, 5), origen: 'evolucion', v: v });
+    });
+  } catch (e) { /* sin evoluciones */ }
+  tomas.sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? -1 : 1; });
+  return { ok: true, tomas: tomas.slice(-200) };
 }

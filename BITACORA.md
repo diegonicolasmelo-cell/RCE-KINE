@@ -8691,3 +8691,11 @@ Las Propiedades no se pueden leer entre proyectos: `exportarLlavesParaRce()` (se
 oculta temporal que la migración lee y borra.
 
 Guardia `backend_unico.js` (choques de nombres, privacidad, puerta, enlace interno, orden de la migración).
+
+## 6-dic-2026 · Perfil médico en Kaptus (rama `backend-unico-celular-en-rce`)
+- `_kaptusCenso` manda `residente` (R1/R2/R3 validado; vacío si no hay, nunca se inventa).
+- `kaptusExamenes` (acción `examenesKaptus` por el enlace): exámenes **por episodio** (pid),
+  de GSA_IMPORTADAS en estado ok + GSA_TOMADA de EVOLUCIONES; nunca los del paciente anterior
+  de la misma cama. Guardia `kaptus_enlace.js` bloque 31.
+- `svc_movil.gs` regenerado: el servidor del celular rechaza controles/episodios del médico y
+  APACHE II/SOFA/Charlson hechos por no médicos (desde el corte 7-dic-2026).

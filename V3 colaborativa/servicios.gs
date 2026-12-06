@@ -8123,6 +8123,8 @@ function _kaptusCenso(camas) {
       edad: edad >= 0 && edad <= 120 ? edad : null,
       // Fecha de etiqueta de cada filtro (28-nov-2026): editada en el RCE, vuelve al celular.
       filtros: { hme: dia(c.DISP_HME_FECHA), tc: dia(c.DISP_TC_FECHA), hepa: dia(c.DISP_HEPA_FECHA) },
+      // 6-dic-2026: residente a cargo de ESTE episodio (R1, R2…), para ordenar las tarjetas del médico. Vacío si no hay.
+      residente: /^R\d{1,2}$/.test(String(c.RESIDENTE || '').trim().toUpperCase()) ? String(c.RESIDENTE).trim().toUpperCase() : '',
     });
   });
   return out;
@@ -8676,6 +8678,47 @@ function _kaptusModoACama(idCama, pid, d, ts) {
 }
 
 
+/**
+ * accion 'examenesKaptus' (servidor del celular → RCE, 6-dic-2026): los exámenes de UN episodio (pid) para la pestaña
+ * «Exámenes» del celular: gases y laboratorio importados o pegados (GSA_IMPORTADAS) y los gases anotados en las
+ * evoluciones. Se buscan por EPISODIO, nunca por cama: una cama reutilizada no muestra los exámenes de otro paciente.
+ * Sin nombre ni RUT. cuerpo: { token, pid }.
+ */
+function kaptusExamenes(cuerpo) {
+  var llave = PropertiesService.getScriptProperties().getProperty('KAPTUS_SERVIDOR_TOKEN');
+  if (!llave || !kaptusEnlaceActivo()) return { ok: false, error: 'ENLACE_APAGADO' };
+  if (String((cuerpo && cuerpo.token) || '') !== llave) return { ok: false, error: 'TOKEN_INVALIDO' };
+  var pid = String((cuerpo && cuerpo.pid) || '');
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(pid)) return { ok: false, error: 'SIN_VINCULO' };
+  var num = function (x) { var k = parseFloat(String(x == null ? '' : x).replace(',', '.')); return isFinite(k) ? k : null; };
+  var MAPA = { ph: 'PH', paco2: 'PACO2', pao2: 'PAO2', hco3: 'HCO3', eb: 'EB', sao2: 'SATO2', fio2: 'FIO2', pafi: 'PAFI', lact: 'LACTATO',
+    hb: 'HB', hto: 'HTO', leuco: 'LEUCOCITOS', plaq: 'PLAQUETAS', pcr: 'PCR', inr: 'INR', k: 'K', na: 'NA', glic: 'GLICEMIA' };
+  var tomas = [];
+  try {
+    repoLeerTodos('GSA_IMPORTADAS', 'PATIENT_ID', pid).forEach(function (g) {
+      if (String(g.ESTADO) !== 'ok') return;
+      var v = {}, n = 0;
+      Object.keys(MAPA).forEach(function (k) { var x = num(g[MAPA[k]]); if (x !== null) { v[k] = x; n++; } });
+      if (!n) return;
+      tomas.push({ fecha: String(_statISO(g.FECHA) || String(g.FECHA || '').slice(0, 10)), hora: String(g.HORA || '').slice(0, 5),
+        origen: /^pegado/.test(String(g.ID_GSA || '')) ? 'pegado' : 'lab', v: v });
+    });
+  } catch (e) { /* sin hoja de gases */ }
+  try {
+    var EV = { ph: 'GSA_PH', paco2: 'GSA_PACO2', pao2: 'GSA_PAO2', hco3: 'GSA_HCO3', eb: 'GSA_EB', sao2: 'GSA_SAO2', fio2: 'GSA_FIO2', lact: 'GSA_LACTATO' };
+    repoLeerTodos('EVOLUCIONES', 'PATIENT_ID', pid).forEach(function (e) {
+      if (!esVerdadero(e.GSA_TOMADA)) return;
+      var v = {}, n = 0;
+      Object.keys(EV).forEach(function (k) { var x = num(e[EV[k]]); if (x !== null) { v[k] = x; n++; } });
+      if (!n) return;
+      tomas.push({ fecha: String(e.TURNO_KEY || '').slice(0, 10), hora: String(e.GSA_HORA || '').slice(0, 5), origen: 'evolucion', v: v });
+    });
+  } catch (e) { /* sin evoluciones */ }
+  tomas.sort(function (a, b) { return (a.fecha + a.hora) < (b.fecha + b.hora) ? -1 : 1; });
+  return { ok: true, tomas: tomas.slice(-200) };
+}
+
+
 // ════════════════════════════════════════════════════════════════════
 // ── svc_movil.gs ──
 // ════════════════════════════════════════════════════════════════════
@@ -8879,6 +8922,8 @@ function mov_procesarPost(cuerpo) {
       return mov_fichaEquipoEnRce(cuerpo.correo, cuerpo.equipo, cuerpo.serie, cuerpo.confirmar);
     case "misCamas":
       return mov_misCamasEnRce(cuerpo.correo, cuerpo.camas);
+    case "examenes":
+      return mov_examenesDesdeRce(cuerpo.pid);
     case "guardarHistoria":
       return mov_historiaHaciaRce(cuerpo.correo, cuerpo.cama, cuerpo.texto);
     default:
@@ -9207,6 +9252,48 @@ function mov_autorSoloLectura_(cuerpo) {
   return "";
 }
 
+/** Escalas que solo completa el médico. Espejo de ESCALAS_SOLO_MEDICO en src/core/evaluaciones.ts. */
+var mov_ESCALAS_SOLO_MEDICO = ["APACHE_II", "SOFA", "CHARLSON"];
+/** Desde aquí, una de esas escalas firmada por otro perfil se rechaza (lo anterior queda como estaba). */
+var mov_CORTE_SOLO_MEDICO = "2026-12-07T00:00:00.000Z";
+
+function mov_esSoloMedico_(ev) {
+  return !!ev && (ev.tipo === "HISTORIA_MEDICA" || (ev.tipo === "EVALUACION_PUNTUAL" && mov_ESCALAS_SOLO_MEDICO.indexOf(String(ev.escala || "")) !== -1));
+}
+
+/**
+ * Qué puede subir cada perfil (6-dic-2026). Médico: solo eventos de su historia clínica y de sus tres escalas (y su
+ * traducción al RCE como «EVALUACION»); ni episodios, ni controles, ni APK. Los demás: todo, menos esas cuatro cosas.
+ * Devuelve null si el lote vale; si no, { error, autor, detalle }.
+ */
+function mov_rechazoPorPerfil_(cuerpo) {
+  var medicos = {};
+  var d = [];
+  try { d = mov_leerDotacion(); } catch (e) { d = []; }
+  for (var i = 0; i < d.length; i++) if (d[i].rol.indexOf("MED") === 0 || d[i].rol.indexOf("MÉD") === 0) medicos[d[i].correo] = true;
+  var autorDe = function (f) { return mov_normalizarCorreo(f.rutAutor || f.rutTitular || f.autor || ""); };
+  var tablas = ["episodios", "controles", "apk"];
+  for (var t = 0; t < tablas.length; t++) {
+    var filas = cuerpo[tablas[t]] || [];
+    for (var j = 0; j < filas.length; j++) { var a = autorDe(filas[j] || {}); if (a && medicos[a]) return { error: "SOLO_LECTURA", autor: a, detalle: tablas[t] }; }
+  }
+  var evs = cuerpo.eventos || [];
+  for (var k = 0; k < evs.length; k++) {
+    var ev = evs[k] || {};
+    var au = autorDe(ev);
+    var soloMed = mov_esSoloMedico_(ev);
+    if (au && medicos[au] && !soloMed) return { error: "SOLO_LECTURA", autor: au, detalle: String(ev.tipo || "") };
+    if (soloMed && !(au && medicos[au]) && String(ev.registradoEn || "") >= mov_CORTE_SOLO_MEDICO) return { error: "SOLO_MEDICO", autor: au, detalle: String(ev.tipo || "") + " " + String(ev.escala || "") };
+  }
+  var rce = cuerpo.paraRce || [];
+  for (var q = 0; q < rce.length; q++) {
+    var it = rce[q] || {};
+    var ar = mov_normalizarCorreo(it.autor || "");
+    if (ar && medicos[ar] && String(it.evento || "") !== "EVALUACION") return { error: "SOLO_LECTURA", autor: ar, detalle: "paraRce " + String(it.evento || it.tipo || "") };
+  }
+  return null;
+}
+
 function mov_sincronizar(cuerpo) {
   var hallazgos = mov_validarSinIdentidad({
     episodios: cuerpo.episodios,
@@ -9223,10 +9310,12 @@ function mov_sincronizar(cuerpo) {
 
   // Médico UCI (24-nov-2026): perfil de SOLO LECTURA. La app no le muestra cómo registrar, pero el
   // candado vive aquí: un registro firmado por un médico no se guarda.
-  var medico = mov_autorSoloLectura_(cuerpo);
-  if (medico) {
-    mov_registrarAuditoria(medico, "rechazo_solo_lectura", "");
-    return { ok: false, error: "SOLO_LECTURA" };
+  // 6-dic-2026: el médico ya no es solo lectura en todo. Registra su historia clínica y sus tres escalas
+  // (APACHE II, SOFA, Charlson); nada más. Y esas cuatro cosas solo las registra el médico.
+  var perfil = mov_rechazoPorPerfil_(cuerpo);
+  if (perfil) {
+    mov_registrarAuditoria(perfil.autor, perfil.error === "SOLO_MEDICO" ? "rechazo_solo_medico" : "rechazo_solo_lectura", perfil.detalle || "");
+    return { ok: false, error: perfil.error };
   }
 
   var resultado;
@@ -9718,7 +9807,9 @@ function mov_historiasDesdeRce(camas) {
     censo.push({ cama: nc, ocupada: true, pid: pidC, ingreso: tsOk(c.ingreso), va: String(c.va || "").slice(0, 12), calibre: String(c.calibre || "").slice(0, 6),
       cm: String(c.cm || "").slice(0, 6), vaDesde: tsOk(c.vaDesde), sexo: c.sexo === "M" || c.sexo === "F" ? c.sexo : "",
       talla: tallaC >= 100 && tallaC <= 230 ? tallaC : null, edad: edadC >= 0 && edadC <= 120 ? edadC : null,
-      filtros: (function (f) { f = f || {}; var d = function (x) { x = String(x || ""); return /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ""; }; return { hme: d(f.hme), tc: d(f.tc), hepa: d(f.hepa) }; })(c.filtros) });
+      filtros: (function (f) { f = f || {}; var d = function (x) { x = String(x || ""); return /^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ""; }; return { hme: d(f.hme), tc: d(f.tc), hepa: d(f.hepa) }; })(c.filtros),
+      // 6-dic-2026: residente a cargo del episodio (R1, R2…), para ordenar las tarjetas del médico.
+      residente: /^R\d{1,2}$/.test(String(c.residente || "")) ? String(c.residente) : "" });
   }
   if (censo.length) res.censo = censo;
   // Las direcciones de Synapse y del laboratorio (cobas) viven en la CONFIG del RCE, nunca en el código.
@@ -9729,6 +9820,40 @@ function mov_historiasDesdeRce(camas) {
 }
 
 /** Desde el editor: pide al RCE las historias de las camas 1 a 20 y muestra que contesta. */
+/**
+ * Exámenes de UN episodio del RCE (6-dic-2026): gases y laboratorio para la pestaña «Exámenes». Se piden por el
+ * identificador del episodio (pid), nunca por cama. No se guardan aquí.
+ */
+function mov_examenesDesdeRce(pid) {
+  var enlace = mov_enlaceRce_();
+  if (!enlace) return { ok: true, tomas: [], estado: "apagado" };
+  pid = String(pid || "");
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(pid)) return { ok: false, error: "SIN_VINCULO" };
+  var r = mov_UrlFetchLocal.fetch(enlace.url, {
+    method: "post",
+    contentType: "text/plain;charset=utf-8",
+    payload: JSON.stringify({ accion: "examenesKaptus", token: enlace.token, pid: pid }),
+    muteHttpExceptions: true,
+    followRedirects: true
+  });
+  var resp = null;
+  if (r.getResponseCode() === 200) { try { resp = JSON.parse(r.getContentText()); } catch (e) { resp = null; } }
+  if (!resp) return { ok: false, error: "RCE_SIN_RESPUESTA" };
+  if (resp.ok !== true) return { ok: false, error: "RCE_" + String(resp.error || "ERROR") };
+  var claves = ["ph", "paco2", "pao2", "hco3", "eb", "sao2", "fio2", "pafi", "lact", "hb", "hto", "leuco", "plaq", "pcr", "inr", "k", "na", "glic"];
+  var tomas = [];
+  var ts = resp.tomas || [];
+  for (var i = 0; i < ts.length && tomas.length < 200; i++) {
+    var t = ts[i] || {};
+    var f = String(t.fecha || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) continue;
+    var v = {};
+    for (var k = 0; k < claves.length; k++) { var x = Number((t.v || {})[claves[k]]); if (t.v && t.v[claves[k]] !== null && t.v[claves[k]] !== undefined && isFinite(x)) v[claves[k]] = x; }
+    tomas.push({ fecha: f, hora: /^\d{2}:\d{2}$/.test(String(t.hora || "")) ? String(t.hora) : "", origen: ["lab", "pegado", "evolucion"].indexOf(t.origen) !== -1 ? t.origen : "lab", v: v });
+  }
+  return { ok: true, tomas: tomas };
+}
+
 function mov_probarHistoriasRce() {
   var enlace = mov_enlaceRce_();
   if (!enlace) { Logger.log("Enlace APAGADO en Kaptus: faltan RCE_URL y/o RCE_TOKEN en Propiedades del script."); return; }
@@ -11445,6 +11570,7 @@ function pulseAtender(cuerpo) {
     if (cuerpo && cuerpo.accion === 'misCamas') return kaptusMisCamas(cuerpo);
     if (cuerpo && cuerpo.accion === 'guardarHistoria') return kaptusGuardarHistoria(cuerpo);
     if (cuerpo && cuerpo.accion === 'correccionesEventos') return kaptusCorreccionesEventos(cuerpo);
+    if (cuerpo && cuerpo.accion === 'examenesKaptus') return kaptusExamenes(cuerpo);
     if (!pulseActivo()) return { ok: false, error: 'PUERTA_CERRADA' };
     const props = PropertiesService.getScriptProperties();
     const tokApp = props.getProperty('PULSE_APP_TOKEN');

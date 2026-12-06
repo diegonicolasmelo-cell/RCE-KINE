@@ -424,5 +424,20 @@ eq('…con el motivo y el destino del celular', [arch7.MOTIVO_EGRESO, arch7.DEST
 eq('…y borra historia, metas, fase, plan y la vía del celular', [cama(7).HISTORIA_ENTREGA, cama(7).METAS_JSON, cama(7).TS_METAS, cama(7).VA_KAPTUS_JSON], ['', '', '', '']);
 eq('el egreso no queda como evento en la sábana', (DB.KAPTUS_EVENTOS || []).filter(x => x.CODIGO === 'EGRESO').length, 0);
 
+console.log('\n31 · Perfil médico (6-dic-2026): R del episodio en el censo y exámenes por episodio');
+Object.assign(cama(9), { OCUPADA: true, PATIENT_ID: 'pid-9-aaaa', VIA_AEREA: 'TOT', SOPORTE: 'VM', FECHA_INGRESO: hace(2), TS_INGRESO: hace(2) + ' 10:00', RESIDENTE: 'r2' });
+Object.assign(cama(10), { OCUPADA: true, PATIENT_ID: 'pid-10-bbbb', VIA_AEREA: 'Natural', SOPORTE: 'Ambiente', FECHA_INGRESO: hace(2), TS_INGRESO: hace(2) + ' 10:00', RESIDENTE: '' });
+const cen = P({ accion: 'historiasEntrega', token: 'llave-enlace', camas: [9, 10] }).censo || [];
+eq('el censo trae el R de cada episodio (normalizado) y vacío si no hay', cen.map(c => c.residente), ['R2', '']);
+DB.GSA_IMPORTADAS = DB.GSA_IMPORTADAS || [];
+DB.GSA_IMPORTADAS.push({ ID_GSA: 'g-9-1', PATIENT_ID: 'pid-9-aaaa', ID_CAMA: '9', FECHA: hace(1), HORA: '04:10', ESTADO: 'ok', PH: 7.31, PAO2: 80, HB: 9.1 },
+  { ID_GSA: 'pegado-x', PATIENT_ID: 'pid-9-aaaa', ID_CAMA: '9', FECHA: hace(0), HORA: '06:00', ESTADO: 'ok', PCR: 120, LEUCOCITOS: 14.2 },
+  { ID_GSA: 'g-otro', PATIENT_ID: 'pid-anterior-de-la-9', ID_CAMA: '9', FECHA: hace(5), HORA: '04:00', ESTADO: 'ok', PH: 7.2 },
+  { ID_GSA: 'g-pend', PATIENT_ID: 'pid-9-aaaa', ID_CAMA: '9', FECHA: hace(0), HORA: '05:00', ESTADO: 'sin_emparejar', PH: 7.0 });
+const ex = P({ accion: 'examenesKaptus', token: 'llave-enlace', pid: 'pid-9-aaaa' });
+eq('exámenes por EPISODIO: solo los suyos, sin los del paciente anterior de esa cama ni los sin emparejar', (ex.tomas || []).map(t => t.origen + ':' + JSON.stringify(t.v)), ['lab:{"ph":7.31,"pao2":80,"hb":9.1}', 'pegado:{"leuco":14.2,"pcr":120}']);
+eq('sin la llave del enlace no hay exámenes', P({ accion: 'examenesKaptus', token: 'x', pid: 'pid-9-aaaa' }).error, 'TOKEN_INVALIDO');
+eq('un pid raro se rechaza', P({ accion: 'examenesKaptus', token: 'llave-enlace', pid: '<x>' }).error, 'SIN_VINCULO');
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');
