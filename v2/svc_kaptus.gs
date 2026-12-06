@@ -92,11 +92,7 @@ var KAPTUS_EVENTOS = {
   EGRESO: 'Egreso',
 };
 
-/** Destino del celular → motivo del RCE (el mismo cuadro del modal de egreso del PC). */
-var _KAPTUS_DEST_MOTIVO = { 'Medicina': 'Traslado a sala', 'Cirugía': 'Traslado a sala', 'Traumatología': 'Traslado a sala',
-  'Neurología/Neurocirugía': 'Traslado a sala', 'Pediatría': 'Traslado a sala', 'Pensionado': 'Traslado a sala', 'Psiquiatría': 'Traslado a sala',
-  'UGA': 'Traslado a sala', 'UTI': 'Traslado a sala', 'Domicilio': 'Alta a domicilio', 'ELEAM': 'Traslado a otro establecimiento',
-  'Otro hospital': 'Traslado a otro establecimiento', 'Anatomía patológica': 'Fallecimiento' };
+// _KAPTUS_DEST_MOTIVO (destino del celular → motivo del RCE) está definido más abajo, junto a kaptusEgreso.
 
 var _KAPTUS_RE_TS = /^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/;
 var _KAPTUS_RE_ID = /^[A-Za-z0-9_-]{6,64}$/;
