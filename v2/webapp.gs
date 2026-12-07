@@ -3,6 +3,14 @@
  * doGet sirve la app (index). Con ?page=spike sirve el spike de GIS.
  */
 function doGet(e) {
+  // La PWA móvil de Kaptus comparte este Apps Script, pero recibe JSON y no el
+  // HTML de la estación. El canal explícito evita confundir su GET con RCE.
+  if (e && e.parameter && e.parameter.canal === 'kaptus-movil-v2') {
+    let r;
+    try { r = KaptusNativo.procesarGet(e.parameter); }
+    catch (x) { console.error('Kaptus GET', x); r = { ok: false, error: 'ERROR_INTERNO' }; }
+    return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+  }
   const page = (e && e.parameter && e.parameter.page) || '';
   // Un solo backend (5-dic-2026): las lecturas del celular (Kaptus) llegan con ?token=… o ?recurso=…
   const _p = (e && e.parameter) || {};

@@ -105,6 +105,9 @@ function pulseActivo() {
 function pulseAtender(cuerpo) {
   if (typeof _memoReset === 'function') _memoReset();
   try {
+    // Endpoint nativo de Kaptus en el MISMO proyecto y libro de RCE-KINE.
+    // Su token y sus hojas están aislados; sin el canal no se altera Pulse.
+    if (cuerpo && cuerpo.canal === 'kaptus-movil-v2') return KaptusNativo.procesarPost(cuerpo);
     // RCE by Kaptus: el servidor de Kaptus entra con SU llave, independiente de la puerta de Pulse.
     if (cuerpo && cuerpo.accion === 'desdeKaptus') return kaptusDesdeServidor(cuerpo);
     if (cuerpo && cuerpo.accion === 'historiasEntrega') return kaptusHistoriasEntrega(cuerpo);
