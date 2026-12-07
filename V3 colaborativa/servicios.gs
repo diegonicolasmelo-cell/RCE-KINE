@@ -11436,9 +11436,12 @@ function supervisionCrearUsuarios() {
       });
       hoja.appendRow(fila);
     }
-    Logger.log(u.nombre + " → usuario: «" + u.nombre.split(" ")[0] + "» · clave temporal: " + clave);
+    Logger.log(u.nombre + " → usuario: «" + u.correo + "» · clave temporal: " + clave);
   });
   Logger.log("Entregar las claves EN PERSONA. No enviarlas por chat ni correo.");
+  Logger.log("El nombre que sale como SUPERVISOR en la hoja impresa es la columna «nombre» de la hoja «usuarios»: " +
+    "escribir ahí el de la jefatura y el de la subrogancia (los nombres de personas no van en el código). " +
+    "Volver a correr esta rutina solo cambia las claves: no toca el nombre.");
 }
 
 

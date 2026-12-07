@@ -98,6 +98,10 @@ aplicado antes sigue imprimiéndose con su versión.
 
 ## 5. Quién entra y a dónde
 
+**Las dos cuentas de Supervisión** (Diego, 7-dic): **Jefatura** = EU Pamela Rojas (jefa de enfermería UCI) y
+**Subrogancia** = Jarol González. Sus nombres van en la columna `nombre` de la hoja `usuarios` (de ahí sale el
+«SUPERVISOR» de la hoja impresa), no en el código.
+
 Hoy Kaptus ya tiene **una sola entrada**: usuario + contraseña (o huella), contra la hoja «usuarios» del
 servidor (correo, sal, hashPin, nombre, turno, rol). Según el rol ya manda al médico a «camas» y al kinesiólogo a «elegir camas».
 El rol `COORDINACION` **ya existe**. Solo falta uno.
