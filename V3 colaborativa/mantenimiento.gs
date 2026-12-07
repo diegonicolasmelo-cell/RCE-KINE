@@ -2101,3 +2101,118 @@ function _mtoVentiladoresSinCama(escribir) {
   console.log(out.join('\n'));
   return out.join('\n');
 }
+
+/**
+ * ⏱️ MEDIR EL ARRANQUE PARTE POR PARTE (7-dic-2026). SOLO LECTURA: no escribe nada.
+ * `medirArranque` cronometra config, camas y evoluciones; esta mide TODAS las
+ * partes de GET_BOOT —incluidas la campana y el buzón— y cuánto pesa cada una
+ * en la respuesta que viaja al navegador. Corre cada parte 3 veces y se queda
+ * con la mediana (la red de Google mete ruido de ±200 ms).
+ * Correr desde el editor y copiar el registro. Antes de creerle: confirmar que
+ * el registro empieza con «MEDIR ARRANQUE POR PARTES» (el selector puede
+ * ejecutar la función anterior).
+ */
+function medirArranqueDetalle() {
+  const fecha = hoyISO();
+  const key = fecha + '-Dia';
+  const out = ['MEDIR ARRANQUE POR PARTES · ' + fecha, ''];
+  const p = function (s) { out.push(s); };
+  const kb = function (x) { try { return Math.round(JSON.stringify(x).length / 102.4) / 10; } catch (e) { return -1; } };
+  const limpiar = function () { _CFG_MEMO = null; _TZ_MEMO = null; _CAT_MEMO = {}; };
+  const med = function (etq, fn) {
+    const t = [];
+    let r = null, e = '';
+    for (let i = 0; i < 3; i++) {
+      const t0 = Date.now();
+      try { r = fn(); } catch (ex) { e = ex.message; }
+      t.push(Date.now() - t0);
+    }
+    t.sort(function (a, b) { return a - b; });
+    return { etq: etq, ms: t[1], kb: kb(r), e: e };
+  };
+
+  const cal = Date.now();
+  try { obtenerTodasLasCamas(); } catch (e) {}
+  p('Calentamiento (arranque en frío + abrir la planilla): ' + (Date.now() - cal) + ' ms');
+  p('');
+
+  const partes = [
+    med('camas', function () { return obtenerTodasLasCamas(); }),
+    med('evoluciones del día', function () { return obtenerEvosDelDia(fecha); }),
+    med('🔔 campana (alertasUnidad)', function () { return typeof alertasUnidad === 'function' ? alertasUnidad(fecha) : null; }),
+    med('📨 buzón (notifListar)', function () { return typeof notifListar === 'function' ? notifListar({}) : null; }),
+    med('plantillas', function () { return typeof plantillasListar === 'function' ? plantillasListar() : null; }),
+    med('equipo (KINESIOLOGOS)', function () { return equipoDeLaHoja(); }),
+    med('cumpleaños', function () { return cumpleanosDeHoy(fecha); }),
+    med('asignación del turno', function () { return obtenerAsignacionTurno(key); }),
+    med('config de interfaz', function () { limpiar(); return _configUI(); }),
+    med('fases', function () { return catalogo('FASE_CLINICA'); }),
+    med('aviso de cierre de año', function () { return typeof avisoCierreAnio === 'function' ? avisoCierreAnio() : null; })
+  ];
+  limpiar();
+  const boot = med('GET_BOOT completo', function () { return api('GET_BOOT', { fecha: fecha, key: key }, null); });
+
+  const suma = partes.reduce(function (a, x) { return a + x.ms; }, 0);
+  partes.slice().sort(function (a, b) { return b.ms - a.ms; }).forEach(function (x) {
+    p('   ' + x.etq + ': ' + x.ms + ' ms · ' + x.kb + ' KB' + (suma ? ' · ' + Math.round(x.ms * 100 / suma) + ' %' : '') + (x.e ? '   ⚠ ' + x.e : ''));
+  });
+  p('');
+  p('GET_BOOT completo: ' + boot.ms + ' ms · ' + boot.kb + ' KB que viajan al navegador' + (boot.e ? '   ⚠ ' + boot.e : ''));
+  p('Suma de las partes por separado: ' + suma + ' ms');
+  try { p('Filas en NOTIFICACIONES (el buzón las lee todas): ' + Math.max(0, _hoja('NOTIFICACIONES').getLastRow() - 1)); } catch (e) {}
+
+  const informe = out.join('\n');
+  Logger.log(informe);
+  return informe;
+}
+
+/**
+ * 📦 CUÁNTO PESAN LAS HOJAS Y CUÁNTO DE ESO ES TEXTO DE EVOLUCIÓN (7-dic-2026).
+ * SOLO LECTURA. No muestra ningún dato: solo cuenta filas, columnas y caracteres.
+ * Sirve para decidir si conviene dejar de guardar el texto de la evolución
+ * (decisión de Diego del 7-dic: el texto se genera, el dato es lo que se guarda).
+ * Google pone un tope de 10 millones de celdas por planilla: también se informa.
+ */
+function medirPesoHojas() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const out = ['PESO DE LAS HOJAS · ' + hoyISO(), ''];
+  const p = function (s) { out.push(s); };
+  const esTexto = function (n) { return /^TEXTO|_TEXTO$|^TEXTO_EVO/.test(n); };
+  let celdasTot = 0;
+  ss.getSheets().forEach(function (h) { celdasTot += h.getMaxRows() * h.getMaxColumns(); });
+  p('Celdas de toda la planilla: ' + celdasTot.toLocaleString() + ' de 10.000.000 (' + Math.round(celdasTot / 1e5) + ' %)');
+  p('');
+
+  ['EVOLUCIONES', 'EVOLUCIONES_ARCHIVO', 'CAMAS_ESTADO', 'NOTIFICACIONES', 'TIMELINE', 'ARCHIVO_PACIENTES',
+   'KAPTUS_CONTROLES', 'KAPTUS_EVENTOS', 'AUDIT_LOG'].forEach(function (nombre) {
+    const h = ss.getSheetByName(nombre);
+    if (!h) return;
+    const filas = Math.max(0, h.getLastRow() - 1), cols = h.getLastColumn();
+    if (!filas || !cols) { p(nombre + ': vacía'); return; }
+    const t0 = Date.now();
+    const v = h.getRange(1, 1, filas + 1, cols).getValues();
+    const ms = Date.now() - t0;
+    const cab = v[0].map(String);
+    let tot = 0, txt = 0;
+    const porCol = {};
+    for (let i = 1; i < v.length; i++) {
+      for (let j = 0; j < cols; j++) {
+        const c = v[i][j];
+        if (c === '' || c == null) continue;
+        const n = (c instanceof Date) ? 10 : String(c).length;
+        tot += n;
+        if (esTexto(cab[j])) { txt += n; porCol[cab[j]] = (porCol[cab[j]] || 0) + n; }
+      }
+    }
+    p(nombre + ': ' + filas + ' filas × ' + cols + ' columnas · ' + Math.round(tot / 1024) + ' KB de contenido · leerla entera: ' + ms + ' ms');
+    if (txt) {
+      p('   texto de evolución: ' + Math.round(txt / 1024) + ' KB = ' + Math.round(txt * 100 / tot) + ' % de la hoja');
+      Object.keys(porCol).sort(function (a, b) { return porCol[b] - porCol[a]; }).forEach(function (k) {
+        p('      ' + k + ': ' + Math.round(porCol[k] / 1024) + ' KB');
+      });
+    }
+  });
+  const informe = out.join('\n');
+  Logger.log(informe);
+  return informe;
+}

@@ -190,8 +190,37 @@ Ojo: el último reclamo **no** lo resuelve tener un solo servidor; lo resuelve l
   respaldo en Drive (por si hay que consultar a un egresado anterior).
 - Los egresados que solo están en la planilla de Kaptus no se migran: su registro oficial es el del RCE de ese momento.
 
+## 9 bis · Decisiones de Diego (7-dic-2026): el texto ya no se guarda
+
+Reemplaza el punto 2 de arriba.
+
+1. **El texto de la evolución no se almacena.** Lo que importa guardar es el **dato** (para la estadística), y ese ya
+   queda registrado desde el celular. Kaptus RCE arma el texto en pantalla **como plantilla**: el kine lo copia, lo
+   corrige si quiere y lo pega en ALMA. **El texto corregido a mano queda solo en ALMA** (el registro legal), y eso
+   está bien (respuesta 1: «sí»).
+2. **Falta para que la plantilla sirva:** que el texto incorpore **los eventos del turno** (los del celular).
+3. **Lo ya guardado se queda como está:** el texto de los días anteriores no se toca. Más adelante se puede **sacar y
+   respaldar** (copia en Drive) para no guardar lo que ya no se usa. Las columnas de texto no se borran del esquema
+   (regla: columnas solo al final, nunca se quitan); quedan vacías desde el cambio.
+4. **Regenerar un día pasado:** posible desde los datos de ese día, pero con la plantilla **vigente** (cambia: el
+   28-nov se acortó con `TEXTO_CONCISO`). Debe salir marcado «reconstruido con la plantilla actual», nunca como el
+   original.
+5. **Qué se gana:** hojas más livianas y todo lo que lee EVOLUCIONES más rápido (guardado, estadística, REM). **El
+   arranque NO se acelera por esto**: la lectura de «evoluciones del día» sirve para saber qué camas están evolucionadas
+   y lo heredado; solo desaparece cuando la estadística lea desde la base única.
+
+### Mediciones (7-dic-2026)
+
+Banco local (`build/medir_guardado.js`, hojas en memoria con el volumen de ago-2026): `GET_BOOT` hace **11 viajes** a
+la planilla, y en Apps Script cada viaje tiene un costo fijo. Se repiten: **CAMAS_ESTADO dos veces** (camas y
+campana), **KINESIOLOGOS dos**, **CATALOGOS dos**, y la campana suma una lectura de dos columnas de EVOLUCIONES. El
+buzón agrega una lectura de la hoja NOTIFICACIONES **entera**, que crece sin límite. Quitando las repeticiones el
+arranque bajaría a ~7 viajes **sin sacar nada** de la pantalla. Los milisegundos reales los dan, en la planilla,
+`medirArranqueDetalle()` (cada parte por separado, mediana de 3) y `medirPesoHojas()` (cuánto de EVOLUCIONES es
+texto). Ambas son de solo lectura.
+
 ## 10 · Preguntas que quedan
 
 1. ¿Desde qué mes se quiere que la estadística salga de la base única? (Los meses anteriores siguen saliendo de EVOLUCIONES.)
 2. Manuel también publica: ¿quién revisa las diferencias del mes en paralelo?
-3. Confirmar el punto 2 de arriba: el texto oficial, ¿se guarda desde el celular, desde el PC o desde ambos?
+3. ~~¿Dónde se guarda el texto oficial?~~ Resuelto el 7-dic: no se guarda (ver 9 bis).
