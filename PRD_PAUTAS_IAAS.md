@@ -147,7 +147,7 @@ Una fila es **una observación**, es decir, una columna de la hoja de papel.
 | PAUTA_ID · PAUTA_VERSION · PAGINA | qué pauta y de qué versión |
 | APLICO | quién la aplicó: «Jefatura», «Subrogancia» o el correo de coordinación |
 | SUPERVISADO | nombre escrito a mano (o el elegido de la lista cuando exista) |
-| ESTAMENTO | Enfermería · TENS · Kinesiología · Médico · Auxiliar · Otro |
+| ESTAMENTO | Enfermería · TENS · Kinesiología · Médico · Auxiliar · Médico becado · Fonoaudiología · Terapia ocupacional · Nutricionista |
 | ID_CAMA · PATIENT_ID | solo en pautas de cama (el episodio, **nunca el RUT**) |
 | PRODUCTO | solo en la pág. 11 |
 | OPERADOR | solo en la pág. 19 (médico que instala, escrito a mano) |
@@ -168,7 +168,8 @@ Una fila es **una observación**, es decir, una columna de la hoja de papel.
 Hoy los kinesiólogos aplican la pág. 26 como **evento del paciente**, y el RCE la muestra en la pestaña 📝 PAUTAS.
 - El tablero y el archivo leen **las dos fuentes**: las filas nuevas y los eventos `SUPERVISION_SUCCION` antiguos.
   Así no se pierde nada.
-- **Pregunta para Diego:** ¿los kinesiólogos siguen aplicando la pág. 26 desde su vista, o pasa a ser solo de Supervisión?
+- **Resuelto (Diego, 7-dic):** la pág. 26 la aplican **los kinesiólogos y los enfermeros jefes**. Se mantiene el evento
+  del celular de los kines y además Supervisión la aplica desde su vista; el tablero suma las dos.
 
 ### La campana de Supervisión
 
@@ -199,8 +200,8 @@ Hoy los kinesiólogos aplican la pág. 26 como **evento del paciente**, y el RCE
 | **Kaptus · Supervisión** (nuevo) | Inicio · Elegir · Aplicar · Tablero · Archivo · Hoja |
 | **Kaptus · campana** (`Inicio.tsx`) | avisos de Supervisión (autoextubación) |
 | **Servidor** (`v2/svc_movil.gs`) | pase en `mov_login`; `PAUTA_GUARDAR`, `PAUTA_LISTAR`, `PAUTA_ANULAR` con candado de rol; `CUMPLE` recalculado |
-| **RCE · esquema** (`v2/esquema.gs`) | hoja `PAUTAS_APLICADAS` → **`crearORepararEstructura()`** |
-| **RCE · 📝 PAUTAS** (`index.html`, `coordSupervisiones`) | 🔴 hoy está **abierta para todos**; con evaluaciones de 21 pautas, debe pasar a pedir la clave de coordinación, o retirarse y quedar todo en Kaptus. **Decide Diego.** |
+| **RCE · esquema** (`v2/esquema.gs`) | hoja `PAUTAS_APLICADAS`: se crea sola en `svc_pautas.gs` (`pau_hoja`), sin `crearORepararEstructura()` |
+| **RCE · 📝 PAUTAS** (`index.html`, `coordSupervisiones`) | **Se queda abierta para todos por ahora** (Diego, 7-dic); cuando exista Coordinación en Kaptus/RCE, pasa a pedir esa clave. |
 | **Hoja impresa** | copia fiel por pauta, con logos y colores originales sacados del PDF y las N columnas que trae el papel |
 | **Auditoría** | cada guardado, anulación y login de Supervisión queda en la auditoría del servidor |
 
@@ -262,10 +263,26 @@ regla de «Cumple», catálogo completo contra el PDF (21 pautas, número de req
 - **Sin señal:** las pautas usan la misma cola de envío que los controles; se ve «pendiente» hasta que suben.
 - **Versión del PDF:** si llega la v0.7, se agrega como versión nueva; lo antiguo sigue imprimiéndose con la v0.6.
 
-## 12. Preguntas abiertas
+## 12. Preguntas resueltas (Diego, 7-dic-2026)
 
-1. **📝 PAUTAS del RCE** (hoy abierta para todos): ¿se cierra con la clave de coordinación o se retira?
-2. **Pág. 26 (aspiración):** ¿la siguen aplicando los kinesiólogos o pasa a ser solo de Supervisión?
-3. **«Cumple»:** ¿todas las pautas usan «todos los requisitos que aplican en Sí»? (confirmar con Jarol)
-4. **Datos del paciente en la hoja:** ¿qué pide el papel en las pautas de cama (cama, RUT, ficha)? Se imprime al momento y no se guarda.
-5. **Estamentos:** ¿la lista Enfermería · TENS · Kinesiología · Médico · Auxiliar · Otro está bien?
+1. **📝 PAUTAS del RCE:** queda abierta para todos por ahora; se cierra con Coordinación cuando exista.
+2. **Pág. 26 (aspiración):** la aplican los kinesiólogos y los enfermeros jefes.
+3. **«Cumple»:** todos los requisitos que aplican en Sí (N/A no cuenta) — «creo que sí»; confirmar con Jarol al usarla.
+4. **Datos del paciente en la hoja:** los que pide cada hoja de la misma guía (p. ej. «RUT o CP del paciente»). Se
+   elige la cama; en la hoja sale el código del paciente (o el RUT si no hay código), resuelto al imprimir: **no se
+   guarda el RUT en `PAUTAS_APLICADAS`**.
+5. **Estamentos:** Enfermería · TENS · Kinesiología · Médico · Auxiliar · Médico becado · Fonoaudiología ·
+   Terapia ocupacional · Nutricionista.
+
+## 13. Estado (7-dic-2026)
+
+- **Programado, sin publicar** (Diego pega al cambio de turno; hay colegas trabajando):
+  - RCE: `v2/svc_pautas.gs` (nuevo) + `v2/svc_movil.gs` (pase en el login, `pautaGuardar/Listar/Anular`, candado
+    de escritura clínica para Supervisión). Guardia `pautas_iaas.js`. **No hace falta `crearORepararEstructura()`**:
+    la hoja `PAUTAS_APLICADAS` se crea sola en el primer guardado.
+  - Kaptus: `src/supervision/` (catálogo de las 21, aplicar, tablero, hojas impresas), fondos `public/pautas/`,
+    prueba `e2e/supervision.cjs`.
+- **Después de publicar:** correr `supervisionCrearUsuarios()` una vez desde el editor; las claves temporales se
+  entregan **en persona** (Jefatura y Subrogancia).
+- La hoja impresa toma los fondos del sitio de la app (GitHub Pages): hasta que Kaptus se publique allí, desde la
+  copia servida por Apps Script la hoja sale sin el papel de fondo.

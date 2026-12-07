@@ -201,6 +201,13 @@ function mov_procesarPost(cuerpo) {
       return mov_examenesDesdeRce(cuerpo.pid);
     case "guardarHistoria":
       return mov_historiaHaciaRce(cuerpo.correo, cuerpo.cama, cuerpo.texto);
+    // 📋 Pautas IAAS (7-dic-2026): además de la llave, cada una exige el pase de Supervisión o Coordinación.
+    case "pautaGuardar":
+      return pau_guardar(cuerpo.pase, cuerpo.registro);
+    case "pautaListar":
+      return pau_listar(cuerpo.pase, cuerpo.mes);
+    case "pautaAnular":
+      return pau_anular(cuerpo.pase, cuerpo.id);
     default:
       return { ok: false, error: "ACCION_DESCONOCIDA" };
   }
@@ -352,7 +359,7 @@ function mov_filaUsuario(correo) {
   var datos = hoja.getDataRange().getValues();
   for (var i = 1; i < datos.length; i++) {
     if (mov_normalizarCorreo(datos[i][0]) === buscado) {
-      return { fila: i + 1, correo: buscado, sal: datos[i][1], hash: datos[i][2] };
+      return { fila: i + 1, correo: buscado, sal: datos[i][1], hash: datos[i][2], nombre: String(datos[i][3] || "").trim(), rol: String(datos[i][5] || "").trim().toUpperCase() };
     }
   }
   return null;
@@ -384,6 +391,11 @@ function mov_login(correo, pin) {
     return { ok: false, error: "PIN_INCORRECTO" };
   }
   mov_registrarAuditoria(u.correo, "login", "");
+  // 7-dic-2026 (PRD_PAUTAS_IAAS): Supervisión y Coordinación reciben además un PASE de 12 h para las pautas.
+  if (pau_esRolPautas(u.rol)) {
+    var p = pau_crearPase(u.correo, u.rol, u.nombre);
+    return { ok: true, correo: u.correo, pase: p.pase, paseVence: p.vence };
+  }
   return { ok: true, correo: u.correo };
 }
 
@@ -549,6 +561,14 @@ function mov_rechazoPorPerfil_(cuerpo) {
   try { d = mov_leerDotacion(); } catch (e) { d = []; }
   for (var i = 0; i < d.length; i++) if (d[i].rol.indexOf("MED") === 0 || d[i].rol.indexOf("MÉD") === 0) medicos[d[i].correo] = true;
   var autorDe = function (f) { return mov_normalizarCorreo(f.rutAutor || f.rutTitular || f.autor || ""); };
+  // 7-dic-2026 (PRD_PAUTAS_IAAS): Supervisión (Enfermería) no registra nada clínico; sus pautas van por pautaGuardar.
+  var superv = {};
+  for (var s0 = 0; s0 < d.length; s0++) if (d[s0].rol.indexOf("SUPERV") === 0) superv[d[s0].correo] = true;
+  var todas = ["episodios", "controles", "apk", "eventos", "paraRce"];
+  for (var t0 = 0; t0 < todas.length; t0++) {
+    var fs0 = cuerpo[todas[t0]] || [];
+    for (var j0 = 0; j0 < fs0.length; j0++) { var a0 = autorDe(fs0[j0] || {}); if (a0 && superv[a0]) return { error: "SOLO_LECTURA", autor: a0, detalle: todas[t0] }; }
+  }
   var tablas = ["episodios", "controles", "apk"];
   for (var t = 0; t < tablas.length; t++) {
     var filas = cuerpo[tablas[t]] || [];

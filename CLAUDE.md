@@ -211,6 +211,12 @@ la fuente** (Diego: «RCE-ALMA debe quedar de lado»): se edita directo aquí. `
 a un repositorio nuevo y limpio (opción A, 6-dic); RCE-ALMA queda archivado.
 Guardia `backend_unico.js`. Siguiente: unir `MOVIL_*` con `KAPTUS_*` y la estadística desde ahí (PRD).
 
+**📋 Pautas IAAS · perfil Supervisión (7-dic-2026, rama `pautas-iaas-enfermeria`, SIN publicar)**: `PRD_PAUTAS_IAAS.md`.
+`v2/svc_pautas.gs` (hoja `PAUTAS_APLICADAS` que se crea sola, pase de 12 h para roles SUPERVISION/COORDINACION,
+el servidor recalcula «Cumple») + `svc_movil.gs` (pase en el login, `pauta*`, Supervisión no escribe nada clínico).
+Kaptus: `src/supervision/` con las 21 pautas copiadas del PDF y la hoja impresa sobre la página original. Diego lo
+pega **al cambio de turno**; después `supervisionCrearUsuarios()` y las claves en persona. Guardia `pautas_iaas.js`.
+
 **🔴 El proyecto grande que viene — `PRD_KAPTUS_FUENTE_UNICA.md`**: Kaptus pasa a ser
 la fuente única del registro y el RCE el visor/corrector, con **un solo backend (el
 del RCE)**. Decisiones de Diego (4-dic): la atención del REM se cuenta igual que hoy;
