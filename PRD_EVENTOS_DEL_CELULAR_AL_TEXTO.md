@@ -37,7 +37,17 @@ KTM, IMT, EMS, AET, GSA, S5Q, CAM-ICU y el tubo. Se suma el resto, llenando **lo
 servidor, el REM y la estadística no cambian (leen el evento, no el texto). Guardia nueva: un turno con cada evento
 del celular → cada frase en su sección, y lo ya marcado en el PC no se pisa.
 
-**Preguntas para Diego.**
-1. Suspensión de sedación / BNM / DVA: ¿una frase en Neuro y sedación / Hemodinamia («Se suspende sedación a las
-   14:00»)? No tienen campo hoy: serían frase nueva.
-2. Traslado a imagen, asistencia a procedimiento y falla post extubación: ¿van al texto? ¿dónde?
+**Respuestas de Diego (7-dic) y cómo quedó programado.**
+1. Suspensión de sedación, de BNM y de DVA: **sí, con frase propia** («Se suspende sedación a las 08:00 hrs.»). Si
+   se suspende y se reinicia, **solo lo final**: si un control del celular posterior a la suspensión trae otra vez
+   la droga (o un inicio de BNM posterior), la suspensión no se nombra. «Eso no afecta la estadística.»
+2. Traslado a imagen, asistencia a procedimiento y falla post extubación: **sí van al texto** (imagen y asistencia
+   en Vía aérea; la falla post extubación junto a la extubación, con la frase del celular).
+
+**Cambio de diseño al programar (SOLO TEXTO).** La tabla de arriba proponía llenar los campos del formulario. Al
+revisar: marcar intubación, TQT o decanulación desde el celular **cambia la vía aérea y los relojes de días**, y la
+regla es que eso se registra a mano; y marcar casillas como imagen o asistencia **las cuenta en las cifras**. Por
+eso `_kapTextoEventos(grupo)` solo **agrega frases** en su bloque (`sedEv`, `hdnEv`, `vaEv`, `trEv`, `rehEv`,
+`extEv`, también en el texto conciso): ninguna casilla, ningún reloj, ninguna cifra. Si el mismo evento está marcado
+en el PC, se usa la frase del PC. La intubación y el paro **no viajan** del celular al RCE (`eventoRceDe` no los
+envía): quedan fuera hasta que se envíen. Guardia `eventos_celular_al_texto.js`. Sello `7.18-eventos-al-texto`.

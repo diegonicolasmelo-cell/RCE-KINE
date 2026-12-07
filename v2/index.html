@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.17-unir-estadias">
+<meta name="rce-version" content="7.18-eventos-al-texto">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5690,7 +5690,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.17-unir-estadias]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.18-eventos-al-texto]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -8024,6 +8024,57 @@ function _kaptusEventosAlFormulario(k){
   }
   if(hecho.length){ try{ _lineaFinaVA(); _pintarFilaEventoVA(); }catch(e){} _formDirty=true; if(typeof _rtxtLive==='function') _rtxtLive(); }
   return hecho;
+}
+/** 7-dic-2026 (Diego: «los eventos del turno en la sección que corresponde a cada uno»): las frases del texto para los
+ *  eventos del celular que no llenan un campo del formulario. SOLO TEXTO: no marca casillas, no cambia la vía aérea ni
+ *  los relojes, y no cuenta en la estadística. Si el mismo evento ya está marcado en el PC, manda el PC (no se repite).
+ *  Suspensiones (sedación, BNM, DVA): «si se suspende y se reinicia, solo lo final» — si un control posterior del
+ *  celular trae otra vez la droga, no se nombra la suspensión. Grupos: sed, hdn, va, tr, reh, ext. */
+const _KTX_MOT={CUFF_DANADO:'cuff dañado',OBSTRUCCION:'obstrucción',FUGA:'fuga',CAMBIO_CALIBRE:'cambio de calibre',PROGRAMADO:'recambio programado',
+  DESPLAZAMIENTO_SUPERFICIAL:'desplazamiento superficial',CONTROL_RADIOLOGICO:'control radiológico'};
+const _KTX_DISP={CNAF:'CNAF',VMNI:'VMNI',O2_CONVENCIONAL:'O2 convencional',AIRE_AMBIENTE:'aire ambiente'};
+const _KTX_EDU={FAMILIA:'la familia',PACIENTE:'el paciente',CUIDADOR:'el cuidador'};
+function _kapTextoEventos(grupo){
+  const k=(typeof _kaptusTurno!=='undefined')?_kaptusTurno:null;
+  const evs=((k&&k.eventos)||[]).filter(e=>e&&e.codigo).slice().sort((a,b)=>String(a.hora||'').localeCompare(String(b.hora||'')));
+  if(!evs.length) return [];
+  const ck=id=>!!($(id)&&$(id).checked), de=c=>evs.filter(e=>e.codigo===c), ult=c=>de(c).pop()||null;
+  const a=e=>e.hora?` a las ${e.hora} hrs`:'', d=e=>e.datos||{};
+  const ligada=kk=>(typeof ANOTS!=='undefined'&&ANOTS||[]).some(x=>x.k===kk);
+  const kd=(k&&k.datos)||{}, kh=String((k&&k.hora)||'');
+  // ¿Un control del celular POSTERIOR a la suspensión trae otra vez la droga? Entonces se reinició: manda lo final.
+  const reinicio=(e,campo)=>!!(kh && e.hora && kh>String(e.hora) && String(kd[campo]||'').trim());
+  const L=[];
+  if(grupo==='sed'){
+    const s=ult('SUSPENSION_SEDACION'); if(s && !reinicio(s,'KAP_SED_DETALLE')) L.push(`Se suspende sedación${a(s)}.`);
+    const b=ult('FIN_BNM'), bi=ult('INICIO_BNM');
+    if(b && !(bi && String(bi.hora||'')>String(b.hora||''))) L.push(`Se suspende bloqueo neuromuscular${a(b)}.`);
+  } else if(grupo==='hdn'){
+    const s=ult('SUSPENSION_DVA'); if(s && !reinicio(s,'KAP_DVA_DETALLE')) L.push(`Se suspenden drogas vasoactivas${a(s)}.`);
+  } else if(grupo==='va'){
+    if(!ck('cCambioTOT')) de('CAMBIO_TUBO').forEach(e=>{ const x=d(e), det=[x.calibre?'N° '+String(x.calibre).replace('.',','):'',x.fijacionCm?'fijación '+x.fijacionCm+' cm':''].filter(Boolean).join(', ');
+      L.push(`Se realiza cambio de TOT${a(e)}${det?' ('+det+')':''}${_KTX_MOT[x.motivo]?' por '+_KTX_MOT[x.motivo]:''}.`); });
+    de('CAMBIO_CANULA').forEach(e=>{ const x=d(e); L.push(`Se realiza cambio de cánula de TQT${a(e)}${x.calibre?' (N° '+String(x.calibre).replace('.',',')+')':''}${_KTX_MOT[x.motivo]?' por '+_KTX_MOT[x.motivo]:''}.`); });
+    de('AJUSTE_TUBO').forEach(e=>{ const x=d(e); L.push(`Se ajusta fijación del TOT${x.fijacionCm?' a '+x.fijacionCm+' cm':''}${a(e)}${_KTX_MOT[x.motivo]?' por '+_KTX_MOT[x.motivo]:''}.`); });
+    if(!ck('cTqtO')) de('TQT').forEach(e=>{ const x=d(e); L.push(`Se realiza traqueostomía${a(e)}${x.calibre?', cánula N° '+String(x.calibre).replace('.',','):''}.`); });
+    if(!ck('cDecanOcurrio')) de('DECANULACION').forEach(e=>{ const x=d(e), ac=x.accidental===true||x.accidental==='true';
+      L.push(`Se ${ac?'produce decanulación accidental':'realiza decanulación'}${a(e)}${_KTX_DISP[x.dispositivo]?', quedando con '+_KTX_DISP[x.dispositivo]:''}.`); });
+    if(!ck('cDesvinc')) de('DESVINCULACION').forEach(e=>L.push(`Se desvincula de VM${a(e)}.`));
+    if(!ck('cDesvincRecon')) de('RECONEXION').forEach(e=>L.push(`Se reconecta a VM${a(e)}.`));
+    if(!ck('cProcAsistMed') && !ligada('asist')) de('ASISTENCIA').forEach(e=>{ const pr=String(d(e).procedimiento||'').trim();
+      L.push(`Se asiste en ${pr?_lcIni(pr):(/fibrobronc/i.test(String(e.nombre||''))?'fibrobroncoscopía':'procedimiento')}${a(e)}.`); });
+    if(!ck('cProcImagen') && !ligada('imagen')) de('IMAGEN').forEach(e=>{ const ds=String(d(e).destino||'').trim();
+      L.push(`Traslado a imagenología${ds?' ('+ds+')':''}${a(e)}.`); });
+  } else if(grupo==='tr'){
+    if(!ck('cMue')) de('CULTIVO').forEach(e=>{ const m=String(d(e).muestra||'').trim(); L.push(`Se toma muestra${m?' de '+_lcIni(m):''} para cultivo${a(e)}.`); });
+    if(!ck('cPronoEv')) de('PRONO').forEach(e=>L.push(`Se prona${a(e)}.`));
+    if(!ck('cSupinoEv')) de('SUPINO').forEach(e=>L.push(`Se supina${a(e)}.`));
+  } else if(grupo==='reh'){
+    if(!ck('cEduReal')) de('EDUCACION').forEach(e=>{ const q=_KTX_EDU[d(e).dirigidaA]; L.push(`Se realiza educación${q?' a '+q:''}${a(e)}.`); });
+  } else if(grupo==='ext'){
+    de('FALLA_POST_EXTUB').forEach(e=>{ const t=String(e.nombre||'').trim(); L.push(t?`${t.replace(/\.\s*$/,'')}${e.hora&&t.indexOf(e.hora)===-1?' ('+e.hora+' hrs)':''}.`:`Se evalúa falla post extubación${a(e)}.`); });
+  }
+  return L;
 }
 /** Las bombas en curso según el último control del celular (DVA en Hemodinamia, sedantes en Sedación). */
 function _kaptusBombas(d){
@@ -12389,6 +12440,7 @@ function genTexto() {
   else if(camicu==='ne') s+=', CAM-ICU no evaluable';
   s+='.';
   _B('sed'); L.push(s);
+  _B('sedEv'); _kapTextoEventos('sed').forEach(x=>L.push(x));   // eventos del celular (7-dic-2026)
   // 25-nov-2026: sin estado hemodinámico NO hay línea de HDN (antes se inventaba «estable»).
   // Espejo en dominio_texto.gs — mantener en paridad.
   const hEst=gv('fHEst'), dva=gv('fDVA');
@@ -12404,6 +12456,7 @@ function genTexto() {
   if(/^\d+$/.test(String(gv('fFC')||'').trim())) h+=`, FC ${String(gv('fFC')).trim()} lpm`;
   if($('cHTrend')?.checked){ const tt=gv('fHTT')||''; h+=`, con tendencia a la ${tt}`; } _B('hdn'); L.push(h+'.');
   } else _B('hdn');
+  _B('hdnEv'); _kapTextoEventos('hdn').forEach(x=>L.push(x));
   const _pic=gv('fPIC'), _ppc=gv('fPPC');
   _B('neuro');
   if(_pic||_ppc) L.push(`Neuromonitoreo: ${[_pic?`PIC ${_pic} mmHg`:null,_ppc?`PPC ${_ppc} mmHg`:null].filter(Boolean).join(', ')}.`);
@@ -12622,6 +12675,7 @@ function genTexto() {
     if(v('fDecanDet')) _t+=`. ${v('fDecanDet')}`;
     L.push(_t+'.');
   }
+  _B('vaEv'); _kapTextoEventos('va').forEach(x=>L.push(x));
   const mp=v('fMPVal'), ru=v('fRuidosVal'), ruLoc=v('fRuidosLoc');
   _B('ausc');
   /* 🪤 8-sep-2026, lo reportó Álvaro desde el turno: el formulario deja
@@ -12716,6 +12770,7 @@ function genTexto() {
       L.push(h?`Se supina a las ${h} hrs${cierre}.`:`Se supina en este turno${cierre}.`);
     }
   })();
+  _B('trEv'); _kapTextoEventos('tr').forEach(x=>L.push(x));
   // ── KTM (después de KTR) ──
   const kR=$('bKTMr')?.classList.contains('on'), kS=$('bKTMs')?.classList.contains('on'), kN=$('bKTMn')?.classList.contains('on');
   if(kR){
@@ -12780,6 +12835,7 @@ function genTexto() {
   }
   _B('edu');
   if($('cEduReal')?.checked) L.push('Se realiza educación a usuario/cuidador/familia.');
+  _B('rehEv'); _kapTextoEventos('reh').forEach(x=>L.push(x));
   // Evaluaciones funcionales del turno — se narran si tienen valor registrado
   {
     const ev=[];
@@ -12896,6 +12952,7 @@ function genTexto() {
   // línea para que TEXTO_BLOQUES siga alineado 1:1.
   // 📌 Anotaciones del turno (v5.97): hechos sin estadística, antes de la
   // Nota. Espejo EXACTO en dominio_texto.gs — mantener en paridad.
+  _B('extEv'); _kapTextoEventos('ext').forEach(x=>L.push(x));
   _B('anotacion');
   (ANOTS||[]).forEach(a=>{ const t=String(a.t||'').trim(); if(t) L.push(`${t}${a.h?` a las ${a.h}`:''}.`); });
   _B('nota');  if(no) L.push(`Nota: ${no}`);
@@ -12928,7 +12985,8 @@ function genTexto() {
  */
 const _TC_ORDEN={enc:0,dia:1,intub:2,reintub:2,fase:3,aisl:4,aet:4,upot:4,reing:4,sed:5,neuro:5,hdn:5,
   va:6,tqt:6,decan:6,sop:6,desvinc:6,pvol:6,ppres:6,poxi:6,param:6,vfon:6,pos:6,
-  ktr:7,ausc:7,inhalo:7,cult:7,gsa:7,ktm:8,ems:8,imt:8,evalf:8,edu:8,pve:9,ext:9,anotacion:10,nota:11,plan:12};
+  ktr:7,ausc:7,inhalo:7,cult:7,gsa:7,ktm:8,ems:8,imt:8,evalf:8,edu:8,pve:9,ext:9,
+  sedEv:5,hdnEv:5,vaEv:6,trEv:7,rehEv:8,extEv:9,anotacion:10,nota:11,plan:12};
 const _TC_QTY={escasa:'+',moderada:'++',abundante:'+++'};
 function _textoConciso(lineas, bloques, c){
   let L=lineas.map((t,i)=>({t, b:bloques[i]||'', r:_TC_ORDEN[bloques[i]]}));
