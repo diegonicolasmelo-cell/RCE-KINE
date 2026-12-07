@@ -481,6 +481,8 @@ function mov_agregarRegistros(nombreHoja, registros) {
     throw new Error("Lote demasiado grande para " + nombreHoja);
   }
 
+  // 7-dic-2026: lo que sube un celular atrasado con una estadía ya unida va a la estadía que quedó.
+  registros = movilReasignar_(nombreHoja, registros);
   var hoja = mov_hojaPorNombre(nombreHoja);
   var existentes = mov_idsExistentes(hoja);
   var filas = [];
@@ -1336,6 +1338,8 @@ function mov_leer(desde) {
     epoca: props.getProperty("MOVIL_DATOS_EPOCA") || "",
     // Episodios borrados con limpiarPaciente: cada equipo los quita de su copia.
     borrados: borrados,
+    // 7-dic-2026: estadías unidas desde 🔐 COORDINACIÓN: cada equipo pasa sus registros de «de» a «a».
+    reasignados: movilListaReasignados_(),
     episodios: mov_leerHoja(mov_HOJAS.EPISODIOS, desde),
     controles: mov_leerHoja(mov_HOJAS.CONTROLES, desde),
     eventos: mov_leerHoja(mov_HOJAS.EVENTOS, desde),

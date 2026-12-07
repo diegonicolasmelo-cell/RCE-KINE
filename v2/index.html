@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.16-eventos-en-linea">
+<meta name="rce-version" content="7.17-unir-estadias">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -3068,6 +3068,17 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
         <button class="dpset" onclick="coordAvisoEnviar()">📨 Publicar en el buzón</button>
       </div>
     </div>
+    <!-- 🔗 Unir estadías partidas del celular (7-dic-2026, Diego: «pantalla en el RCE»). Lista los pacientes con
+         más de una estadía activa en Kaptus; se une con simulacro primero. El candado está en el servidor
+         (COORD_MOVIL_DUPLICADOS / COORD_MOVIL_UNIR exigen la sesión). -->
+    <div id="coordDup" style="margin-top:14px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 15px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="font-size:.8rem;font-weight:800;color:var(--pdark);">🔗 Estadías partidas del celular</div>
+        <button class="dpset" onclick="coordDupBuscar()">🔍 Buscar</button>
+      </div>
+      <div style="font-size:.72rem;color:var(--muted);margin:5px 0 8px;">Pacientes con más de una estadía abierta en Kaptus (pasó con la mudanza). Al unir, todos los controles, eventos y APK pasan a la estadía que queda; no se borra ningún registro. Cada celular se ordena solo al sincronizar.</div>
+      <div id="coordDupLista"></div>
+    </div>
   </div>
 </div>
 
@@ -5678,7 +5689,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.16-eventos-en-linea]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.17-unir-estadias]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -17772,6 +17783,54 @@ function coordAvisoEnviar(){
     toast('📨 Aviso publicado en el buzón del equipo');
     gs('GET_NOTIFICACIONES',{}, d=>{ NOTIFS=(d&&d.notifs)||[]; ntfBadges(); }, ()=>{});
   }, m=>{ toast('⚠️ '+(m||'No se pudo publicar el aviso')); });
+}
+/* ── 🔗 UNIR ESTADÍAS PARTIDAS DEL CELULAR (7-dic-2026) ─────────────────────────
+   La pantalla solo pide y muestra: quién puede unir lo decide el servidor (sesión de
+   coordinación) y la unión siempre pasa primero por un simulacro. */
+let _coordDup=[];
+function coordDupBuscar(){
+  const caja=$('coordDupLista'); if(!caja) return;
+  caja.innerHTML='<div class="pivot-empty">Buscando…</div>';
+  gs('COORD_MOVIL_DUPLICADOS',{token:COORD_TK||''}, r=>{ _coordDup=(r&&r.grupos)||[]; coordDupPintar(); },
+    m=>{ caja.innerHTML='<div class="pivot-empty">'+_escSt(m||'No se pudo buscar')+'</div>'; });
+}
+function coordDupPintar(){
+  const caja=$('coordDupLista'); if(!caja) return;
+  if(!_coordDup.length){ caja.innerHTML='<div class="pivot-empty">✅ No hay estadías partidas: cada paciente tiene una sola estadía abierta en el celular.</div>'; return; }
+  const f=t=>t?String(t).slice(0,16).replace('T',' '):'—';
+  caja.innerHTML=_coordDup.map((g,gi)=>{
+    const filas=g.episodios.map((e,ei)=>'<tr>'
+      +'<td><label style="display:flex;gap:6px;align-items:center;"><input type="radio" name="coordDupQ'+gi+'" value="'+ei+'"'+(ei===0?' checked':'')+'> queda</label></td>'
+      +'<td>'+_escSt(e.cama)+'</td><td>'+_escSt(f(e.ingreso))+'</td><td>'+_escSt(e.via||'—')+'</td>'
+      +'<td style="text-align:right;">'+e.controles+'</td><td style="text-align:right;">'+e.eventos+'</td><td style="text-align:right;">'+e.apk+'</td>'
+      +'<td>'+_escSt(f(e.ultimoControl))+'</td><td>'+(e.vinculado?'sí':'no')+'</td></tr>').join('');
+    return '<div style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:8px 0;">'
+      +'<div style="font-weight:700;font-size:.8rem;margin-bottom:4px;">'+_escSt(g.cama)+(g.nombre?' · '+_escSt(g.nombre):'')+' · '+g.episodios.length+' estadías abiertas</div>'
+      +'<div style="overflow-x:auto;"><table style="width:100%;font-size:.74rem;border-collapse:collapse;">'
+      +'<thead><tr style="color:var(--muted);text-align:left;"><th></th><th>Cama</th><th>Ingreso</th><th>Vía</th><th style="text-align:right;">Controles</th><th style="text-align:right;">Eventos</th><th style="text-align:right;">APK</th><th>Último control</th><th>Vinculada al RCE</th></tr></thead>'
+      +'<tbody>'+filas+'</tbody></table></div>'
+      +'<div style="display:flex;justify-content:flex-end;margin-top:6px;"><button class="dpset" onclick="coordDupUnir('+gi+')">🔗 Unir en la que queda</button></div></div>';
+  }).join('');
+}
+function coordDupUnir(gi){
+  const g=_coordDup[gi]; if(!g) return;
+  const sel=document.querySelector('input[name="coordDupQ'+gi+'"]:checked');
+  const qi=sel?+sel.value:0, destino=g.episodios[qi];
+  const origenes=g.episodios.filter((_,i)=>i!==qi);
+  // Simulacro de cada estadía que se va: qué se movería, sin escribir nada.
+  Promise.all(origenes.map(o=>api('COORD_MOVIL_UNIR',{token:COORD_TK||'', origen:o.id, destino:destino.id, confirmar:false}))).then(rs=>{
+    const tot=rs.reduce((a,r)=>({c:a.c+(r.controles||0), e:a.e+(r.eventos||0), k:a.k+(r.apk||0)}),{c:0,e:0,k:0});
+    return uiConfirm({ icono:'🔗', titulo:'Unir estadías · '+g.cama,
+      mensaje:'Pasan a la estadía que queda: <b>'+tot.c+' controles</b>, <b>'+tot.e+' eventos</b> y <b>'+tot.k+' APK</b>.',
+      detalle:'Queda la del ingreso '+_escSt(String(destino.ingreso||'').slice(0,16).replace('T',' '))+'. No se borra ningún registro; la otra estadía deja de aparecer en los celulares.',
+      confirmar:'🔗 Unir' }).then(okk=>{
+      if(!okk) return;
+      loading(true,'Uniendo estadías…');
+      origenes.reduce((p,o)=>p.then(()=>api('COORD_MOVIL_UNIR',{token:COORD_TK||'', origen:o.id, destino:destino.id, confirmar:true})), Promise.resolve())
+        .then(()=>{ loading(false); toast('🔗 Estadías unidas · '+g.cama); coordDupBuscar(); })
+        .catch(e=>{ loading(false); toast('❌ '+((e&&e.message)||e)); coordDupBuscar(); });
+    });
+  }).catch(e=>toast('❌ '+((e&&e.message)||e)));
 }
 function coordSalir(motivo){
   const tk=COORD_TK;

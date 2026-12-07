@@ -194,6 +194,9 @@ function api(accion, datos, token) {
       // 📱 Pulse (etapa 1): deja una firma sin PIN para que defina uno nuevo.
       // Exige la sesión de coordinación DENTRO del servicio, como las demás.
       case 'COORD_PIN_RESTABLECER': return coordPinRestablecer(datos);
+      // 🔗 Unir estadías partidas del celular (7-dic-2026) — exigen sesión DENTRO del servicio.
+      case 'COORD_MOVIL_DUPLICADOS': return coordMovilDuplicados(datos);
+      case 'COORD_MOVIL_UNIR':       return coordMovilUnir(datos);
 
       default:
         return err('Acción desconocida: "' + accion + '"', ERR.VALIDACION);
