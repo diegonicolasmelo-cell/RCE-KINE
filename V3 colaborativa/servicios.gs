@@ -10602,8 +10602,8 @@ function _movilCompletar(escribir) {
       x.d.getRange(x.d.getLastRow() + 1, 1, x.filas.length, ancho).setValues(x.filas.map(function (f) { return f.slice(0, ancho); }));
     });
   } finally { lock.releaseLock(); }
+  res.escrito = true;   // 8-dic-2026: antes se anotaba en la auditoría con «escrito:false» aunque sí se escribió
   mov_registrarAuditoria('', 'completar_desde_kaptus', JSON.stringify(res));
-  res.escrito = true;
   Logger.log('CONFIRMAR: ' + JSON.stringify(res) + '\nLos celulares lo bajan en su próxima sincronización. A la sábana del RCE ya había llegado desde el servidor viejo.');
   return res;
 }
