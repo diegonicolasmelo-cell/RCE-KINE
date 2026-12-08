@@ -182,9 +182,10 @@ de RUT de ejemplo. Su mejor uso no es buscar texto sino **encontrar todos los
 lugares donde vive una misma regla** antes de cambiarla — así apareció que la
 entrega de turno se había quedado con la regla vieja de los filtros.
 
-## Estado vivo (6-dic-2026)
+## Estado vivo (8-dic-2026)
 
-**Lo publicado en producción** (6-dic-2026): **Versión 91, sello
+**Lo publicado en producción** (8-dic-2026, aviso de Diego): **sello `7.22-modo-edicion`** (trae la 7.20 y la 7.21).
+Antes (6-dic): **Versión 91, sello
 `7.17-sabana-media-pantalla`**, sobre la implementación «MIGRACION»
 (`AKfycbzVAFt…`), verificada en el `/exec` real. La 7.17 está en `develop`; el PR
 #20 `develop → main` sigue abierto. La 7.16 (abajo) ya está publicada (Versión 90).
@@ -223,7 +224,7 @@ el servidor recalcula «Cumple») + `svc_movil.gs` (pase en el login, `pauta*`, 
 Kaptus: `src/supervision/` con las 21 pautas copiadas del PDF y la hoja impresa sobre la página original. Diego lo
 pega **al cambio de turno**; después `supervisionCrearUsuarios()` y las claves en persona. Guardia `pautas_iaas.js`.
 
-**✎ Modo edición de Coordinación (8-dic-2026, sello `7.22-modo-edicion`, rama `pautas-iaas-enfermeria`, SIN publicar)**:
+**✎ Modo edición de Coordinación (8-dic-2026, sello `7.22-modo-edicion`, PUBLICADO por Diego el 8-dic y en `main`)**:
 `PRD_MODO_EDICION_COORDINACION.md` (§7 bis = cómo quedó). Con la clave de Coordinación: ✖ anula controles, eventos y
 GSA (desaparecen para quien mira; tachados + «Restaurar» para Coordinación); clic en un valor lo corrige (`_corr` guarda
 lo del celular, ✎ visible para todos). Vuelve al celular como `AJUSTE_RCE` (app: `src/core/ajustes-rce.ts`).
