@@ -193,13 +193,19 @@ function kaptusSubirControles(cuerpo) {
       if (previo && _pulseFirmaNorm(previo.FIRMA) !== ses.firma) return no('DE_OTRA_FIRMA');
 
       const camaEst = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(cama)) || {};
-      const estado = String(camaEst.PATIENT_ID || '') === pid ? 'vigente' : 'revisar';
+      let estado = String(camaEst.PATIENT_ID || '') === pid ? 'vigente' : 'revisar';
+      let datosJson = JSON.stringify(_kaptusLimpiarDatos(c.datos));
+      // 8-dic-2026 (modo edición): un reenvío no revive lo que Coordinación anuló ni pisa sus correcciones.
+      if (previo) {
+        if (String(previo.ESTADO || '') === 'anulado') estado = 'anulado';
+        if (String(previo.DATOS_JSON || '').indexOf('"_corr"') !== -1) datosJson = String(previo.DATOS_JSON);
+      }
       const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
       repoUpsert('KAPTUS_CONTROLES', 'ID_CONTROL', id, {
         ID_CONTROL: id, ID_CAMA: String(cama), PATIENT_ID: pid,
         FECHA: t.fecha, TURNO: t.turno, TURNO_KEY: t.turnoKey, HORA_TOMA: ts,
         FIRMA: ses.firma, ESTADO: estado,
-        DATOS_JSON: JSON.stringify(_kaptusLimpiarDatos(c.datos)),
+        DATOS_JSON: datosJson,
         EVENTOS_JSON: JSON.stringify(_kaptusLimpiarEventos(c.eventos)),
         RECIBIDO_EN: ahora,
       });
@@ -225,13 +231,16 @@ function kaptusControlesDeEpisodio(patientId) {
 }
 
 /** Filas de KAPTUS_CONTROLES → lo que lee la sábana (también para la unidad completa). */
-function _kaptusControlesDeFilas(filas) {
+function _kaptusControlesDeFilas(filas, conAnulados) {
   const parse = function (s) { try { return JSON.parse(s || '') || null; } catch (e) { return null; } };
+  // 8-dic-2026 (modo edición): lo anulado por Coordinación no lo recibe quien solo mira. Solo la lista de
+  // anulados de Coordinación (_kaptusAnuladosDeFilas) los pide.
+  if (!conAnulados) filas = filas.filter(function (f) { return String(f.ESTADO || '') !== 'anulado'; });
   // 8-dic-2026 (Álvaro: el control de las 07:12 cinco veces): un toque doble a «Guardar» en el celular guardaba
   // copias idénticas, cada una con su id. Misma cama, turno, hora, firma y mismos datos = una sola en la sábana.
   const vistos = {};
   filas = filas.filter(function (f) {
-    const k = [f.ID_CAMA, f.TURNO_KEY, f.HORA_TOMA, f.FIRMA, String(f.DATOS_JSON || ''), String(f.EVENTOS_JSON || '')].join('\u0001');
+    const k = [f.ID_CAMA, f.TURNO_KEY, f.HORA_TOMA, f.FIRMA, String(f.ESTADO || ''), String(f.DATOS_JSON || ''), String(f.EVENTOS_JSON || '')].join('\u0001');
     if (vistos[k]) return false;
     vistos[k] = true;
     return true;
@@ -597,10 +606,280 @@ function kaptusCorreccionesEventos(cuerpo) {
     var d = {}; try { d = JSON.parse(f.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
     var rec = String(f.RECIBIDO_EN || '');
     if (d.origen !== 'RCE' || (desde && rec < desde)) return;   // «<»: dos en el mismo segundo no se pierden; Kaptus descarta por id
-    out.push({ id: String(f.ID_EVENTO), corrige: String(d.corrige || ''), en: String(d.en || ''), anula: d.anula === true, motivo: String(d.motivo || ''), firma: String(f.FIRMA || ''), recibido: rec });
+    // 8-dic-2026 (modo edición): también controles (objeto «control»), restauraciones y valores corregidos.
+    out.push({ id: String(f.ID_EVENTO), corrige: String(d.corrige || ''), en: String(d.en || ''), anula: d.anula === true, motivo: String(d.motivo || ''), firma: String(f.FIRMA || ''), recibido: rec,
+      objeto: String(d.objeto || 'evento'), restaura: d.restaura === true, valores: String(d.valores || ''), antes: String(d.antes || '') });
   });
   out.sort(function (a, b) { return a.recibido.localeCompare(b.recibido); });
   return { ok: true, correcciones: out.slice(0, 100) };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ✎ MODO EDICIÓN DE COORDINACIÓN (8-dic-2026, PRD_MODO_EDICION_COORDINACION.md)
+// ─────────────────────────────────────────────────────────────────────────────
+// Diego: «tiene la potestad de cambiar manualmente los controles, cancelar monitorizaciones con una x…
+// eliminar gsa duplicada… cambiar valores numéricos como en un excel… esto genera una marca para el resto».
+//   · Solo las tres firmas de COORD_USUARIOS (la sesión se exige AQUÍ, en cada acción).
+//   · Nada se borra: anular cambia ESTADO; corregir guarda el valor original en DATOS_JSON._corr.
+//   · Cada cambio deja una marca CORRECCION (origen RCE) que Kaptus reparte a los teléfonos.
+//   · La hora de un control no se edita; la vía aérea y el soporte tampoco (los cambian los eventos).
+var COORD_MOTIVOS_ANULAR = ['Duplicado', 'Paciente equivocado', 'Error de digitación'];
+
+function _coordMotivo(m) {
+  const s = String(m || '').trim().slice(0, 200);
+  return s.length >= 4 ? s : '';
+}
+
+function _coordIdMarca(pref) { return pref + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+
+/** Las copias idénticas de un control (mismo episodio, cama, turno, hora, firma y datos) que siguen a la vista. */
+function _coordGemelos(fila) {
+  const k = function (f) { return [f.ID_CAMA, f.TURNO_KEY, f.HORA_TOMA, f.FIRMA, String(f.DATOS_JSON || ''), String(f.EVENTOS_JSON || '')].join('\u0001'); };
+  const yo = k(fila);
+  let l = [];
+  try { l = repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(fila.PATIENT_ID || '')); } catch (e) { return []; }
+  return l.filter(function (f) { return String(f.ID_CONTROL) !== String(fila.ID_CONTROL) && String(f.ESTADO || '') !== 'anulado' && k(f) === yo; });
+}
+
+/** Marca de corrección hecha en el RCE, colgada del objeto que corrige (control o evento). */
+function _coordMarcaKaptus(fila, hora, firma, datos) {
+  const id = _coordIdMarca('corr');
+  repoInsertar('KAPTUS_EVENTOS', {
+    ID_EVENTO: id, ID_CAMA: String(fila.ID_CAMA || ''), PATIENT_ID: String(fila.PATIENT_ID || ''),
+    FECHA: fila.FECHA, TURNO: fila.TURNO, TURNO_KEY: fila.TURNO_KEY, HORA: String(hora || '').slice(0, 16),
+    CODIGO: 'CORRECCION', FIRMA: firma, ESTADO: 'anulado',
+    DATOS_JSON: JSON.stringify(Object.assign({ origen: 'RCE' }, datos)),
+    RECIBIDO_EN: ahoraTS(),
+  });
+  return id;
+}
+
+/**
+ * COORD_ANULAR_CONTROL { token, idControl, motivo, restaurar }. Anula (o restaura) un control del celular.
+ * Anulado: sale de la sábana, del prellenado, de la evolución y de las cifras; Coordinación lo ve tachado.
+ */
+function coordAnularControlKaptus(datos) {
+  return conLock(function () {
+    try {
+      const g = coordExigirSesion(datos && datos.token);
+      if (!g.ok) return g;
+      const id = String((datos && datos.idControl) || '');
+      const fila = id ? repoBuscarPorId('KAPTUS_CONTROLES', 'ID_CONTROL', id) : null;
+      if (!fila) return err('Ese control no está en el RCE.', ERR.NO_ENCONTRADO);
+      const restaurar = !!(datos && datos.restaurar);
+      const motivo = restaurar ? (_coordMotivo(datos && datos.motivo) || 'Restaurado') : _coordMotivo(datos && datos.motivo);
+      if (!motivo) return err('Elige por qué se anula.', ERR.VALIDACION);
+      const estado = String(fila.ESTADO || '');
+      if (restaurar) {
+        if (estado !== 'anulado') return ok({ idControl: id, estado: estado });
+        // Vuelve al estado que tenía antes de anularlo («vigente» o «revisar»), según la última marca.
+        let previo = 'vigente';
+        try {
+          repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', String(fila.PATIENT_ID || '')).forEach(function (m) {
+            if (String(m.CODIGO) !== 'CORRECCION') return;
+            let d = {}; try { d = JSON.parse(m.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
+            if (d.corrige === id && d.objeto === 'control' && d.anula === true && d.previo) previo = String(d.previo);
+          });
+        } catch (e) { /* sin marcas */ }
+        repoActualizar('KAPTUS_CONTROLES', 'ID_CONTROL', id, { ESTADO: previo === 'revisar' ? 'revisar' : 'vigente' });
+        _coordMarcaKaptus(fila, fila.HORA_TOMA, g.firma, { corrige: id, objeto: 'control', restaura: true, en: String(fila.HORA_TOMA || '').slice(0, 16), motivo: motivo });
+        _pulseAuditar(g.firma, 'COORD_RESTAURAR_CONTROL', id + ' · ' + String(fila.HORA_TOMA || '') + ' · cama ' + fila.ID_CAMA);
+        return ok({ idControl: id, estado: previo === 'revisar' ? 'revisar' : 'vigente', firma: g.firma });
+      }
+      if (estado === 'anulado') return ok({ idControl: id, estado: 'anulado' });
+      // Las copias idénticas del toque doble (la sábana muestra una sola): se anulan juntas, si no la gemela
+      // escondida aparecería en su lugar y parecería que la anulación no funcionó.
+      _coordGemelos(fila).forEach(function (gm) {
+        repoActualizar('KAPTUS_CONTROLES', 'ID_CONTROL', String(gm.ID_CONTROL), { ESTADO: 'anulado' });
+        _coordMarcaKaptus(gm, gm.HORA_TOMA, g.firma, { corrige: String(gm.ID_CONTROL), objeto: 'control', anula: true, previo: String(gm.ESTADO || 'vigente'), en: String(gm.HORA_TOMA || '').slice(0, 16), motivo: 'Copia de ' + id });
+      });
+      repoActualizar('KAPTUS_CONTROLES', 'ID_CONTROL', id, { ESTADO: 'anulado' });
+      _coordMarcaKaptus(fila, fila.HORA_TOMA, g.firma, { corrige: id, objeto: 'control', anula: true, previo: estado || 'vigente', en: String(fila.HORA_TOMA || '').slice(0, 16), motivo: motivo });
+      _pulseAuditar(g.firma, 'COORD_ANULAR_CONTROL', id + ' · ' + String(fila.HORA_TOMA || '') + ' · cama ' + fila.ID_CAMA + ' · ' + motivo.slice(0, 80));
+      return ok({ idControl: id, estado: 'anulado', firma: g.firma });
+    } catch (e) { return err('coordAnularControlKaptus: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/** COORD_RESTAURAR_EVENTO { token, idEvento }: deshace la anulación de un evento (el del celular o la del RCE). */
+function coordRestaurarEventoKaptus(datos) {
+  return conLock(function () {
+    try {
+      const g = coordExigirSesion(datos && datos.token);
+      if (!g.ok) return g;
+      const id = String((datos && datos.idEvento) || '');
+      const fila = id ? repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', id) : null;
+      if (!fila) return err('Ese evento no está en el RCE.', ERR.NO_ENCONTRADO);
+      const cod = String(fila.CODIGO || '');
+      if (cod === 'CORRECCION' || cod === 'ANULACION') return err('Una marca de corrección no se restaura.', ERR.VALIDACION);
+      if (String(fila.ESTADO || '') !== 'anulado') return ok({ idEvento: id, estado: String(fila.ESTADO || '') });
+      repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', id, { ESTADO: 'vigente' });
+      _coordMarcaKaptus(fila, fila.HORA, g.firma, { corrige: id, objeto: 'evento', restaura: true, en: String(fila.HORA || '').slice(0, 16), motivo: _coordMotivo(datos && datos.motivo) || 'Restaurado' });
+      _pulseAuditar(g.firma, 'COORD_RESTAURAR_EVENTO', id + ' · ' + cod + ' · ' + String(fila.HORA || ''));
+      return ok({ idEvento: id, estado: 'vigente', firma: g.firma });
+    } catch (e) { return err('coordRestaurarEventoKaptus: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/**
+ * COORD_ANULAR_GSA { token, idGsa, motivo, restaurar }. Un gas duplicado (o del paciente equivocado) sale de
+ * Exámenes, de la hoja de registro y del celular. Solo se anula lo que está «ok»; restaurar lo devuelve a «ok».
+ * El DETALLE guarda quién, cuándo y por qué (la constancia también queda en la auditoría).
+ */
+function coordAnularGsa(datos) {
+  return conLock(function () {
+    try {
+      const g = coordExigirSesion(datos && datos.token);
+      if (!g.ok) return g;
+      const id = String((datos && datos.idGsa) || '');
+      const fila = id ? repoBuscarPorId('GSA_IMPORTADAS', 'ID_GSA', id) : null;
+      if (!fila) return err('Ese examen no está en el RCE.', ERR.NO_ENCONTRADO);
+      const restaurar = !!(datos && datos.restaurar);
+      const motivo = restaurar ? (_coordMotivo(datos && datos.motivo) || 'Restaurado') : _coordMotivo(datos && datos.motivo);
+      if (!motivo) return err('Elige por qué se anula.', ERR.VALIDACION);
+      const estado = String(fila.ESTADO || '');
+      if (restaurar ? estado !== 'anulado' : estado !== 'ok') return err(restaurar ? 'Ese examen no está anulado.' : 'Solo se anula un examen que se está mostrando.', ERR.VALIDACION);
+      const sello = (restaurar ? 'restaurado' : 'anulado') + ' por ' + g.firma + ' ' + _tsAhora() + ': ' + motivo;
+      const det = (String(fila.DETALLE || '') + (fila.DETALLE ? ' · ' : '') + sello).slice(-480);
+      repoActualizar('GSA_IMPORTADAS', 'ID_GSA', id, { ESTADO: restaurar ? 'ok' : 'anulado', DETALLE: det });
+      _pulseAuditar(g.firma, restaurar ? 'COORD_RESTAURAR_GSA' : 'COORD_ANULAR_GSA', id + ' · ' + String(fila.FECHA || '').slice(0, 10) + ' ' + String(fila.HORA || '') + ' · ' + motivo.slice(0, 80));
+      return ok({ idGsa: id, estado: restaurar ? 'ok' : 'anulado', firma: g.firma });
+    } catch (e) { return err('coordAnularGsa: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/** Lo que se puede corregir en un control, con su rango (los mismos del celular). Lo calculado se recalcula solo. */
+var COORD_VALORES_EDITABLES = {
+  KAP_FC: [20, 250], KAP_PAS: [40, 300], KAP_PAD: [15, 200], VENT_SPO2: [50, 100], SED_SAS: [1, 7],
+  VENT_VT: [80, 2000], VENT_FLUJO: [0, 80], VENT_TI: [0.2, 5], VENT_FR: [0, 70],
+  VENT_PEEP: [0, 30], VENT_EPAP: [0, 30], VENT_PS: [0, 60], VENT_IPAP: [0, 60],
+  VENT_PMAX: [0, 80], VENT_PMEDIA: [0, 50], VENT_PPL: [0, 60], VENT_AUTOPEEP: [0, 30], CALC_CESR: [5, 200],
+  VENT_FIO2: [21, 100], VENT_MODO: 'lista', RESP_SECR_QTY: ['escasa', 'moderada', 'abundante', 'auto'],
+};
+
+/** Recalcula lo derivado de los valores corregidos (la misma fisiología del celular). */
+function _coordRecalcular(d, antes) {
+  const n = function (k) { const x = parseFloat(String(d[k] == null ? '' : d[k]).replace(',', '.')); return isFinite(x) ? x : null; };
+  const r1 = function (x) { return Math.round(x * 10) / 10; };
+  const pas = n('KAP_PAS'), pad = n('KAP_PAD');
+  if (pas !== null && pad !== null) d.KAP_PAM = Math.round((pas + 2 * pad) / 3); else delete d.KAP_PAM;
+  const ppl = n('VENT_PPL'), peep = n('VENT_PEEP') !== null ? n('VENT_PEEP') : n('VENT_EPAP'), ap = n('VENT_AUTOPEEP') || 0;
+  if (ppl !== null && peep !== null && ppl - (peep + ap) > 0) d.CALC_DP = r1(ppl - (peep + ap)); else delete d.CALC_DP;
+  const vt = n('VENT_VT'), vt0 = parseFloat(antes.VENT_VT), mlkg0 = parseFloat(antes.CALC_ML_KG);
+  if (vt === null) delete d.CALC_ML_KG;
+  else if (isFinite(vt0) && vt0 > 0 && isFinite(mlkg0)) d.CALC_ML_KG = r1(mlkg0 * vt / vt0);   // el peso ideal es el mismo
+  const fr = n('VENT_FR');
+  if (d.CALC_VOL_MIN !== undefined) { if (fr !== null && vt !== null) d.CALC_VOL_MIN = r1(fr * vt / 1000); else delete d.CALC_VOL_MIN; }
+  if (d.CALC_TOBIN !== undefined) { if (fr !== null && vt) d.CALC_TOBIN = Math.round(fr / (vt / 1000)); else delete d.CALC_TOBIN; }
+  return d;
+}
+
+/**
+ * COORD_CORREGIR_VALOR { token, idControl, cambios: { CAMPO: valor | '' } }. Corrige valores de un control como en
+ * una planilla. El valor que mandó el celular queda en DATOS_JSON._corr[CAMPO].a (se corrige, no se borra) y la
+ * celda se ve con ✎ para todos. Volver al valor original quita la marca.
+ */
+function coordCorregirValorKaptus(datos) {
+  return conLock(function () {
+    try {
+      const g = coordExigirSesion(datos && datos.token);
+      if (!g.ok) return g;
+      const id = String((datos && datos.idControl) || '');
+      const fila = id ? repoBuscarPorId('KAPTUS_CONTROLES', 'ID_CONTROL', id) : null;
+      if (!fila) return err('Ese control no está en el RCE.', ERR.NO_ENCONTRADO);
+      if (String(fila.ESTADO || '') === 'anulado') return err('El control está anulado: restáuralo antes de corregirlo.', ERR.VALIDACION);
+      const cambios = (datos && datos.cambios && typeof datos.cambios === 'object') ? datos.cambios : {};
+      const campos = Object.keys(cambios);
+      if (!campos.length || campos.length > 6) return err('No hay nada que corregir.', ERR.VALIDACION);
+      let d = {}; try { d = JSON.parse(fila.DATOS_JSON || '{}') || {}; } catch (e) { d = {}; }
+      const antes = JSON.parse(JSON.stringify(d));
+      const corr = (d._corr && typeof d._corr === 'object') ? d._corr : {};
+      const nuevos = {}, previos = {};
+      for (let i = 0; i < campos.length; i++) {
+        const k = campos[i], regla = COORD_VALORES_EDITABLES[k];
+        if (!regla) return err('Ese dato no se corrige aquí.', ERR.VALIDACION);
+        const crudo = cambios[k];
+        let val;
+        if (crudo === '' || crudo === null || crudo === undefined) val = null;   // borrar un dato mal anotado
+        else if (regla === 'lista') {
+          val = String(crudo).trim().slice(0, 40);
+          if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ0-9 /+.-]{1,40}$/.test(val)) return err('Elige una opción de la lista.', ERR.VALIDACION);
+        } else if (Array.isArray(regla) && typeof regla[0] === 'string') {
+          val = String(crudo).trim().toLowerCase();
+          if (regla.indexOf(val) === -1) return err('Elige una opción de la lista.', ERR.VALIDACION);
+        } else {
+          val = parseFloat(String(crudo).replace(',', '.'));
+          if (!isFinite(val)) return err('Escribe un número.', ERR.VALIDACION);
+          if (val < regla[0] || val > regla[1]) return err('Fuera de rango (' + regla[0] + ' a ' + regla[1] + ').', ERR.VALIDACION);
+        }
+        const actual = d[k] === undefined ? null : d[k];
+        if (String(actual) === String(val)) continue;
+        previos[k] = actual;
+        nuevos[k] = val;
+        const orig = corr[k] ? corr[k].a : actual;
+        if (String(orig) === String(val)) delete corr[k];               // volvió a lo que mandó el celular
+        else corr[k] = { a: orig, f: g.firma, ts: _tsAhora() };
+        if (val === null) delete d[k]; else d[k] = val;
+      }
+      if (!Object.keys(nuevos).length) return ok({ idControl: id, sinCambios: true });
+      _coordRecalcular(d, antes);
+      if (Object.keys(corr).length) d._corr = corr; else delete d._corr;
+      // La copia idéntica escondida (toque doble) dejaría de ser idéntica y aparecería con el valor viejo.
+      _coordGemelos(fila).forEach(function (gm) {
+        repoActualizar('KAPTUS_CONTROLES', 'ID_CONTROL', String(gm.ID_CONTROL), { ESTADO: 'anulado' });
+        _coordMarcaKaptus(gm, gm.HORA_TOMA, g.firma, { corrige: String(gm.ID_CONTROL), objeto: 'control', anula: true, previo: String(gm.ESTADO || 'vigente'), en: String(gm.HORA_TOMA || '').slice(0, 16), motivo: 'Copia de ' + id });
+      });
+      repoActualizar('KAPTUS_CONTROLES', 'ID_CONTROL', id, { DATOS_JSON: JSON.stringify(d) });
+      _coordMarcaKaptus(fila, fila.HORA_TOMA, g.firma, { corrige: id, objeto: 'control', valores: JSON.stringify(nuevos).slice(0, 300), antes: JSON.stringify(previos).slice(0, 300), en: String(fila.HORA_TOMA || '').slice(0, 16), motivo: 'Corrección de valor' });
+      _pulseAuditar(g.firma, 'COORD_CORREGIR_VALOR', id + ' · ' + String(fila.HORA_TOMA || '') + ' · cama ' + fila.ID_CAMA + ' · ' +
+        Object.keys(nuevos).map(function (k) { return k + ' ' + previos[k] + '→' + nuevos[k]; }).join(', ').slice(0, 200));
+      const out = _kaptusControlesDeFilas([Object.assign({}, fila, { DATOS_JSON: JSON.stringify(d) })])[0];
+      return ok({ idControl: id, control: out, firma: g.firma });
+    } catch (e) { return err('coordCorregirValorKaptus: ' + e.message, ERR.INTERNO, e); }
+  });
+}
+
+/**
+ * Lo anulado de un episodio, solo para la vista de Coordinación (tachado, con «Restaurar»). Cada uno lleva quién,
+ * cuándo y por qué, sacado de su marca. Los que solo miran nunca lo reciben.
+ */
+function _kaptusAnuladosDeFilas(kc, ke) {
+  const parse = function (s) { try { return JSON.parse(s || '') || {}; } catch (e) { return {}; } };
+  const porObj = {};
+  ke.forEach(function (f) {
+    const cod = String(f.CODIGO || '');
+    if (cod !== 'CORRECCION' && cod !== 'ANULACION') return;
+    const d = parse(f.DATOS_JSON);
+    const obj = String(cod === 'ANULACION' ? (d.anula || '') : (d.corrige || ''));
+    if (!obj || (cod === 'CORRECCION' && d.anula !== true)) return;
+    const ts = String(f.RECIBIDO_EN || '');
+    if (!porObj[obj] || ts >= porObj[obj].en) porObj[obj] = { motivo: String(d.motivo || ''), firma: String(f.FIRMA || ''), en: ts };
+  });
+  const controles = _kaptusControlesDeFilas(kc.filter(function (f) { return String(f.ESTADO || '') === 'anulado'; }), true)
+    .map(function (c) { c.anul = porObj[c.ID_CONTROL] || null; return c; });
+  const vivos = ke.filter(function (f) { const c = String(f.CODIGO || ''); return String(f.ESTADO || '') === 'anulado' && c !== 'CORRECCION' && c !== 'ANULACION' && c !== 'SUPERVISION_SUCCION'; })
+    .map(function (f) { return Object.assign({}, f, { ESTADO: '' }); });
+  const eventos = _kaptusEventosDeFilas(vivos).map(function (x) { x.anul = porObj[x.ID_EVENTO] || null; return x; });
+  return { controles: controles, eventos: eventos };
+}
+
+/**
+ * COORD_ANULADOS { token, pid }: lo anulado del episodio (controles, eventos y gases) para pintar tachado en el
+ * modo edición. Exige la sesión: lo anulado no lo ve quien solo mira.
+ */
+function coordAnuladosEpisodio(datos) {
+  try {
+    const g = coordExigirSesion(datos && datos.token);
+    if (!g.ok) return g;
+    const pid = String((datos && datos.pid) || '');
+    if (!pid) return err('Falta el episodio.', ERR.VALIDACION);
+    let kc = [], ke = [], gs = [];
+    try { kc = repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', pid); } catch (e) { /* sin hoja */ }
+    try { ke = repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', pid); } catch (e) { /* sin hoja */ }
+    try { gs = repoLeerTodos('GSA_IMPORTADAS', 'PATIENT_ID', pid).filter(function (x) { return String(x.ESTADO) === 'anulado'; }); } catch (e) { /* sin hoja */ }
+    const a = _kaptusAnuladosDeFilas(kc, ke);
+    return ok({ controles: a.controles, eventos: a.eventos, gsa: gs, firma: g.firma });
+  } catch (e) { return err('coordAnuladosEpisodio: ' + e.message, ERR.INTERNO, e); }
 }
 
 /** Datos de un evento: solo valores simples, cortos, nunca un RUT. */
@@ -924,8 +1203,9 @@ function _kaptusAplicarTraslado(it, nCamas, firmas) {
 function kaptusControlesDelTurno(patientId, turnoKey) {
   if (!patientId || !turnoKey) return 0;
   try {
-    return repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(patientId))
-      .filter(function (f) { return String(f.TURNO_KEY) === String(turnoKey) && String(f.ESTADO || '') !== 'anulado'; }).length;
+    // 8-dic-2026: las copias del toque doble cuentan una vez (misma regla que la sábana, _kaptusControlesDeFilas).
+    return _kaptusControlesDeFilas(repoLeerTodos('KAPTUS_CONTROLES', 'PATIENT_ID', String(patientId))
+      .filter(function (f) { return String(f.TURNO_KEY) === String(turnoKey); })).length;
   } catch (e) { return 0; }
 }
 

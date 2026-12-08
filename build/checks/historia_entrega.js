@@ -98,7 +98,8 @@ eq('sin nombre se rechaza', api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre:
 
 console.log('\n3d · KTR: cada control de Kaptus del turno cuenta como una');
 DB.KAPTUS_CONTROLES = DB.KAPTUS_CONTROLES || [];
-['k1', 'k2', 'k3', 'k4'].forEach(id => DB.KAPTUS_CONTROLES.push({ ID_CONTROL: id, PATIENT_ID: 'pid-5', TURNO_KEY: SIM.fecha + '-Dia', ESTADO: 'vigente' }));
+// Cada control con su hora (8-dic-2026: dos copias idénticas del toque doble cuentan una sola atención).
+['k1', 'k2', 'k3', 'k4'].forEach((id, i) => DB.KAPTUS_CONTROLES.push({ ID_CONTROL: id, PATIENT_ID: 'pid-5', TURNO_KEY: SIM.fecha + '-Dia', HORA_TOMA: SIM.fecha + ' 1' + i + ':00', ESTADO: 'vigente' }));
 DB.KAPTUS_CONTROLES.push({ ID_CONTROL: 'k5', PATIENT_ID: 'pid-5', TURNO_KEY: SIM.fecha + '-Noche', ESTADO: 'vigente' });
 eq('4 controles en el turno de día', global.kaptusControlesDelTurno('pid-5', SIM.fecha + '-Dia'), 4);
 

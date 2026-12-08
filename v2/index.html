@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.21-registro-navega">
+<meta name="rce-version" content="7.22-modo-edicion">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -1662,6 +1662,40 @@ table.sab-t{border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabul
 .sab-fr{background:#ece8f6;color:#5b3f9e;}
 .sab-rev{background:#fff4e0;color:#9a5b00;}
 .sab-ed{display:block;font-size:.62rem;font-weight:700;color:#0f7f74;cursor:pointer;text-decoration:underline;}
+/* ✎ Modo edición de Coordinación (8-dic-2026): morado = lo que edita Coordinación; tachado = anulado. */
+.ed-barra{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;font-size:.72rem;color:#5c6b6e;}
+.ed-barra.on{background:#f3effc;border:1px solid #d9cdf5;border-radius:8px;padding:6px 10px;color:#3f2a78;}
+.ed-tgl{border:1px solid #c9b8ef;background:#fff;color:#5b21b6;border-radius:999px;padding:4px 12px;font-weight:700;font-size:.74rem;cursor:pointer;}
+.ed-barra.on .ed-tgl{background:#5b21b6;color:#fff;border-color:#5b21b6;}
+.sab-x{position:absolute;top:2px;right:2px;width:18px;height:18px;line-height:16px;padding:0;border:1px solid #e3d9f7;border-radius:5px;background:#fff;color:#6d28d9;font-size:.62rem;cursor:pointer;z-index:3;}
+.sab-x:hover{background:#6d28d9;color:#fff;}
+.sab-rest{display:block;margin:2px auto 0;border:1px solid #c9b8ef;background:#fff;color:#5b21b6;border-radius:6px;font-size:.6rem;font-weight:700;padding:1px 6px;cursor:pointer;}
+.sab-anul-l{display:block;font-size:.58rem;font-weight:700;color:#8a5a00;white-space:normal;max-width:120px;margin:2px auto 0;}
+.sab-t td.sab-anul,.sab-t th.sab-anul{background:#faf7f0 !important;color:#9aa3a3 !important;}
+.sab-t td.sab-anul{text-decoration:line-through;}
+.sab-corr{display:inline-block;margin-left:3px;font-size:.66rem;color:#6d28d9;font-weight:700;cursor:help;}
+.ed-on td.sab-edt{cursor:text;}
+.ed-on td.sab-edt:hover{outline:1px dashed #a78bfa;outline-offset:-2px;}
+.sab-t td.ed-activa{outline:2px solid #6d28d9;outline-offset:-2px;background:#fff !important;white-space:nowrap;}
+.ed-in{width:62px;font:inherit;font-size:.8rem;padding:2px 4px;border:1px solid #a78bfa;border-radius:4px;background:#fff;color:#111;}
+select.ed-in{width:auto;max-width:150px;}
+.ed-sep{margin:0 2px;color:#5c6b6e;}
+.ed-pista{font-size:.58rem;color:#5b21b6;margin-top:2px;white-space:normal;max-width:170px;}
+.ed-guardando{font-size:.7rem;color:#5b21b6;}
+.ed-mot-fondo{position:fixed;inset:0;background:rgba(15,23,42,.42);z-index:450;display:flex;align-items:center;justify-content:center;padding:16px;}
+.ed-mot{background:#fff;color:#111;border-radius:12px;max-width:380px;width:100%;padding:16px 18px;box-shadow:0 18px 40px rgba(15,23,42,.25);border-top:4px solid #6d28d9;}
+.ed-mot-t{font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#6d28d9;}
+.ed-mot-s{font-size:.92rem;font-weight:700;margin:4px 0 12px;}
+.ed-mot-q{font-size:.78rem;color:#33424f;margin-bottom:6px;}
+.ed-mot-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.ed-mot-chips button{border:1px solid #d9cdf5;background:#fff;color:#3f2a78;border-radius:999px;padding:5px 11px;font-size:.78rem;cursor:pointer;}
+.ed-mot-chips button.on{background:#6d28d9;color:#fff;border-color:#6d28d9;}
+.ed-mot-txt{width:100%;box-sizing:border-box;margin-top:8px;padding:6px 8px;border:1px solid #c9b8ef;border-radius:6px;font:inherit;font-size:.82rem;background:#fff;color:#111;}
+.ed-mot-nota{font-size:.7rem;color:#5c6b6e;margin:10px 0 12px;line-height:1.4;}
+.ed-mot-b{display:flex;justify-content:flex-end;gap:8px;}
+.ed-mot-b button{border-radius:8px;padding:6px 14px;font-weight:700;font-size:.8rem;cursor:pointer;border:1px solid #d0d5dd;background:#fff;color:#33424f;}
+.ed-mot-b .ed-si{background:#b42318;border-color:#b42318;color:#fff;}
+.ed-mot-b .ed-si:disabled{opacity:.45;cursor:not-allowed;}
 .sab-pie{font-size:.7rem;color:#5c6b6e;padding:8px 2px;}
 /* ── Sábana · estructura (6-dic-2026, Manuel) ─────────────────────────────────────────────
    Para traspasarla a ALMA con el RCE en MEDIA PANTALLA. Estructura tomada de Kaironda (dos planos,
@@ -5768,7 +5802,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.21-registro-navega]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.22-modo-edicion]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -10200,6 +10234,8 @@ function abrirTL(id, tab) {
   // ⚡ Desde la memoria de la unidad: al instante. Si está vieja, se refresca por detrás y se
   // vuelve a pintar solo si sigue abierto el mismo paciente.
   const pid = c && c.PATIENT_ID ? String(c.PATIENT_ID) : '';
+  TL_PID_ED = pid; SAB_ANUL = {controles:[],eventos:[],gsa:[]};
+  if (_edActivo()) _edCargarAnulados(() => { if (String(TLC) === String(id) && $('tlp').classList.contains('on') && $('tlBody').querySelector('.sab-t,.sab-pie')) _edPintar(); });
   if (pid && _tlDesdeMemoria(pid)) {
     if (Date.now() - _HU.t > HU_VIGENCIA_MS) histUnidadCargar(ok => { if (ok && String(TLC) === String(id) && $('tlp').classList.contains('on')) _tlDesdeMemoria(pid); });
     return;
@@ -10229,6 +10265,8 @@ function cerrarTL() {
 function abrirTLPaciente(patientId, nombre, idCama){
   TLC = idCama || '';
   TL_NOMBRE = nombre || 'Paciente';
+  TL_PID_ED = patientId ? String(patientId) : ''; SAB_ANUL = {controles:[],eventos:[],gsa:[]};
+  if (_edActivo()) _edCargarAnulados(() => { if ($('tlp').classList.contains('on') && $('tlBody').querySelector('.sab-t,.sab-pie')) _edPintar(); });
   $('tlNombre').textContent = TL_NOMBRE;
   TL_TAB='sab'; TL_TURNO='all';
   _updateTLTabsUI(); _updateTLFiltersUI();
@@ -11634,10 +11672,13 @@ function _exaFuera(c,k){
     case 'K': return k<3.5||k>5.5; case 'PLAQUETAS': return k>1000?k<100000:k<100; case 'LACTATO': return k>2; default: return false; }
 }
 /** Las tomas del episodio, de la más antigua a la más nueva: laboratorio/pegado (TL_GSA) + gases de las evoluciones. */
-function _exaTomas(){
+function _exaTomas(ed){
   const t=[];
-  (TL_GSA||[]).forEach(g=>{ const m=String(g.FECHA||'').slice(0,10); if(!m) return;
-    const o={fecha:m, hora:String(g.HORA||'').slice(0,5), ori:/^pegado/.test(String(g.ID_GSA||''))?'pegado':'lab', v:{}};
+  // ✎ En modo edición, Coordinación ve también los gases anulados (tachados, con «Restaurar»).
+  const gl=(TL_GSA||[]).concat(ed ? (SAB_ANUL.gsa||[]) : []);
+  gl.forEach(g=>{ const m=String(g.FECHA||'').slice(0,10); if(!m) return;
+    const o={fecha:m, hora:String(g.HORA||'').slice(0,5), ori:/^pegado/.test(String(g.ID_GSA||''))?'pegado':'lab', v:{},
+      id:String(g.ID_GSA||''), anul:String(g.ESTADO||'')==='anulado', det:String(g.DETALLE||'')};
     EXA_FILAS.forEach(f=>{ const k=_exaNum(g[f[2]]); if(k!=null) o.v[f[2]]=k; });
     if(Object.keys(o.v).length) t.push(o); });
   (TL_EVOS||[]).forEach(e=>{ if(!(e.GSA_TOMADA===true||String(e.GSA_TOMADA).toUpperCase()==='TRUE')) return;
@@ -11656,22 +11697,34 @@ function _exaSpark(vals){
   return '<svg width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><polyline fill="none" stroke="#0c8073" stroke-width="1.5" points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/></svg>';
 }
 function examenesHTML(){
-  const esc=_tlEscHtml, tomas=_exaTomas();
-  if(!tomas.length) return '<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay exámenes en este episodio. Pégalos con el ícono 🧪 de la tarjeta de la cama.</div>';
+  const ed=_edActivo();
+  const esc=_tlEscHtml, tomas=_exaTomas(ed);
+  // Dos tomas con la misma hora y los mismos valores: solo se avisa (la decisión es de Coordinación).
+  const firma=t=>t.fecha+' '+t.hora+' '+JSON.stringify(t.v);
+  const cuenta={}; tomas.forEach(t=>{ if(!t.anul&&t.ori!=='evolución'){ const k=firma(t); cuenta[k]=(cuenta[k]||0)+1; } });
+  const igual=t=>!t.anul && t.ori!=='evolución' && cuenta[firma(t)]>1;
+  const anulTxt=t=>{ const m=String(t.det||'').match(/anulado por (\w+) \S+ (\d\d:\d\d)\S*: ([^·]*)$/); return m?'Anulado · '+m[3].trim()+' · '+m[1]+' '+m[2]:'Anulado'; };
+  if(!tomas.length) return _edBarra()+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay exámenes en este episodio. Pégalos con el ícono 🧪 de la tarjeta de la cama.</div>';
   const fmt=(k,d)=>String(d!=null?k.toFixed(d):k).replace('.',',');
   const dd=f=>f.slice(8,10)+'-'+f.slice(5,7);
-  let h='<div class="sab-scroll"><table class="sab-t"><thead><tr><th>Examen</th>'+tomas.map(t=>'<th>'+esc(dd(t.fecha))+(t.hora?'<br><span style="font-weight:400">'+esc(t.hora)+'</span>':'')+
-    '<span class="sab-f '+(t.ori==='evolución'?'sab-fr':'sab-fk')+'" title="'+(t.ori==='lab'?'Del laboratorio':t.ori==='pegado'?'Pegado desde la tarjeta':'Anotado en la evolución')+'">'+(t.ori==='lab'?'LAB':t.ori==='pegado'?'📋':'RCE')+'</span></th>').join('')+'<th>Tendencia</th></tr></thead><tbody>';
+  let h=_edBarra()+'<div class="sab-scroll'+(ed?' ed-on':'')+'"><table class="sab-t"><thead><tr><th>Examen</th>'+tomas.map(t=>'<th'+(t.anul?' class="sab-anul"':'')+'>'+esc(dd(t.fecha))+(t.hora?'<br><span style="font-weight:400">'+esc(t.hora)+'</span>':'')+
+    '<span class="sab-f '+(t.ori==='evolución'?'sab-fr':'sab-fk')+'" title="'+(t.ori==='lab'?'Del laboratorio':t.ori==='pegado'?'Pegado desde la tarjeta':'Anotado en la evolución')+'">'+(t.ori==='lab'?'LAB':t.ori==='pegado'?'📋':'RCE')+'</span>'+
+    (igual(t)?'<span class="sab-f sab-rev" title="Otra toma tiene la misma hora y los mismos valores">igual a otra</span>':'')+
+    (t.anul?'<span class="sab-anul-l">'+esc(anulTxt(t))+'</span>':'')+
+    (ed&&t.id&&t.ori!=='evolución' ? (t.anul?`<button type="button" class="sab-rest" onclick="edRestaurar('g','${esc(t.id)}')">↺ Restaurar</button>`
+      :`<button type="button" class="sab-x" onclick="edAnular('g','${esc(t.id)}')" title="Anular esta toma" aria-label="Anular">✖</button>`) : '')+'</th>').join('')+'<th>Tendencia</th></tr></thead><tbody>';
   let g='';
   EXA_FILAS.forEach(f=>{
     const vals=tomas.map(t=>t.v[f[2]]!=null?t.v[f[2]]:null);
     if(!vals.some(x=>x!=null)) return;
     if(f[0]!==g){ g=f[0]; h+='<tr class="sab-g"><td colspan="'+(tomas.length+2)+'">'+esc(g)+'</td></tr>'; }
+    const vivos=vals.map((k,i)=>tomas[i].anul?null:k);   // lo anulado no cuenta para flechas ni tendencia
     h+='<tr><td>'+esc(f[1])+'</td>'+vals.map((k,i)=>{
+      if(tomas[i].anul) return '<td class="sab-anul">'+(k==null?'--':fmt(k,f[3]))+'</td>';
       if(k==null) return '<td class="sab-vac">--</td>';
-      const ant=vals.slice(0,i).reverse().find(x=>x!=null), fl=ant==null?'':(k>ant?' ↑':(k<ant?' ↓':''));
+      const ant=vivos.slice(0,i).reverse().find(x=>x!=null), fl=ant==null?'':(k>ant?' ↑':(k<ant?' ↓':''));
       const fu=_exaFuera(f[2],k);
-      return '<td'+(fu?' class="sab-al" title="Fuera de rango"':'')+'>'+(fu?'<b>'+fmt(k,f[3])+fl+'</b>':fmt(k,f[3])+fl)+'</td>'; }).join('')+'<td>'+_exaSpark(vals)+'</td></tr>';
+      return '<td'+(fu?' class="sab-al" title="Fuera de rango"':'')+'>'+(fu?'<b>'+fmt(k,f[3])+fl+'</b>':fmt(k,f[3])+fl)+'</td>'; }).join('')+'<td>'+_exaSpark(vivos)+'</td></tr>';
   });
   return h+'</tbody></table></div><div class="sab-pie">Una columna por toma, desde el ingreso. <span class="sab-f sab-fk">LAB</span> laboratorio · 📋 pegado desde la tarjeta · <span class="sab-f sab-fr">RCE</span> anotado en la evolución · en negrita lo fuera de rango · ↑↓ cambio respecto de la toma anterior.</div>';
 }
@@ -11763,9 +11816,10 @@ function sabanaColumnas(rango, evos, kaptus, turnoHoy, kevs){
     // La KTM dice su nivel (Diego: «KTM nivel 1, KTM nivel 2»).
     const niv=x.CODIGO==='KTM' ? (String(x.NOMBRE||'').match(/nivel\s*(\d)/i)||[])[1] : '';
     const rot=x.CODIGO==='NOTA'||x.CODIGO==='APK' ? (x.NOMBRE||x.CODIGO) : ((_SAB_EV_KAPTUS[x.CODIGO]||x.NOMBRE||x.CODIGO)+(niv?' nivel '+niv:''));
-    cols.push({src:'k', key:String(x.TURNO_KEY), ord:String(x.HORA), e:{}, firma:x.FIRMA||'',
+    cols.push({src:'k', key:String(x.TURNO_KEY), ord:String(x.HORA), e:{}, firma:x.FIRMA||'', tipo:'e', id:String(x.ID_EVENTO||''), anul:x.anul===undefined?null:(x.anul||{}),
       ev:[rot], cat:_sabCat(x.CODIGO, x.NOMBRE||rot), evLargo:String(x.NOMBRE||''), tit:String(x.HORA).slice(11,16)}); });
-  (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{},
+  (kaptus||[]).forEach(k=>cols.push({src:'k', key:String(k.TURNO_KEY), ord:String(k.HORA_TOMA), e:k.datos||{}, tipo:'c', id:String(k.ID_CONTROL||''),
+    anul:k.ESTADO==='anulado'?(k.anul||{}):null,
     firma:k.FIRMA||'', rev:k.ESTADO==='revisar', ev:(k.eventos||[]).filter(x=>!_SAB_FUERA[String(x.tipo)]).map(x=>(_SAB_EV_KAPTUS[x.tipo]||x.tipo)+(x.hora?' '+x.hora:'')),
     tit:String(k.HORA_TOMA).slice(11,16)}));
   // 2-dic-2026 (Diego): «en la sábana solo deben aparecer controles de Kaptus; el guardar del RCE guarda y no agrega
@@ -11841,12 +11895,196 @@ function _sabAlerta(et, v){
   else { const ns=t.match(/\d+(?:[.,]\d+)?/g)||[]; const x=R.lee==='ultimo'?ns[ns.length-1]:ns[0]; n=x?parseFloat(x.replace(',','.')):NaN; }
   return isFinite(n)&&R.f(n) ? R.txt : '';
 }
-/** La tabla de la sábana. `imprimir`: sin botones ni enlaces, «!» en vez de ⚠. */
-function _sabTablaHTML(cols, imprimir){
+/* ═══════════════════════════════════════════════════════════════════════
+   ✎ MODO EDICIÓN DE COORDINACIÓN (8-dic-2026, PRD_MODO_EDICION_COORDINACION.md)
+   Diego: «una réplica del RCE pero con funciones de edición sobre lo visualizado». Solo con la clave de
+   Coordinación (MCC, DMV, MFB): ✖ anula un control, un evento o un gas; clic en un valor lo corrige como en
+   una planilla (Enter guarda, Esc cancela); las listas (modo, secreciones) se cambian con su desplegable.
+   Lo anulado desaparece para quien solo mira; Coordinación lo ve tachado y puede restaurarlo. Lo corregido
+   se ve con ✎ para todos. La hora de un control, la vía aérea y el soporte no se editan aquí.
+   El candado vive en el SERVIDOR (cada acción COORD_* exige la sesión): esto solo pinta.
+   ═══════════════════════════════════════════════════════════════════════ */
+let SAB_EDIT=false, SAB_ANUL={controles:[],eventos:[],gsa:[]}, TL_PID_ED='', _SAB_COLS_ED=null;
+const ED_MOTIVOS=['Duplicado','Paciente equivocado','Error de digitación'];
+function _edPuede(){ return typeof COORD_TK!=='undefined' && !!COORD_TK; }
+function _edActivo(){ return SAB_EDIT && _edPuede(); }
+function _edPid(){ const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(TLC)); return TL_PID_ED || (c&&c.PATIENT_ID?String(c.PATIENT_ID):''); }
+function _edBarra(){
+  if(!_edPuede()) return '';
+  const on=SAB_EDIT;
+  return `<div class="ed-barra${on?' on':''}"><button type="button" class="ed-tgl" onclick="edAlternar()" aria-pressed="${on}">✎ Modo edición${on?': encendido':''}</button>`+
+    (on?`<span class="ed-ayuda">${TL_TAB==='exa'?'La ✖ de cada toma la anula (un gas duplicado, por ejemplo)':'La ✖ de cada columna la anula · clic en un valor lo corrige (Enter guarda, Esc cancela)'+(SAB_RANGO==='turnos'?' · <b>en «Por turno» no se edita: elige 24 h o Estadía</b>':'')} · todo queda con tu firma y vuelve al celular</span>`:'')+'</div>';
+}
+function edAlternar(){
+  if(!_edPuede()){ SAB_EDIT=false; return toast('El modo edición es de Coordinación: entra con tu clave en 🔐 Coordinación.', 5000); }
+  SAB_EDIT=!SAB_EDIT;
+  if(SAB_EDIT) _edCargarAnulados(()=>_edPintar()); else _edPintar();
+}
+function _edError(e){
+  const m=(e&&e.message)||String(e||'No se pudo guardar');
+  toast(m, 6000);
+  if(/expir|vuelve a entrar/i.test(m)){ SAB_EDIT=false; _edPintar(); }
+}
+function _edCargarAnulados(fin){
+  const pid=_edPid();
+  if(!pid||!_edPuede()){ SAB_ANUL={controles:[],eventos:[],gsa:[]}; return fin&&fin(); }
+  gs('COORD_ANULADOS',{token:COORD_TK, pid}, r=>{ SAB_ANUL={controles:(r&&r.controles)||[],eventos:(r&&r.eventos)||[],gsa:(r&&r.gsa)||[]}; fin&&fin(); },
+    e=>{ _edError(e); fin&&fin(); });
+}
+/** Vuelve a pintar sin perder dónde estaba la tabla (renderTL la deja al inicio). */
+function _edPintar(){
+  const sc=document.querySelector('#tlBody .sab-scroll'), l=sc?sc.scrollLeft:0, t=sc?sc.scrollTop:0;
+  renderTL();
+  const sc2=document.querySelector('#tlBody .sab-scroll'), top=document.querySelector('#tlBody .sab-scroll-top');
+  if(sc2){ sc2.scrollLeft=l; sc2.scrollTop=t; } if(top) top.scrollLeft=l;
+}
+function _edRecargar(){
+  if(typeof histUnidadVencer==='function') histUnidadVencer();
+  gs('GET_HISTORIAL_PACIENTE',{ idCama:TLC||'', patientId:_edPid() }, d=>{
+    TL_HITOS=d.hitos||[]; TL_EVOS=d.evoluciones||[]; TL_GSA=d.gsa||[]; TL_KAPTUS=d.kaptus||[]; TL_KAPTUS_EV=d.kaptusEventos||[];
+    if(_edActivo()) _edCargarAnulados(()=>_edPintar()); else _edPintar();
+  }, _edError);
+}
+/** El motivo de un toque (Diego: obligatorio, de una lista). fin(motivo) solo si se confirma. */
+function _edMotivo(titulo, sub, fin){
   const esc=_tlEscHtml;
+  const w=document.createElement('div'); w.className='ed-mot-fondo';
+  w.innerHTML=`<div class="ed-mot" role="dialog" aria-modal="true" aria-label="${esc(titulo)}"><div class="ed-mot-t">${esc(titulo)}</div><div class="ed-mot-s">${esc(sub)}</div>
+    <div class="ed-mot-q">¿Por qué se anula? (un toque)</div>
+    <div class="ed-mot-chips">${ED_MOTIVOS.map(m=>`<button type="button" data-m="${esc(m)}">${esc(m)}</button>`).join('')}<button type="button" data-otro="1">Otro (escribir)</button></div>
+    <input type="text" class="ed-mot-txt" maxlength="180" placeholder="Escribe el motivo" style="display:none">
+    <div class="ed-mot-nota">Sale de la sábana, del texto y de las cifras. Los colegas dejan de verlo; tú lo ves tachado y puedes restaurarlo. El celular lo recibe como anulación.</div>
+    <div class="ed-mot-b"><button type="button" class="ed-no">Cancelar</button><button type="button" class="ed-si" disabled>Anular</button></div></div>`;
+  document.body.appendChild(w);
+  let elegido='';
+  const si=w.querySelector('.ed-si'), txt=w.querySelector('.ed-mot-txt');
+  const cerrar=()=>w.remove();
+  const motivo=()=>elegido==='otro' ? (txt.value.trim().length>=4 ? 'Otro: '+txt.value.trim() : '') : elegido;
+  const refrescar=()=>{ si.disabled=!motivo(); };
+  w.querySelectorAll('.ed-mot-chips button').forEach(b=>b.onclick=()=>{
+    w.querySelectorAll('.ed-mot-chips button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
+    elegido=b.dataset.otro?'otro':b.dataset.m; txt.style.display=elegido==='otro'?'':'none';
+    if(elegido==='otro') txt.focus(); refrescar(); });
+  txt.addEventListener('input', refrescar);
+  w.addEventListener('keydown', e=>{ e.stopPropagation();
+    if(e.key==='Escape'){ e.preventDefault(); cerrar(); }
+    else if(e.key==='Enter' && motivo()){ e.preventDefault(); si.click(); } });
+  w.querySelector('.ed-no').onclick=cerrar;
+  w.addEventListener('mousedown', e=>{ if(e.target===w) cerrar(); });
+  si.onclick=()=>{ const m=motivo(); if(!m) return; cerrar(); fin(m); };
+  setTimeout(()=>{ const b=w.querySelector('.ed-mot-chips button'); if(b) b.focus(); },30);
+}
+function _edDescribir(tipo,id){
+  const h=s=>String(s||'').slice(11,16);
+  if(tipo==='c'){ const k=(TL_KAPTUS||[]).find(x=>x.ID_CONTROL===id); return k?['Anular · control','Control de las '+h(k.HORA_TOMA)+' · cama '+k.ID_CAMA+' · '+(k.FIRMA||'')]:['Anular · control','']; }
+  if(tipo==='e'){ const x=(TL_KAPTUS_EV||[]).find(y=>y.ID_EVENTO===id); return x?['Anular · evento',(x.NOMBRE||x.CODIGO)+' · '+h(x.HORA)+' · '+(x.FIRMA||'')]:['Anular · evento','']; }
+  const g=(TL_GSA||[]).find(y=>String(y.ID_GSA)===id);
+  return ['Anular · gas', g?('Toma del '+String(g.FECHA||'').slice(0,10)+' '+String(g.HORA||'').slice(0,5)):''];
+}
+function edAnular(tipo,id){
+  if(!_edActivo()) return;
+  const d=_edDescribir(tipo,id);
+  _edMotivo(d[0], d[1], motivo=>{
+    const listo=()=>{ toast('✖ Anulado con tu firma. El celular lo recibe en su próxima sincronización.', 4000); _edRecargar(); };
+    if(tipo==='c') gs('COORD_ANULAR_CONTROL',{token:COORD_TK, idControl:id, motivo}, listo, _edError);
+    else if(tipo==='e') gs('COORD_CORREGIR_EVENTO',{token:COORD_TK, idEvento:id, anular:true, motivo}, listo, _edError);
+    else if(tipo==='g') gs('COORD_ANULAR_GSA',{token:COORD_TK, idGsa:id, motivo}, listo, _edError);
+  });
+}
+function edRestaurar(tipo,id){
+  if(!_edActivo()) return;
+  uiConfirm({icono:'↺', titulo:'¿Restaurar?', mensaje:'Vuelve a verse para todos y a contar, con tu firma. El celular lo recibe en su próxima sincronización.', confirmar:'Restaurar'}).then(okk=>{
+    if(okk!==true) return;
+    const listo=()=>{ toast('↺ Restaurado.', 3000); _edRecargar(); };
+    if(tipo==='c') gs('COORD_ANULAR_CONTROL',{token:COORD_TK, idControl:id, restaurar:true, motivo:'Restaurado'}, listo, _edError);
+    else if(tipo==='e') gs('COORD_RESTAURAR_EVENTO',{token:COORD_TK, idEvento:id}, listo, _edError);
+    else if(tipo==='g') gs('COORD_ANULAR_GSA',{token:COORD_TK, idGsa:id, restaurar:true, motivo:'Restaurado'}, listo, _edError);
+  });
+}
+/* Qué se corrige en cada fila de la sábana. Lo calculado (ml/kg, ΔP, Tobin, I:E, vol. minuto, PAM) no se
+   toca: el servidor lo recalcula. La vía aérea y el soporte los cambian los eventos (Diego, 8-dic). */
+const _edModos=e=>{ const m=(((typeof VMAPS!=='undefined'&&VMAPS[e.VENT_VIA_AEREA])||{}).modos||{})[e.VENT_SOPORTE]||[];
+  const l=m.filter(Boolean); if(e.VENT_MODO&&l.indexOf(e.VENT_MODO)===-1) l.unshift(String(e.VENT_MODO)); return l.map(x=>[x,x]); };
+const _edVNI=e=>String(e.VENT_SOPORTE||'')==='VNI' || (e.VENT_EPAP!=null&&e.VENT_PEEP==null) || (e.VENT_IPAP!=null&&e.VENT_PS==null);
+const SAB_EDITA={
+  'Frec. cardiaca':()=>[{k:'KAP_FC',min:20,max:250}],
+  'P. arterial (PAM)':()=>[{k:'KAP_PAS',l:'PAS',min:40,max:300},{k:'KAP_PAD',l:'PAD',min:15,max:200}],
+  'SpO₂':()=>[{k:'VENT_SPO2',min:50,max:100}],
+  'SAS':()=>[{k:'SED_SAS',min:1,max:7}],
+  'Modo':e=>[{k:'VENT_MODO',lista:_edModos(e)}],
+  'Vol. tidal · ml/kg':()=>[{k:'VENT_VT',l:'ml',min:80,max:2000}],
+  'Flujo / T. insp':e=>[(e.VENT_TI!=null&&e.VENT_FLUJO==null)?{k:'VENT_TI',l:'s',min:0.2,max:5,paso:0.1}:{k:'VENT_FLUJO',l:'L',min:0,max:80}],
+  'Frecuencia':()=>[{k:'VENT_FR',min:0,max:70}],
+  'PEEP / EPAP':e=>[_edVNI(e)?{k:'VENT_EPAP',min:0,max:30}:{k:'VENT_PEEP',min:0,max:30}],
+  'P. soporte / IPAP':e=>[_edVNI(e)?{k:'VENT_IPAP',min:0,max:60}:{k:'VENT_PS',min:0,max:60}],
+  'P. máxima':()=>[{k:'VENT_PMAX',min:0,max:80}],
+  'P. media':()=>[{k:'VENT_PMEDIA',min:0,max:50}],
+  'P. plateau':()=>[{k:'VENT_PPL',min:0,max:60}],
+  'Compliance':()=>[{k:'CALC_CESR',min:5,max:200}],
+  'Auto PEEP':()=>[{k:'VENT_AUTOPEEP',min:0,max:30}],
+  'FiO₂':()=>[{k:'VENT_FIO2',min:21,max:100}],
+  'Sec. bronquiales':()=>[{k:'RESP_SECR_QTY',l:'cantidad',lista:[['escasa','Escasa'],['moderada','Moderada'],['abundante','Abundante'],['auto','Tose, moviliza y deglute']]}],
+};
+/** La marca ✎ de una celda (la ven todos): quién, cuándo y el valor que mandó el celular. */
+function _edCorrDe(et, e){
+  const c=e&&e._corr; if(!c||!SAB_EDITA[et]) return null;
+  let specs=[]; try{ specs=SAB_EDITA[et](e)||[]; }catch(_){ specs=[]; }
+  const l=specs.map(s=>s.k).filter(k=>c[k]);
+  if(!l.length) return null;
+  return l.map(k=>'Corregido por '+(c[k].f||'?')+' · '+String(c[k].ts||'').slice(0,16)+' · el celular decía '+(c[k].a==null||c[k].a===''?'(sin dato)':c[k].a)).join('\n');
+}
+/** Clic en una celda (modo edición): la casilla en su lugar. Enter guarda, Esc cancela. */
+function _edCelda(td){
+  if(!_edActivo()||!_SAB_COLS_ED||td.querySelector('.ed-in')) return;
+  const tr=td.parentElement, et=tr&&tr.dataset.et, col=_SAB_COLS_ED[parseInt(td.dataset.ed,10)];
+  if(!et||!col||!SAB_EDITA[et]||col.tipo!=='c'||col.anul) return;
+  const e=col.e||{}, specs=SAB_EDITA[et](e), esc=_tlEscHtml;
+  const antes=td.innerHTML;
+  td.classList.add('ed-activa');
+  td.innerHTML=specs.map(s=>{
+    const val=e[s.k]==null?'':String(e[s.k]);
+    if(s.lista){ return `<select class="ed-in" data-k="${s.k}" aria-label="${esc(et)}">${(val===''?'<option value="">—</option>':'')+s.lista.map(o=>`<option value="${esc(o[0])}"${String(o[0])===val?' selected':''}>${esc(o[1])}</option>`).join('')}</select>`; }
+    return `<input class="ed-in" type="number" inputmode="decimal" data-k="${s.k}" value="${esc(val)}" min="${s.min}" max="${s.max}" step="${s.paso||'any'}" aria-label="${esc(et+(s.l?' '+s.l:''))}" title="${esc((s.l?s.l+' · ':'')+'de '+s.min+' a '+s.max)}">`;
+  }).join(specs.length>1?'<span class="ed-sep">/</span>':'')+`<div class="ed-pista">${esc(et)} del control de las ${esc(col.tit)} · Enter guarda · Esc cancela</div>`;
+  const ins=[...td.querySelectorAll('.ed-in')];
+  let listo=false;
+  const cancelar=()=>{ if(listo) return; listo=true; td.classList.remove('ed-activa'); td.innerHTML=antes; };
+  const guardar=()=>{
+    if(listo) return;
+    const cambios={};
+    for(const i of ins){
+      const s=specs.find(x=>x.k===i.dataset.k), v0=e[s.k]==null?'':String(e[s.k]), v1=String(i.value).trim().replace(',','.');
+      if(!s.lista && v1!==''){ const n=parseFloat(v1); if(!isFinite(n)||n<s.min||n>s.max){ toast(et+': fuera de rango ('+s.min+' a '+s.max+').', 4000); i.focus(); return; } }
+      if(v1!==v0 && !(v1!=='' && v0!=='' && parseFloat(v1)===parseFloat(v0))) cambios[s.k]=v1;
+    }
+    listo=true;
+    if(!Object.keys(cambios).length){ td.classList.remove('ed-activa'); td.innerHTML=antes; return; }
+    td.innerHTML='<span class="ed-guardando">Guardando…</span>';
+    gs('COORD_CORREGIR_VALOR',{token:COORD_TK, idControl:col.id, cambios}, r=>{
+      const nuevo=r&&r.control; const i=(TL_KAPTUS||[]).findIndex(x=>x.ID_CONTROL===col.id);
+      if(nuevo&&i!==-1) TL_KAPTUS[i]=nuevo;
+      if(typeof histUnidadVencer==='function') histUnidadVencer();
+      toast('✎ Corregido con tu firma. El celular lo recibe en su próxima sincronización.', 3500);
+      _edPintar();
+    }, er=>{ td.classList.remove('ed-activa'); td.innerHTML=antes; _edError(er); });
+  };
+  ins.forEach(i=>{
+    i.addEventListener('keydown', ev=>{ ev.stopPropagation();
+      if(ev.key==='Enter'){ ev.preventDefault(); guardar(); }
+      else if(ev.key==='Escape'){ ev.preventDefault(); cancelar(); } });
+    if(i.tagName==='SELECT' && ins.length===1) i.addEventListener('change', guardar);
+    i.addEventListener('blur', ()=>setTimeout(()=>{ if(!listo && !td.contains(document.activeElement)) cancelar(); }, 120));
+  });
+  ins[0].focus(); if(ins[0].select) try{ ins[0].select(); }catch(_){}
+}
+/** La tabla de la sábana. `imprimir`: sin botones ni enlaces, «!» en vez de ⚠. */
+function _sabTablaHTML(cols, imprimir, ed){
+  const esc=_tlEscHtml;
+  ed=!!ed && !imprimir;
   // 2-dic-2026 (Diego): lo MÁS NUEVO a la izquierda y lo más antiguo a la derecha, así la columna de rótulos queda junto a lo
   // último. Los cambios (negrita) se calculan en orden cronológico y recién al pintar se invierte.
   const crono=cols; cols=cols.slice().reverse();
+  _SAB_COLS_ED = ed ? crono : null;
   const grupos=[]; cols.forEach(x=>{ const g=grupos[grupos.length-1]; if(g&&g.k===x.key) g.n++; else grupos.push({k:x.key,n:1}); });
   // 6-dic-2026: la columna que abre otro turno lleva la línea de corte (sab-d), igual en encabezado y cuerpo.
   const corte=cols.map((x,p)=>p>0&&x.key!==cols[p-1].key), nC=cols.length;
@@ -11854,10 +12092,13 @@ function _sabTablaHTML(cols, imprimir){
     grupos.map((g,gi)=>`<th colspan="${g.n}"${gi?' class="sab-d"':''}>${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
   cols.forEach((x,p)=>{
     const cat=x.ev.length ? (x.cat||_sabCat('', x.ev.join(' '))) : '';
-    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt sab-c-'+cat:'', corte[p]?'sab-d':''].join(' ').trim();
+    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt sab-c-'+cat:'', corte[p]?'sab-d':'', x.anul?'sab-anul':''].join(' ').trim();
+    const an=x.anul ? `<span class="sab-anul-l">Anulado${x.anul.motivo?' · '+esc(x.anul.motivo):''}${x.anul.firma?' · '+esc(x.anul.firma):''}${x.anul.en?' '+esc(String(x.anul.en).slice(11,16)):''}</span>` : '';
+    const btn=!ed||!x.id ? '' : x.anul ? `<button type="button" class="sab-rest" onclick="edRestaurar('${esc(x.tipo)}','${esc(x.id)}')">↺ Restaurar</button>`
+      : `<button type="button" class="sab-x" onclick="edAnular('${esc(x.tipo)}','${esc(x.id)}')" title="Anular ${x.tipo==='e'?'este evento':'este control'}" aria-label="Anular">✖</button>`;
     h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev sab-c-${cat}"${x.evLargo?` title="${esc(x.evLargo).replace(/"/g,'&quot;')}"`:''}>${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
       (x.src==='k'?'<span class="sab-f sab-fk">K</span>':'<span class="sab-f sab-fr">RCE</span>')+
-      (x.rev?'<span class="sab-f sab-rev" title="El control llegó con otro episodio: revisar">revisar</span>':'')+
+      (x.rev?'<span class="sab-f sab-rev" title="El control llegó con otro episodio: revisar">revisar</span>':'')+an+btn+
       (x.src==='r'&&!imprimir?`<span class="sab-ed" onclick="sabEditar('${esc(x.cama||TLC)}','${esc(x.key)}')">editar</span>`:'')+'</th>';
   });
   h+='</tr></thead><tbody>';
@@ -11867,12 +12108,16 @@ function _sabTablaHTML(cols, imprimir){
     if(!vals.some(Boolean)) return;              // fila vacía en el rango: no se muestra
     if(g!==grupoAct){ grupoAct=g; h+=`<tr class="sab-g"><td colspan="${cols.length+1}"><span class="sab-gl">${esc(g)}</span></td></tr>`; }
     let prev='';
-    h+='<tr><td>'+esc(et)+'</td>'+vals.map((v,j)=>{
-      const al=_sabAlerta(et,v);
-      const cls=[crono[j].src==='r'?'sab-evo':'', crono[j].ev.length?'sab-evt sab-c-'+(crono[j].cat||_sabCat('',crono[j].ev.join(' '))):'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':'', corte[nC-1-j]?'sab-d':''].join(' ').trim();
-      if(v) prev=v;
+    h+='<tr data-et="'+esc(et)+'"><td>'+esc(et)+'</td>'+vals.map((v,j)=>{
+      const x=crono[j];
+      const al=x.anul?'':_sabAlerta(et,v);
+      const edt=ed && x.tipo==='c' && !x.anul && !!SAB_EDITA[et];
+      const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt sab-c-'+(x.cat||_sabCat('',x.ev.join(' '))):'', !v?'sab-vac':((prev&&v!==prev&&!x.anul)?'sab-cb':''), al?'sab-al':'', corte[nC-1-j]?'sab-d':'', x.anul?'sab-anul':'', edt?'sab-edt':''].join(' ').trim();
+      if(v&&!x.anul) prev=v;
       const marca=al?(imprimir?'<b>!</b> ':'<span class="sab-tri" aria-hidden="true">⚠</span>'):'';
-      return `<td class="${cls}"${al?` title="Fuera de rango: ${esc(al)}"`:''}>${marca}${v?esc(v):'--'}</td>`;
+      const corr=x.tipo==='c' ? _edCorrDe(et, x.e) : null;
+      const tit=[al?'Fuera de rango: '+al:'', corr||''].filter(Boolean).join('\n');
+      return `<td class="${cls}"${tit?` title="${esc(tit).replace(/"/g,'&quot;')}"`:''}${edt?` data-ed="${j}"`:''}>${marca}${v?esc(v):'--'}${corr?'<span class="sab-corr" aria-label="corregido">✎</span>':''}</td>`;
     }).reverse().join('')+'</tr>';
   });
   h+=`<tr><td>Firma</td>${cols.map((x,p)=>`<td class="${[x.src==='r'?'sab-evo':'', corte[p]?'sab-d':''].join(' ').trim()}">${esc(x.firma)||'--'}</td>`).join('')}</tr>`;
@@ -11892,10 +12137,14 @@ function sabanaHTML(){
       `<button type="button" class="${SAB_RANGO===r[0]?'on':''}" onclick="sabRango('${r[0]}')">${r[1]}</button>`).join('')}</div>
       <span class="sab-cuenta">${TL_KAPTUS.length?TL_KAPTUS.length+' controles desde Kaptus en el episodio':'Sin controles de Kaptus: se ve la evolución de cada turno'}</span></div>`;
   const t=_turnoLogico();
-  const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno, TL_KAPTUS_EV);
-  if(!cols.length) return nav+barra+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay evoluciones ni controles en este episodio.</div>';
-  const h='<div class="sab-scroll-top" aria-hidden="true"><div></div></div><div class="sab-scroll">'+_sabTablaHTML(cols,false)+'</div>'+
-    '<details class="sab-pie"><summary>Significado de los códigos</summary><span class="sab-f sab-fk">K</span> control anotado en Kaptus · solo controles de Kaptus (la evolución del RCE no se repite aquí) · en negrita lo que cambió · <span class="sab-tri">⚠</span> fuera de rango · «--» sin dato · línea de color: hubo un evento · línea doble: cambio de turno · clic en una hora: copia esa columna · arrastra la tabla con el mouse para moverte.</details>';
+  // ✎ Coordinación en modo edición ve también lo anulado (tachado, con «Restaurar»). Nunca en «Por turno».
+  const ed=_edActivo() && SAB_RANGO!=='turnos';
+  const kc=ed ? (TL_KAPTUS||[]).concat(SAB_ANUL.controles||[]) : TL_KAPTUS;
+  const ke=ed ? (TL_KAPTUS_EV||[]).concat((SAB_ANUL.eventos||[]).map(x=>Object.assign({},x,{anul:x.anul||{}}))) : TL_KAPTUS_EV;
+  const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, kc, t.fecha+'-'+t.turno, ke);
+  if(!cols.length) return nav+barra+_edBarra()+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay evoluciones ni controles en este episodio.</div>';
+  const h=_edBarra()+'<div class="sab-scroll-top" aria-hidden="true"><div></div></div><div class="sab-scroll'+(ed?' ed-on':'')+'">'+_sabTablaHTML(cols,false,ed)+'</div>'+
+    '<details class="sab-pie"><summary>Significado de los códigos</summary><span class="sab-f sab-fk">K</span> control anotado en Kaptus · solo controles de Kaptus (la evolución del RCE no se repite aquí) · en negrita lo que cambió · <span class="sab-tri">⚠</span> fuera de rango · «--» sin dato · línea de color: hubo un evento · línea doble: cambio de turno · <span class="sab-corr">✎</span> valor corregido por Coordinación (al pasar el mouse: quién, cuándo y lo que decía el celular) · clic en una hora: copia esa columna · arrastra la tabla con el mouse para moverte.</details>';
   return nav+barra+h;
 }
 /** Barra de desplazamiento también arriba, sincronizada, y arrastre con el mouse (v7.15). */
@@ -11917,7 +12166,8 @@ function _sabEnganchar(){
     th.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); th.click(); } }); });
   const pie=document.querySelector('#tlBody .sab-pie'); if(pie) pie.addEventListener('toggle', _sabAjustarAlto);
   sc.addEventListener('click',e=>{
-    const th=e.target.closest('thead th.sab-copia'); if(!th||e.target.closest('.sab-ed')) return;
+    const td=e.target.closest('td.sab-edt'); if(td){ _edCelda(td); return; }
+    const th=e.target.closest('thead th.sab-copia'); if(!th||e.target.closest('.sab-ed,.sab-x,.sab-rest')) return;
     const txt=_sabColumnaTexto(t, th.cellIndex); if(!txt) return;
     _sabCopiarTexto(txt, ok=>{
       const col=th.cellIndex; [...t.rows].forEach(r=>{ if(r.cells.length>col&&!r.classList.contains('sab-dias')&&!r.classList.contains('sab-g')) r.cells[col].classList.add('sab-copiada'); });
@@ -11945,7 +12195,7 @@ window.addEventListener('resize', ()=>{ if(TL_TAB==='sab' && $('tlp')?.classList
  *  Sin vacíos («--»), sin insignias (K, ⚠) ni el nombre vertical del evento: solo el dato. */
 function _sabColumnaTexto(t, col){
   if(!t||!t.tHead||col<1) return '';
-  const limpio=el=>{ const c=el.cloneNode(true); c.querySelectorAll('.sab-f,.sab-ev,.sab-tri,.sab-ed').forEach(x=>x.remove()); return c.textContent.replace(/\s+/g,' ').trim(); };
+  const limpio=el=>{ const c=el.cloneNode(true); c.querySelectorAll('.sab-f,.sab-ev,.sab-tri,.sab-ed,.sab-x,.sab-rest,.sab-anul-l,.sab-corr').forEach(x=>x.remove()); return c.textContent.replace(/\s+/g,' ').trim(); };
   const hr=t.tHead.rows[1], th=hr&&hr.cells[col]; if(!th) return '';
   // El turno: la celda de la fila de días que cubre esta columna (colspan).
   let dia='', acc=0; [...t.tHead.rows[0].cells].forEach(c=>{ const n=c.colSpan||1; if(!dia&&col>=acc&&col<acc+n&&acc>0) dia=limpio(c); acc+=n; });

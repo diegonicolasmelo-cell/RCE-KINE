@@ -8753,3 +8753,18 @@ Guardia `backend_unico.js` (choques de nombres, privacidad, puerta, enlace inter
   turno vigente (regla 7.15). ▶ no pasa del día vigente. Guardia `registro_navegar.js`.
 - Decisiones de Diego para el modo edición de Coordinación (PRD pendiente): lo anulado DESAPARECE para quien
   solo mira; editan SOLO las 3 firmas (MCC, DMV, MFB); la hora del control NO se edita, solo sus valores.
+
+## 8-dic-2026 (noche) · 7.22-modo-edicion — Coordinación edita sobre la sábana
+
+Diego: «para el perfil de coordinación… cancelar monitorizaciones con una x… eliminar gsa duplicada… cambiar valores
+numéricos como en un excel… esto genera una marca para el resto que solo ve». PRD `PRD_MODO_EDICION_COORDINACION.md`
+(aprobado entero: «de acuerdo con las 4, parte por la etapa 1 y continúa hasta terminar»).
+
+- Las cuatro etapas en una tanda: anular (controles, eventos, GSA), editar números, listas (Modo, secreciones) y la
+  vuelta al celular (`AJUSTE_RCE`). Detalle de cómo quedó en §7 bis del PRD.
+- 🪤 **El toque doble escondido**: la sábana muestra una sola de dos copias idénticas. Anular o corregir la visible
+  hacía aparecer la gemela con los valores viejos («no funcionó»). Se anulan juntas (`_coordGemelos`).
+- 🪤 **Atenciones de más**: `kaptusControlesDelTurno` contaba las copias del toque doble como dos KTR. Ahora cuenta
+  con la misma regla de la sábana.
+- 🪤 La sábana pintaba los controles anulados (nadie los anulaba aún, por eso no se vio): ahora el servidor ni los manda.
+- Sin columnas nuevas ⇒ sin `crearORepararEstructura()`. Guardias `modo_edicion.js`, `modo_edicion_ui.js`.

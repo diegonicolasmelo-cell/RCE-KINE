@@ -223,6 +223,12 @@ el servidor recalcula «Cumple») + `svc_movil.gs` (pase en el login, `pauta*`, 
 Kaptus: `src/supervision/` con las 21 pautas copiadas del PDF y la hoja impresa sobre la página original. Diego lo
 pega **al cambio de turno**; después `supervisionCrearUsuarios()` y las claves en persona. Guardia `pautas_iaas.js`.
 
+**✎ Modo edición de Coordinación (8-dic-2026, sello `7.22-modo-edicion`, rama `pautas-iaas-enfermeria`, SIN publicar)**:
+`PRD_MODO_EDICION_COORDINACION.md` (§7 bis = cómo quedó). Con la clave de Coordinación: ✖ anula controles, eventos y
+GSA (desaparecen para quien mira; tachados + «Restaurar» para Coordinación); clic en un valor lo corrige (`_corr` guarda
+lo del celular, ✎ visible para todos). Vuelve al celular como `AJUSTE_RCE` (app: `src/core/ajustes-rce.ts`).
+Sin columnas nuevas. Guardias `modo_edicion.js` y `modo_edicion_ui.js`.
+
 **🔴 El proyecto grande que viene — `PRD_KAPTUS_FUENTE_UNICA.md`**: Kaptus pasa a ser
 la fuente única del registro y el RCE el visor/corrector, con **un solo backend (el
 del RCE)**. Decisiones de Diego (4-dic): la atención del REM se cuenta igual que hoy;

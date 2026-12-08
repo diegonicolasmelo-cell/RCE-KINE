@@ -191,6 +191,12 @@ function api(accion, datos, token) {
       case 'COORD_CORREGIR':     return coordCorregirFicha(datos);
       // 🕑 Corregir la hora de un evento del celular (26-nov-2026) — exige sesión DENTRO del servicio.
       case 'COORD_CORREGIR_EVENTO': return coordCorregirEventoKaptus(datos);
+      // ✎ Modo edición sobre la sábana (8-dic-2026, PRD_MODO_EDICION_COORDINACION): anular, restaurar y corregir valores.
+      case 'COORD_ANULAR_CONTROL':   return coordAnularControlKaptus(datos);
+      case 'COORD_RESTAURAR_EVENTO': return coordRestaurarEventoKaptus(datos);
+      case 'COORD_ANULAR_GSA':       return coordAnularGsa(datos);
+      case 'COORD_CORREGIR_VALOR':   return coordCorregirValorKaptus(datos);
+      case 'COORD_ANULADOS':         return coordAnuladosEpisodio(datos);
       // 📱 Pulse (etapa 1): deja una firma sin PIN para que defina uno nuevo.
       // Exige la sesión de coordinación DENTRO del servicio, como las demás.
       case 'COORD_PIN_RESTABLECER': return coordPinRestablecer(datos);

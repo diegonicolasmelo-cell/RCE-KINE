@@ -1,6 +1,7 @@
 # PRD · Modo edición de Coordinación sobre la sábana
 
-> 8-dic-2026 · pedido de Diego · estado: **PRD + mockup, SIN programar**.
+> 8-dic-2026 · pedido de Diego · estado: **PROGRAMADO entero (etapas 1 a 4), sello `7.22-modo-edicion`, SIN publicar**.
+> Diego aprobó las 4 respuestas de §8 tal como se propusieron («de acuerdo con las 4»).
 > Decisiones ya tomadas por Diego (8-dic): lo anulado **desaparece** para quien solo mira; editan **solo las 3
 > firmas** de Coordinación (MCC, DMV, MFB); la **hora** de un control **no** se edita, solo sus valores. Premisa
 > vigente: **manda el celular** — el PC corrige y la corrección vuelve al celular.
@@ -140,7 +141,26 @@ correccionesEventos (lo que ya recoge el servidor del celular)  += ANULA_CONTROL
 Cada etapa se entrega por separado (servicios.gs + index en cohete). **Sin `crearORepararEstructura()`**: no hay
 columnas nuevas.
 
-## 8 · Preguntas para Diego
+## 7 bis · Cómo quedó programado (8-dic-2026)
+
+- **Servidor** (`svc_kaptus.gs`, sección «MODO EDICIÓN»): `COORD_ANULAR_CONTROL` (con `restaurar`), `COORD_RESTAURAR_EVENTO`,
+  `COORD_ANULAR_GSA` (con `restaurar`), `COORD_CORREGIR_VALOR`, `COORD_ANULADOS`. Anular un evento sigue siendo
+  `COORD_CORREGIR_EVENTO` con `anular:true`. Cada acción exige la sesión de Coordinación en el servidor.
+- **Lo anulado no viaja a quien mira**: `_kaptusControlesDeFilas` lo deja fuera salvo que se pida (`COORD_ANULADOS`).
+  El toque doble del celular (copias idénticas) se anula junto; y cuenta **una** atención en el turno (antes, dos).
+- **Valores**: lista cerrada `COORD_VALORES_EDITABLES` con los rangos del celular; `_corr` guarda lo que mandó el
+  celular; ΔP, PAM, ml/kg, vol. minuto y Tobin se recalculan; volver al valor original quita la marca.
+- **Reenvíos**: el relleno del enlace ya no reescribía nada; la subida vieja (`subirControles`) ahora tampoco revive
+  lo anulado ni pisa `_corr`.
+- **GSA**: `ESTADO` anulado + `DETALLE` con «anulado por FIRMA fecha: motivo» (se agrega, no se reemplaza).
+- **Celular**: `correccionesEventos` manda `objeto`, `restaura`, `valores`; `svc_movil.gs` los convierte en el evento
+  nuevo `AJUSTE_RCE` (uno solo, con `accion` ANULA · RESTAURA · VALORES, en vez de tres tipos); la app lo aplica en
+  `src/core/ajustes-rce.ts` (controles anulados fuera, valores corregidos, evento restaurado vuelve).
+- **PC**: botón «✎ Modo edición» en Sábana y Exámenes (solo con la clave); ✖ y «↺ Restaurar» en el encabezado; motivo
+  de un toque; clic en la celda = casilla en su lugar; «Por turno» no edita. ✎ con quién/cuándo/qué decía para todos.
+- Guardias: `modo_edicion.js` (servidor) y `modo_edicion_ui.js` (pantalla); app: `ajustes-rce.test.ts`.
+
+## 8 · Preguntas para Diego (respondidas: «de acuerdo con las 4»)
 
 1. **Vía aérea y Soporte** dentro de un control: propongo **no** editarlos (los cambian los eventos de intubación /
    extubación / desvinculación, que mueven los días de VM). Si un control dice «TOT» y era «Natural», se anula ese

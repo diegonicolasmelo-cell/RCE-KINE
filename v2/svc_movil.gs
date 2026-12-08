@@ -1312,6 +1312,14 @@ function mov_traerCorreccionesRce_() {
     var ids = hoja.getRange(2, 1, ultima - 1, 2).getValues();
     for (var i = 0; i < ids.length; i++) episodioDe[String(ids[i][0])] = String(ids[i][1]);
   }
+  // 8-dic-2026 (modo edición del RCE): también se corrigen CONTROLES; su episodio sale de MOVIL_CONTROLES.
+  if (lista.some(function (c) { return c && c.objeto === "control"; })) {
+    var hc = mov_hojaPorNombre(mov_HOJAS.CONTROLES), uc = hc.getLastRow();
+    if (uc >= 2) {
+      var idc = hc.getRange(2, 1, uc - 1, 2).getValues();
+      for (var q = 0; q < idc.length; q++) if (!episodioDe[String(idc[q][0])]) episodioDe[String(idc[q][0])] = String(idc[q][1]);
+    }
+  }
   var ahora = new Date().toISOString();
   var nuevos = [];
   var cursor = desde;
@@ -1320,6 +1328,22 @@ function mov_traerCorreccionesRce_() {
     if (String(c.recibido || "") > cursor) cursor = String(c.recibido);
     var ep = episodioDe[String(c.corrige || "")];
     if (!ep || !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(c.en || ""))) continue;
+    // 8-dic-2026: lo editado en el PC (anular o restaurar un control, restaurar un evento, corregir valores) llega
+    // como AJUSTE_RCE; la app lo aplica en core/ajustes-rce.ts. La anulación y la hora de un evento siguen igual.
+    if (c.objeto === "control" || c.restaura === true || c.valores) {
+      // El orden importa (anular y luego restaurar): vale la hora en que se hizo en el RCE, más j ms para desempatar.
+      var regEn = ahora;
+      try { regEn = new Date(Utilities.parseDate(String(c.recibido || ""), "America/Santiago", "yyyy-MM-dd HH:mm:ss").getTime() + j).toISOString(); } catch (e) { regEn = ahora; }
+      var valores = null;
+      if (c.valores) { try { valores = JSON.parse(String(c.valores)); } catch (e) { valores = null; } }
+      if (c.valores && (!valores || typeof valores !== "object")) continue;
+      nuevos.push({ id: "ajus-rce-" + String(c.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60), episodioId: ep, tipo: "AJUSTE_RCE",
+        objeto: c.objeto === "control" ? "control" : "evento", objetoId: String(c.corrige),
+        accion: valores ? "VALORES" : (c.restaura === true ? "RESTAURA" : "ANULA"), motivo: String(c.motivo || "").slice(0, 200), origen: "RCE",
+        hora: String(c.en).slice(11, 16), registradoEn: regEn, rutAutor: "rce:" + String(c.firma || "").slice(0, 8), comentario: "" });
+      if (valores) nuevos[nuevos.length - 1].valores = valores;
+      continue;
+    }
     // Anulada en el RCE (28-nov-2026): llega como una anulación más, igual que si coordinación anulara en el celular.
     if (c.anula === true) {
       nuevos.push({ id: "anul-rce-" + String(c.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60), episodioId: ep, tipo: "ANULACION_EVENTO",
