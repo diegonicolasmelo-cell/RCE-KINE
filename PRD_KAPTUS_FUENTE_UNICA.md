@@ -219,6 +219,18 @@ arranque bajaría a ~7 viajes **sin sacar nada** de la pantalla. Los milisegundo
 `medirArranqueDetalle()` (cada parte por separado, mediana de 3) y `medirPesoHojas()` (cuánto de EVOLUCIONES es
 texto). Ambas son de solo lectura.
 
+## 9 ter · Decisiones de Diego (8-dic-2026): el celular registra, el PC redacta
+
+1. **El registro legal es ALMA.** La evolución del RCE es solo el **motor de texto** (plantilla): arma el relato con lo
+   que ya registró el celular. Usarla es opcional; quien no la use igual dejó el RCE alimentado.
+2. **El REM se cuenta con lo registrado en el celular** (no con la evolución guardada). Hay que planificarlo bien:
+   qué registro del celular cuenta como atención, de quién, en qué turno. Es lo primero de la etapa de captura.
+3. **Si nadie escribe texto**: se puede mostrar uno genérico, pero **no se guarda**.
+4. **Rehabilitación y evaluaciones (KTM, MRC, FSS, Barthel, etc.): todo desde el celular.** El PC puede modificarlas,
+   pero el dato nace en el celular; la modificación del PC queda como **evento** (corrección con autor y hora) y vuelve
+   al celular.
+5. Orden: primero lo ya entregado (7.20, hora del celular), después planificar bien la captura (este PRD).
+
 ## 10 · Preguntas que quedan
 
 1. ¿Desde qué mes se quiere que la estadística salga de la base única? (Los meses anteriores siguen saliendo de EVOLUCIONES.)
