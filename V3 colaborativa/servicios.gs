@@ -10551,6 +10551,26 @@ function _movilCompletar(escribir) {
       .filter(function (f) { return f[0] && !ya[String(f[0])] && vale[String(f[1])]; });
     return { a: p[1], d: d, filas: filas };
   });
+  // 8-dic-2026 (Diego: «arma la rutina para traer los controles del servidor viejo»):
+  //  · lo de una estadía que ya se unió en 🔐 COORDINACIÓN entra directo a la estadía que quedó;
+  //  · controles, eventos y APK entran con la columna de fecha = AHORA (el JSON guarda su hora verdadera): los
+  //    celulares bajan solo lo de las últimas 24 h según esa columna, y un control viejo con su fecha original no
+  //    les llegaría nunca. Las versiones del episodio conservan su fecha: con ella se decide cuál es la última.
+  const mapa = movilMapaReasignados_();
+  const ahora = new Date().toISOString();
+  nuevos.forEach(function (x) {
+    x.filas = x.filas.map(function (f) {
+      const g = f.slice();
+      const a = mapa[String(g[1] || '')];
+      if (a) {
+        if (x.a === mov_HOJAS.EPISODIOS) return null;
+        g[1] = a;
+        try { const j = JSON.parse(g[3]); j.episodioId = a; g[3] = JSON.stringify(j); } catch (e) { /* fila sin JSON: va igual */ }
+      }
+      if (x.a !== mov_HOJAS.EPISODIOS && x.a !== mov_HOJAS.REFERENCIA) g[2] = ahora;
+      return g;
+    }).filter(function (f) { return f; });
+  });
   nuevos.forEach(function (x) { res[x.a] = x.filas.length; });
   if (!escribir) { Logger.log('SIMULACRO (no se escribió nada): ' + JSON.stringify(res)); return res; }
   const lock = LockService.getScriptLock();

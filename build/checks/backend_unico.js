@@ -66,5 +66,6 @@ si('…y no deja un ID de planilla escrito en el código', /var MOVIL_ID_PLANILL
 si('modo simple: sin llaves de Kaptus, las contraseñas quedan en blanco (la app pide crear una) y hay llave nueva', /conPimienta \? f : f\.map/.test(mig) && /function movilNuevaLlaveApp/.test(mig) && /if \(llavesH\) origen\.deleteSheet/.test(mig));
 
 si('completar desde Kaptus: con simulacro, solo lo que falta (por identificador) y sin repetir', /function movilCompletarSIMULACRO/.test(mig) && /!ya\[String\(f\[0\]\)\]/.test(mig));
+si('completar: lo traído entra con fecha de hoy (si no, los celulares no lo bajan) y a la estadía unida', /g\[2\] = ahora/.test(mig) && /movilMapaReasignados_\(\)/.test(mig));
 console.log(fallos ? '\n❌ ' + fallos + ' FALLOS' : '\n✅ un solo backend: en orden');
 process.exit(fallos ? 1 : 0);
