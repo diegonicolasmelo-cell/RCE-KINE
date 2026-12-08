@@ -8571,6 +8571,26 @@ function kaptusFichaEquipo(cuerpo) {
 }
 
 /**
+ * ¿A qué turno van las camas que alguien elige AHORA? (8-dic-2026, Diego: «los turnos cambian a las 08:00 y
+ * a las 20:00»). El turno lógico del RCE arranca a las 9 y a las 21 (la hora de gracia para escribir
+ * atrasado), así que quien llegaba a las 8:15 y elegía sus camas quedaba pintado en la NOCHE anterior y a las
+ * 9 el PC lo mostraba sin camas. Desde una hora antes del cambio real (07:00 / 19:00) y hasta que arranca el
+ * turno lógico, las camas elegidas son del turno QUE VIENE. Horas en CONFIG: TURNO_CAMBIO_DIA / _NOCHE.
+ */
+function _turnoParaReparto(fechaISO, hora) {
+  var t = turnoLogicoServidor(fechaISO, hora);
+  var h = parseInt(String(hora || '00:00').slice(0, 2), 10) || 0;
+  var iniDia = parseInt(leerConfig('TURNO_DIA_INICIO', '9'), 10) || 9;
+  var iniNoche = parseInt(leerConfig('TURNO_NOCHE_INICIO', '21'), 10) || 21;
+  var camDia = parseInt(leerConfig('TURNO_CAMBIO_DIA', '8'), 10) || 8;
+  var camNoche = parseInt(leerConfig('TURNO_CAMBIO_NOCHE', '20'), 10) || 20;
+  var f = String(fechaISO || '').slice(0, 10);
+  if (h >= camDia - 1 && h < iniDia) return { fecha: f, turno: 'Dia', turnoKey: f + '-Dia' };
+  if (h >= camNoche - 1 && h < iniNoche) return { fecha: f, turno: 'Noche', turnoKey: f + '-Noche' };
+  return t;
+}
+
+/**
  * accion 'misCamas' (servidor de Kaptus → RCE, 25-nov-2026). Diego: «si yo selecciono mis camas en
  * Kaptus, debería seleccionar mis camas en RCE de forma automática».
  * cuerpo: { token, autor (correo), firma (iniciales), camas: [n] }
@@ -8591,7 +8611,7 @@ function kaptusMisCamas(cuerpo) {
     var n = parseInt(c, 10);
     if (n > 0 && n <= tope && camas.indexOf(n) === -1) camas.push(n);
   });
-  var t = turnoLogicoServidor(hoyISO(), _horaAhora());
+  var t = _turnoParaReparto(hoyISO(), _horaAhora());
   return conLock(function () {
     var props = PropertiesService.getScriptProperties();
     var data = { team: [], assign: {} };
@@ -10629,6 +10649,76 @@ function _movilCompletar(escribir) {
   mov_registrarAuditoria('', 'completar_desde_kaptus', JSON.stringify(res));
   Logger.log('CONFIRMAR: ' + JSON.stringify(res) + '\nLos celulares lo bajan en su próxima sincronización. A la sábana del RCE ya había llegado desde el servidor viejo.');
   return res;
+}
+
+/**
+ * ¿El RCE sigue rechazando lo que manda el celular? (8-dic-2026, Diego: «cómo saber ahora si se corrigió lo
+ * del rce_rechazo»). SOLO LECTURA. Lee MOVIL_AUDITORIA (las filas «rce_rechazo»), cuenta por motivo y por
+ * hora, dice cuándo fue el ÚLTIMO de cada motivo, y si cada id rechazado terminó entrando igual al RCE (el
+ * relleno de los celulares lo reenvía) o sigue afuera.
+ *   revisarRechazosRce()       → últimas 48 h
+ *   revisarRechazosRce(6)      → últimas 6 h (p. ej., desde que se publicó)
+ * Cómo leerlo: si después de la hora en que se publicó la versión ya no aparece ANTES_DEL_INGRESO, quedó
+ * corregido. CAMA_VACIA (control de una cama que el RCE tiene libre) y PACIENTE_YA_NO_ESTA (de un
+ * paciente ya egresado) son rechazos legítimos: avisan que algo no calza, no son el error de la hora.
+ */
+function revisarRechazosRce(horas) {
+  var h = Number(horas) > 0 ? Number(horas) : 48;
+  var desde = new Date(Date.now() - h * 3600 * 1000);
+  var tz = Session.getScriptTimeZone();
+  var loc = function (d) { return Utilities.formatDate(d, tz, 'yyyy-MM-dd HH:mm'); };
+  var hoja = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(mov_HOJAS.AUDITORIA);
+  if (!hoja || hoja.getLastRow() < 2) { Logger.log('No hay auditoría del celular (MOVIL_AUDITORIA vacía).'); return null; }
+  var filas = hoja.getRange(2, 1, hoja.getLastRow() - 1, 4).getValues();
+  var porMotivo = {}, porHora = {}, ids = {}, envios = 0;
+  filas.forEach(function (f) {
+    if (String(f[2]) !== 'rce_rechazo') return;
+    var d = f[0] instanceof Date ? f[0] : new Date(String(f[0]));
+    if (isNaN(d.getTime()) || d < desde) return;
+    var lista = [];
+    try { lista = JSON.parse(String(f[3] || '[]')); } catch (e) {
+      // La auditoría corta el detalle a 4000 caracteres: si el JSON quedó trunco, se rescata pieza por pieza.
+      lista = []; var re = /"id":"([^"]+)","motivo":"([^"]+)"/g, mm;
+      while ((mm = re.exec(String(f[3] || ''))) !== null) lista.push({ id: mm[1], motivo: mm[2] });
+    }
+    envios++;
+    lista.forEach(function (x) {
+      if (!x || !x.id) return;
+      var m = String(x.motivo || '?');
+      var pm = porMotivo[m] || (porMotivo[m] = { total: 0, ultimo: null });
+      pm.total++; if (!pm.ultimo || d > pm.ultimo) pm.ultimo = d;
+      var hk = loc(d).slice(0, 13) + ':00';
+      porHora[hk] = porHora[hk] || {}; porHora[hk][m] = (porHora[hk][m] || 0) + 1;
+      ids[String(x.id)] = m;
+    });
+  });
+  var enRce = {};
+  try { repoLeerTodos('KAPTUS_CONTROLES').forEach(function (r) { enRce[String(r.ID_CONTROL)] = true; }); } catch (e) { /* sin hoja */ }
+  try { repoLeerTodos('KAPTUS_EVENTOS').forEach(function (r) { enRce[String(r.ID_EVENTO)] = true; }); } catch (e) { /* sin hoja */ }
+  var afuera = {};
+  Object.keys(ids).forEach(function (id) { if (!enRce[id]) { var m = ids[id]; afuera[m] = (afuera[m] || 0) + 1; } });
+
+  var L = ['🔎 RECHAZOS DEL RCE · últimas ' + h + ' h (desde ' + loc(desde) + ', ahora ' + loc(new Date()) + ')', ''];
+  var motivos = Object.keys(porMotivo);
+  if (!motivos.length) {
+    L.push('✅ Ningún rechazo en este período.');
+  } else {
+    L.push('POR MOTIVO (registros distintos rechazados · último · cuántos siguen sin entrar al RCE):');
+    motivos.sort().forEach(function (m) {
+      var distintos = Object.keys(ids).filter(function (id) { return ids[id] === m; }).length;
+      L.push('  · ' + m + ': ' + distintos + ' · último ' + loc(porMotivo[m].ultimo) + ' · ' + (afuera[m] || 0) + ' siguen afuera');
+    });
+    L.push('', 'POR HORA (para ver si paró después de publicar):');
+    Object.keys(porHora).sort().forEach(function (k) {
+      L.push('  ' + k + '  ' + Object.keys(porHora[k]).map(function (m) { return m + '×' + porHora[k][m]; }).join('  '));
+    });
+    L.push('', '(' + envios + ' envíos con algún rechazo. Un mismo registro puede repetirse si un celular lo reenvió.)');
+    if (porMotivo.ANTES_DEL_INGRESO) {
+      L.push('', 'ANTES_DEL_INGRESO: si el último es ANTERIOR a la hora en que se publicó la 7.20, quedó corregido.');
+    }
+  }
+  Logger.log(L.join('\n'));
+  return { porMotivo: porMotivo, afuera: afuera };
 }
 
 

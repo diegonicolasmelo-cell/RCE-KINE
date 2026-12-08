@@ -223,6 +223,17 @@ eq('pinta sus camas en el turno en curso (y la 99 no existe)', [r.ok, r.firma, r
 eq('…suma la firma al equipo y la cama 2 cambia de dueño; la 9 de MCC queda', [asig(kTurno).team.join(','), asig(kTurno).assign['2'], asig(kTurno).assign['9']], ['MCC,DMV', 'DMV', 'MCC']);
 P({ accion: 'misCamas', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', camas: [3, 4] });
 eq('elegir de nuevo le quita las que soltó', JSON.stringify(Object.keys(asig(kTurno).assign).filter(c => asig(kTurno).assign[c] === 'DMV').sort()), '["3","4"]');
+// 8-dic-2026 (Diego: «los turnos cambian a las 08:00 y a las 20:00»): quien elige antes del arranque lógico
+// (9 / 21) pero ya en la hora previa al cambio real queda en el turno QUE VIENE, no en el que termina.
+const TR = (hh) => global._turnoParaReparto(SIM.fecha, hh).turnoKey;
+eq('reparto: 06:30 sigue en la noche · 07:00 y 08:15 ya son el día · 10:00 día', [TR('06:30'), TR('07:00'), TR('08:15'), TR('10:00')],
+  [hace(1) + '-Noche', SIM.fecha + '-Dia', SIM.fecha + '-Dia', SIM.fecha + '-Dia']);
+eq('reparto: 18:30 sigue en el día · 19:00 y 20:30 ya son la noche · 23:00 noche', [TR('18:30'), TR('19:00'), TR('20:30'), TR('23:00')],
+  [SIM.fecha + '-Dia', SIM.fecha + '-Noche', SIM.fecha + '-Noche', SIM.fecha + '-Noche']);
+SIM.hora = '08:15:00';
+r = P({ accion: 'misCamas', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', camas: [5] });
+eq('elegir camas a las 08:15 las pinta en el turno de DÍA (antes quedaban en la noche anterior)', [r.turno, asig(SIM.fecha + '-Dia').assign['5']], [SIM.fecha + '-Dia', 'DMV']);
+SIM.hora = '10:00:00';
 eq('la dotación de la hoja viaja sin correos', /@/.test(JSON.stringify(global.equipoDeLaHoja())) || !global.equipoDeLaHoja().some(k => k.f === 'DMV'), false);
 
 console.log('\n18 · La historia se escribe (o dicta) desde el celular (26-nov-2026)');

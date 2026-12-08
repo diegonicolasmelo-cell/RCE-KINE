@@ -1261,6 +1261,26 @@ function kaptusFichaEquipo(cuerpo) {
 }
 
 /**
+ * ¿A qué turno van las camas que alguien elige AHORA? (8-dic-2026, Diego: «los turnos cambian a las 08:00 y
+ * a las 20:00»). El turno lógico del RCE arranca a las 9 y a las 21 (la hora de gracia para escribir
+ * atrasado), así que quien llegaba a las 8:15 y elegía sus camas quedaba pintado en la NOCHE anterior y a las
+ * 9 el PC lo mostraba sin camas. Desde una hora antes del cambio real (07:00 / 19:00) y hasta que arranca el
+ * turno lógico, las camas elegidas son del turno QUE VIENE. Horas en CONFIG: TURNO_CAMBIO_DIA / _NOCHE.
+ */
+function _turnoParaReparto(fechaISO, hora) {
+  var t = turnoLogicoServidor(fechaISO, hora);
+  var h = parseInt(String(hora || '00:00').slice(0, 2), 10) || 0;
+  var iniDia = parseInt(leerConfig('TURNO_DIA_INICIO', '9'), 10) || 9;
+  var iniNoche = parseInt(leerConfig('TURNO_NOCHE_INICIO', '21'), 10) || 21;
+  var camDia = parseInt(leerConfig('TURNO_CAMBIO_DIA', '8'), 10) || 8;
+  var camNoche = parseInt(leerConfig('TURNO_CAMBIO_NOCHE', '20'), 10) || 20;
+  var f = String(fechaISO || '').slice(0, 10);
+  if (h >= camDia - 1 && h < iniDia) return { fecha: f, turno: 'Dia', turnoKey: f + '-Dia' };
+  if (h >= camNoche - 1 && h < iniNoche) return { fecha: f, turno: 'Noche', turnoKey: f + '-Noche' };
+  return t;
+}
+
+/**
  * accion 'misCamas' (servidor de Kaptus → RCE, 25-nov-2026). Diego: «si yo selecciono mis camas en
  * Kaptus, debería seleccionar mis camas en RCE de forma automática».
  * cuerpo: { token, autor (correo), firma (iniciales), camas: [n] }
@@ -1281,7 +1301,7 @@ function kaptusMisCamas(cuerpo) {
     var n = parseInt(c, 10);
     if (n > 0 && n <= tope && camas.indexOf(n) === -1) camas.push(n);
   });
-  var t = turnoLogicoServidor(hoyISO(), _horaAhora());
+  var t = _turnoParaReparto(hoyISO(), _horaAhora());
   return conLock(function () {
     var props = PropertiesService.getScriptProperties();
     var data = { team: [], assign: {} };

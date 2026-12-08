@@ -8733,3 +8733,15 @@ Guardia `backend_unico.js` (choques de nombres, privacidad, puerta, enlace inter
   pedir la lista de camas hasta tocar 🔄/guardar/recargar. Ahora `_autoCamas` la pide cada 90 s y al volver
   a la pestaña, en silencio, sin panel/ventana abierta y solo en el turno de hoy; avisa «🛏️ Ingreso nuevo».
 - Guardias: `kaptus_enlace` §32 (roja sin el arreglo), `camas_se_refrescan.js` (nueva).
+
+## 8-dic-2026 (tarde) · reparto con los cambios de turno reales + revisarRechazosRce
+
+- **Mis camas del celular a la hora del cambio**: los turnos cambian a las 08:00 y 20:00, pero el turno lógico
+  del RCE arranca 9/21 (gracia). Quien elegía sus camas a las 8:15 quedaba pintado en la noche anterior.
+  `_turnoParaReparto` (svc_kaptus): desde una hora antes del cambio real (07:00/19:00) hasta el arranque
+  lógico, las camas van al turno que viene. CONFIG opcional `TURNO_CAMBIO_DIA`/`_NOCHE` (8/20 por defecto).
+- Otras causas encontradas y NO programadas aún (esperan a Diego): el celular con sesión abierta no vuelve a
+  preguntar ni avisar sus camas; una firma sin EMAIL en KINESIOLOGOS e iniciales que no calzan falla en silencio.
+- **`revisarRechazosRce(horas)`** (svc_movil_migracion, solo lectura): lee MOVIL_AUDITORIA, cuenta los
+  rce_rechazo por motivo y por hora, el último de cada uno y cuántos siguen sin entrar al RCE.
+- Guardias: `kaptus_enlace` §17 (reparto 07/08:15/19/20:30), `rechazos_rce.js` (nueva).
