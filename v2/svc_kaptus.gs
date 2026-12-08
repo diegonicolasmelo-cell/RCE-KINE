@@ -227,6 +227,15 @@ function kaptusControlesDeEpisodio(patientId) {
 /** Filas de KAPTUS_CONTROLES → lo que lee la sábana (también para la unidad completa). */
 function _kaptusControlesDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || null; } catch (e) { return null; } };
+  // 8-dic-2026 (Álvaro: el control de las 07:12 cinco veces): un toque doble a «Guardar» en el celular guardaba
+  // copias idénticas, cada una con su id. Misma cama, turno, hora, firma y mismos datos = una sola en la sábana.
+  const vistos = {};
+  filas = filas.filter(function (f) {
+    const k = [f.ID_CAMA, f.TURNO_KEY, f.HORA_TOMA, f.FIRMA, String(f.DATOS_JSON || ''), String(f.EVENTOS_JSON || '')].join('\u0001');
+    if (vistos[k]) return false;
+    vistos[k] = true;
+    return true;
+  });
   return filas.map(function (f) {
     return {
       ID_CONTROL: String(f.ID_CONTROL), ID_CAMA: String(f.ID_CAMA), TURNO_KEY: String(f.TURNO_KEY),

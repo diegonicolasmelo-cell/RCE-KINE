@@ -7520,6 +7520,15 @@ function kaptusControlesDeEpisodio(patientId) {
 /** Filas de KAPTUS_CONTROLES → lo que lee la sábana (también para la unidad completa). */
 function _kaptusControlesDeFilas(filas) {
   const parse = function (s) { try { return JSON.parse(s || '') || null; } catch (e) { return null; } };
+  // 8-dic-2026 (Álvaro: el control de las 07:12 cinco veces): un toque doble a «Guardar» en el celular guardaba
+  // copias idénticas, cada una con su id. Misma cama, turno, hora, firma y mismos datos = una sola en la sábana.
+  const vistos = {};
+  filas = filas.filter(function (f) {
+    const k = [f.ID_CAMA, f.TURNO_KEY, f.HORA_TOMA, f.FIRMA, String(f.DATOS_JSON || ''), String(f.EVENTOS_JSON || '')].join('\u0001');
+    if (vistos[k]) return false;
+    vistos[k] = true;
+    return true;
+  });
   return filas.map(function (f) {
     return {
       ID_CONTROL: String(f.ID_CONTROL), ID_CAMA: String(f.ID_CAMA), TURNO_KEY: String(f.TURNO_KEY),
@@ -10424,6 +10433,19 @@ function mov_limpiarEpisodiosAntiguos_(escribir) {
  */
 var MOVIL_ID_PLANILLA_KAPTUS = '';   // ← pegar aquí el ID de la planilla de Kaptus (lo que va entre /d/ y /edit en su enlace)
 
+/**
+ * El ID de la planilla de Kaptus: el escrito arriba, o el que quedó guardado la vez anterior (8-dic-2026: al pegar un
+ * servicios.gs nuevo la variable vuelve a quedar vacía; la Propiedad del script no se pierde).
+ */
+function _movilIdPlanillaKaptus_() {
+  const props = PropertiesService.getScriptProperties();
+  const escrito = String(MOVIL_ID_PLANILLA_KAPTUS || '').trim();
+  if (escrito) { props.setProperty('MOVIL_ID_PLANILLA_KAPTUS', escrito); return escrito; }
+  const guardado = String(props.getProperty('MOVIL_ID_PLANILLA_KAPTUS') || '').trim();
+  if (!guardado) throw new Error('Escribe el ID de la planilla de Kaptus en MOVIL_ID_PLANILLA_KAPTUS, guarda y vuelve a correr.');
+  return guardado;
+}
+
 function movilMigrarSIMULACRO() { return _movilMigrar(false); }
 function movilMigrarCONFIRMAR() { return _movilMigrar(true); }
 
@@ -10445,8 +10467,7 @@ function _movilVigentes(hojaEp) {
 }
 
 function _movilMigrar(escribir) {
-  const id = String(MOVIL_ID_PLANILLA_KAPTUS || '').trim();
-  if (!id) throw new Error('Escribe el ID de la planilla de Kaptus en MOVIL_ID_PLANILLA_KAPTUS, guarda y vuelve a correr.');
+  const id = _movilIdPlanillaKaptus_();
   const origen = SpreadsheetApp.openById(id);
   const hoja = function (n) { const h = origen.getSheetByName(n); if (!h) throw new Error('La planilla de Kaptus no tiene la hoja «' + n + '».'); return h; };
   const vig = _movilVigentes(hoja('episodios'));
@@ -10530,8 +10551,7 @@ function movilCompletarSIMULACRO() { return _movilCompletar(false); }
 function movilCompletarCONFIRMAR() { return _movilCompletar(true); }
 
 function _movilCompletar(escribir) {
-  const id = String(MOVIL_ID_PLANILLA_KAPTUS || '').trim();
-  if (!id) throw new Error('Escribe el ID de la planilla de Kaptus en MOVIL_ID_PLANILLA_KAPTUS, guarda y vuelve a correr.');
+  const id = _movilIdPlanillaKaptus_();
   const origen = SpreadsheetApp.openById(id);
   const destino = SpreadsheetApp.getActiveSpreadsheet();
   const epOrigen = origen.getSheetByName('episodios');
