@@ -442,5 +442,22 @@ eq('exámenes por EPISODIO: solo los suyos, sin los del paciente anterior de esa
 eq('sin la llave del enlace no hay exámenes', P({ accion: 'examenesKaptus', token: 'x', pid: 'pid-9-aaaa' }).error, 'TOKEN_INVALIDO');
 eq('un pid raro se rechaza', P({ accion: 'examenesKaptus', token: 'llave-enlace', pid: '<x>' }).error, 'SIN_VINCULO');
 
+console.log('\n32 · Manda el celular (8-dic-2026): la hora de ingreso del celular no la pisa la evolución del PC');
+Object.assign(cama(12), { OCUPADA: false, PATIENT_ID: '', NOMBRE: '', RUT: '', CORRECCIONES_JSON: '' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 12, ts: hace(1) + ' 08:00', via: 'TOT', soporte: 'VM', modo: 'ACVC' });
+eq('ingreso de AYER 08:00 desde el celular: fecha y hora EXACTAS (no «hoy 08:00»)', [r.estado, cama(12).FECHA_INGRESO, cama(12).TS_INGRESO, cama(12).TS_INICIO_SOPORTE], ['ingresado', hace(1), hace(1) + ' 08:00', hace(1) + ' 08:00']);
+const mk12 = JSON.parse(cama(12).CORRECCIONES_JSON || '[]');
+eq('queda la marca del celular', mk12.map(x => x.c + ':' + x.f + ':' + x.n), ['FECHA_INGRESO:CELULAR:' + hace(1) + ' 08:00']);
+r = api('GUARDAR_EVOLUCION', { ID_CAMA: '12', PATIENT_ID: cama(12).PATIENT_ID, TURNO_KEY: SIM.fecha + '-Dia', PLAN_FIRMA_KINE: 'DMV', ES_INGRESO: true,
+  PAC_NOMBRE: 'Paciente Celular', PAC_FECHA_INGRESO: SIM.fecha, PAC_HORA_INGRESO: '10:00', VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', VENT_MODO: 'ACVC' }, null);
+eq('la evolución de ingreso del PC («hoy 10:00») NO pisa la hora del celular', [cama(12).FECHA_INGRESO, cama(12).TS_INGRESO], [hace(1), hace(1) + ' 08:00']);
+r = manda([item('ctl-cel-12', { cama: 12, pid: cama(12).PATIENT_ID, horaToma: hace(1) + ' 09:00' })]);
+eq('…y el control de ayer 09:00 entra', (DB.KAPTUS_CONTROLES || []).some(x => x.ID_CONTROL === 'ctl-cel-12' || x.ID === 'ctl-cel-12' || JSON.stringify(x).indexOf('ctl-cel-12') !== -1), true);
+global._limpiarCamaInterno('12');
+eq('al liberar la cama la marca se va con el episodio', cama(12).CORRECCIONES_JSON, '');
+Object.assign(cama(13), { OCUPADA: false, PATIENT_ID: '', CORRECCIONES_JSON: '[{"c":"FECHA_INGRESO","a":"","n":"x","f":"MCC","ts":"x"}]' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 13, via: 'Natural' });
+eq('sin hora del celular no hay marca, ni la heredada del paciente anterior (el PC escribe la suya)', [r.estado, cama(13).CORRECCIONES_JSON], ['ingresado', '']);
+
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Enlace RCE by Kaptus: todo en orden');

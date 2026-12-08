@@ -109,6 +109,19 @@ function ingresarPaciente(datos, ctx) {
       const sexo   = datos.sexo || datos.SEXO || '';
       const talla  = datos.talla || datos.TALLA_CM || '';
       const fecha  = datos.fechaIngreso || hoyISO();
+      // 📱 MANDA EL CELULAR (Diego, 8-dic-2026): con fecha Y hora declaradas, el momento es
+      // exactamente ése. Antes la hora se pegaba a «hoy o ayer» (_tsDesdeHora) sin mirar la
+      // fecha, y un ingreso del celular de anoche quedaba con el día equivocado.
+      const _hIng  = _horaValida(datos.horaIngreso);
+      const tsIng  = (/^\d{4}-\d{2}-\d{2}$/.test(String(datos.fechaIngreso || '')) && _hIng)
+        ? String(datos.fechaIngreso) + ' ' + _hIng
+        : (_tsDesdeHora(datos.horaIngreso) || _tsAhora());
+      // El ingreso hecho en el celular deja la marca de arrastre en FECHA_INGRESO: el guardado
+      // de la evolución (svc_evoluciones) ya no la pisa; solo 🔐 COORDINACIÓN la corrige, y en
+      // su historial aparece «celular» como origen. Un episodio nuevo nunca hereda marcas.
+      const corrIng = datos.origen === 'CELULAR'
+        ? JSON.stringify([{ c: 'FECHA_INGRESO', a: '', n: tsIng, f: 'CELULAR', ts: _tsAhora() }])
+        : '';
       const via    = datos.viaAerea || 'Natural';
       const sop    = datos.soporte || 'Ambiente';
 
@@ -135,9 +148,10 @@ function ingresarPaciente(datos, ctx) {
         FECHA_INGRESO: fecha, FECHA_INICIO_VA: tieneVA ? fecha : '', FECHA_INICIO_SOPORTE: tieneVM ? fecha : '',
         // Momento REAL del ingreso (la hora del formulario o la del registro):
         // con él los días cuentan bloques de 24 h reales (ago-2026).
-        TS_INGRESO: _tsDesdeHora(datos.horaIngreso) || _tsAhora(),
-        TS_INICIO_VA: tieneVA ? (_tsDesdeHora(datos.horaIngreso) || _tsAhora()) : '',
-        TS_INICIO_SOPORTE: tieneVM ? (_tsDesdeHora(datos.horaIngreso) || _tsAhora()) : '',
+        TS_INGRESO: tsIng,
+        TS_INICIO_VA: tieneVA ? tsIng : '',
+        TS_INICIO_SOPORTE: tieneVM ? tsIng : '',
+        CORRECCIONES_JSON: corrIng,
         APACHE2: _apacheNorm(datos.apache2),
         FASE_JSON: datos.faseJson || '', KTM_NIVEL: datos.ktmNivel || '', KTM_SUSP: false,
         FIRMA_KINE: ctx.firma || datos.firmaKine || '', AUTOR_EMAIL: ctx.email || '',
@@ -690,6 +704,9 @@ function _limpiarCamaInterno(idCama) {
     WEAN_PVE_JSON: '', WEAN_CAND_PVE: false,
     // 2-dic-2026 (Diego): las metas, la fase y el plan, y la vía aérea que trajo el celular, son del episodio que se va.
     METAS_JSON: '', TS_METAS: '', VA_KAPTUS_JSON: '',
+    // 8-dic-2026: las marcas de coordinación (y la del celular) son del episodio que se va. Sin
+    // esto, el paciente siguiente heredaba la marca y su hora de ingreso quedaba congelada.
+    CORRECCIONES_JSON: '',
   };
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), vacio);
 }

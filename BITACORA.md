@@ -8717,3 +8717,19 @@ Guardia `backend_unico.js` (choques de nombres, privacidad, puerta, enlace inter
   de la misma cama. Guardia `kaptus_enlace.js` bloque 31.
 - `svc_movil.gs` regenerado: el servidor del celular rechaza controles/episodios del médico y
   APACHE II/SOFA/Charlson hechos por no médicos (desde el corte 7-dic-2026).
+
+## 8-dic-2026 · 7.20-hora-del-celular — manda la hora del celular; el PC refresca solo
+
+- **La hora de ingreso del celular ya no la pisa el PC.** El ingreso desde Kaptus (`kaptusIngreso` →
+  `ingresarPaciente`) guarda fecha + hora EXACTAS (antes `_tsDesdeHora` pegaba la hora a «hoy o ayer» y
+  perdía el día) y deja en `CORRECCIONES_JSON` la marca `{c:'FECHA_INGRESO', f:'CELULAR'}`. Con esa marca
+  el guardado de la evolución de ingreso (que sugería «hoy + ahora») ya no reescribe `TS_INGRESO`; solo
+  🔐 COORDINACIÓN la corrige, y allí se rotula «📱 del celular». En el formulario la fecha/hora se ve
+  bloqueada. Un ingreso hecho solo en el PC sigue mandando con su hora.
+- Trampa encontrada de paso: `_limpiarCamaInterno` **no limpiaba `CORRECCIONES_JSON`**: el paciente
+  siguiente heredaba las marcas del anterior y su hora quedaba congelada. Ahora se limpia, y el ingreso
+  escribe la suya.
+- **«Se demoró en aparecer»**: el ingreso llega al RCE al instante (llamada interna), pero el PC no volvía a
+  pedir la lista de camas hasta tocar 🔄/guardar/recargar. Ahora `_autoCamas` la pide cada 90 s y al volver
+  a la pestaña, en silencio, sin panel/ventana abierta y solo en el turno de hoy; avisa «🛏️ Ingreso nuevo».
+- Guardias: `kaptus_enlace` §32 (roja sin el arreglo), `camas_se_refrescan.js` (nueva).

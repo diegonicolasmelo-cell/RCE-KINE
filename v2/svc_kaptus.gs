@@ -1149,6 +1149,7 @@ function kaptusIngreso(cuerpo) {
       diagnostico: diag, totNum: via === 'TOT' ? String(cuerpo.calibre || '').slice(0, 6) : '', totCm: via === 'TOT' ? String(cuerpo.fijacionCm || '').slice(0, 6) : '',
       tqtCal: via === 'TQT' ? String(cuerpo.calibre || '').slice(0, 6) : '', firmaKine: firma || 'KAPTUS',
       codHospital: String(cuerpo.codHospital || '').trim().slice(0, 20), residente: String(cuerpo.residente || '').trim().slice(0, 6),
+      origen: _KAPTUS_RE_TS.test(ts) ? 'CELULAR' : '',   // 8-dic-2026: la hora del celular manda (ver ingresarPaciente)
     }, { firma: firma, email: '' });
     if (!r || r.ok === false) return { ok: false, error: 'NO_SE_INGRESO', detalle: String((r && r.error) || '').slice(0, 200) };
     _pulseAuditar('KAPTUS', 'KAPTUS_INGRESO', 'cama ' + n + ' ingresada desde el celular' + (nombre ? '' : ' (sin nombre)'));

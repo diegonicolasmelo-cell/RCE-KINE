@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.19-celular-unico">
+<meta name="rce-version" content="7.20-hora-del-celular">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5761,7 +5761,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.19-celular-unico]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.20-hora-del-celular]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -5963,6 +5963,38 @@ function recargarSilencioso() {
     loadEvoSet(() => { renderGrid(); if(ATAB==='P') renderTabla(); }, true);
   }, noop);
 }
+
+// 🔄 LA LISTA DE CAMAS SE REFRESCA SOLA (8-dic-2026). Un ingreso hecho en el celular llega al
+// RCE al instante, pero el PC solo volvía a pedir las camas al tocar 🔄, guardar o recargar la
+// página: «se demoró en aparecer» era eso. Ahora, cada 90 s y al volver a la pestaña, se piden
+// en silencio (sin overlay ni toast de error) y solo se repinta si algo cambió. Nunca con un
+// panel o ventana abierta, ni mirando un turno pasado.
+let _autoCamasUlt = 0, _autoCamasVuelo = false;
+const _AUTO_CAMAS_MS = 90000;
+function _autoCamasPuede(){
+  return DB && DB.length && !document.hidden && !_autoCamasVuelo
+    && !document.querySelector('#sp.on, #ovl.on')
+    && $('gDate') && $('gDate').classList.contains('turno-hoy');
+}
+function _autoCamas(alVolver){
+  if (!_autoCamasPuede()) return;
+  if (Date.now() - _autoCamasUlt < (alVolver ? 15000 : _AUTO_CAMAS_MS - 5000)) return;
+  _autoCamasVuelo = true; _autoCamasUlt = Date.now();
+  api('GET_TODAS_CAMAS', {}).then(camas => {
+    _autoCamasVuelo = false;
+    if (!Array.isArray(camas) || !camas.length) return;
+    if (document.querySelector('#sp.on, #ovl.on')) return;          // se abrió algo mientras tanto
+    if (JSON.stringify(camas) === JSON.stringify(DB)) return;       // nada nuevo: no se repinta
+    const antes = new Set(DB.filter(c => esVerdaderoCli(c.OCUPADA)).map(c => String(c.PATIENT_ID || '')));
+    const nuevas = camas.filter(c => esVerdaderoCli(c.OCUPADA) && c.PATIENT_ID && !antes.has(String(c.PATIENT_ID)));
+    DB = camas;
+    loadEvoSet(() => { renderGrid(); if (ATAB === 'P') renderTabla(); });
+    if (nuevas.length) toast('🛏️ Ingreso nuevo: cama ' + nuevas.map(c => c.ID_CAMA).join(', '), 6000);
+  }).catch(() => { _autoCamasVuelo = false; });
+}
+function esVerdaderoCli(x){ return x === true || String(x).toUpperCase() === 'TRUE'; }
+setInterval(() => _autoCamas(false), 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) _autoCamas(true); });
 
 //  EVOLUCIONES DEL DÍA SELECCIONADO (dots verdes + retrospectiva)
 /* Caché de evoluciones POR FECHA: cambiar Día↔Noche o volver a una fecha ya
@@ -7780,6 +7812,22 @@ function fillCama(c, fecha) {
   $('fDias').value = diasCal(c.TS_INGRESO, c.FECHA_INGRESO, fecha);
   if($('fHoraIng')) $('fHoraIng').value = (String(c.TS_INGRESO||'').slice(11,16)) || '';
   if($('fFechaIng') && v('cIng')!=='true') $('fFechaIng').value = _isoDia(c.FECHA_INGRESO) || '';
+  // 📱 MANDA EL CELULAR (8-dic-2026): si el ingreso vino del celular (o la coordinación ya lo
+  // corrigió), la fecha y la hora se muestran tal cual y bloqueadas — el servidor tampoco las
+  // pisa. Antes el ingreso del PC sugería «hoy + ahora» y reescribía la hora del celular.
+  { const _cm=(()=>{ try{ const a=JSON.parse(c.CORRECCIONES_JSON||'[]'); return (Array.isArray(a)?a:[]).filter(x=>x&&x.c==='FECHA_INGRESO').slice(-1)[0]||null; }catch(e){ return null; } })();
+    if(_cm){
+      const tit=_cm.f==='CELULAR' ? '📱 Hora capturada en el celular al ingresar. Si está mal, se corrige en 🔐 COORDINACIÓN.'
+                                  : '✔ Corregida por la coordinación. Se cambia en 🔐 COORDINACIÓN.';
+      const fi=$('fFechaIng'), hi=$('fHoraIng');
+      [fi,hi].forEach(e=>{ if(e&&!e.dataset.tit0) e.dataset.tit0=e.title; });
+      if(fi){ fi.value=_isoDia(c.FECHA_INGRESO)||String(c.TS_INGRESO||'').slice(0,10)||fi.value; fi.disabled=true; fi.title=tit; }
+      if(hi){ hi.value=String(c.TS_INGRESO||'').slice(11,16)||hi.value; hi.disabled=true; hi.title=tit; }
+    } else {
+      [$('fFechaIng'),$('fHoraIng')].forEach(e=>{ if(e&&e.dataset.tit0) e.title=e.dataset.tit0; });
+      const hi=$('fHoraIng'); if(hi) hi.disabled=false;
+    }
+  }
   _fechaInicioVA=_isoDia(c.FECHA_INICIO_VA)||'';
   // Diagnóstico junto al nombre en la cabecera del panel: al colega le sirve
   // ver POR QUÉ está el paciente, no su código interno (Diego, ago-2026).
@@ -18154,8 +18202,13 @@ function coordPintarFicha(f){
   const esEgr = f.tipo==='egresado';
   const filas = (f.campos||[]).map(c=>{
     const id='cf_'+c.campo;
-    const marca = c.corregido
-      ? '<span class="hsr-tag egr" title="Corregida por la coordinación: el turno ya no la modifica">✔ corregido</span>' : '';
+    // 📱 8-dic-2026: el ingreso hecho en el celular deja su hora con la misma marca de arrastre;
+    // mientras nadie la corrija aquí, se rotula como lo que es: la hora que capturó el celular.
+    const _ultC = (f.correcciones||[]).filter(x=>x&&x.c===c.campo).slice(-1)[0];
+    const marca = !c.corregido ? ''
+      : (_ultC && _ultC.f==='CELULAR')
+      ? '<span class="hsr-tag act" title="Hora capturada en el celular al ingresar: el turno no la modifica; si está mal, corrígela aquí">📱 del celular</span>'
+      : '<span class="hsr-tag egr" title="Corregida por la coordinación: el turno ya no la modifica">✔ corregido</span>';
     const hora = (c.tipo==='fecha')
       ? '<input type="time" id="'+id+'_h" class="datein" value="'+_cEsc(c.hora||'')+'" style="width:110px;">' : '';
     const inp = (c.tipo==='fecha')
@@ -18169,8 +18222,10 @@ function coordPintarFicha(f){
     ? '<div style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px;">'
       +'<div style="font-weight:700;font-size:.82rem;margin-bottom:6px;">Correcciones de esta ficha</div>'
       +(f.correcciones||[]).map(x=>'<div style="font-size:.78rem;color:var(--muted);">· '
-        +_cEsc(_coordEtiqueta(f,x.c))+': «'+_cEsc(x.a||'(vacío)')+'» → «'+_cEsc(x.n)+'» — '
-        +_cEsc(x.f)+', '+_cEsc(String(x.ts||'').slice(0,16))+'</div>').join('')
+        +(x.f==='CELULAR'
+          ? _cEsc(_coordEtiqueta(f,x.c))+': «'+_cEsc(x.n)+'» — 📱 capturada en el celular, '
+          : _cEsc(_coordEtiqueta(f,x.c))+': «'+_cEsc(x.a||'(vacío)')+'» → «'+_cEsc(x.n)+'» — '+_cEsc(x.f)+', ')
+        +_cEsc(String(x.ts||'').slice(0,16))+'</div>').join('')
       +'</div>'
     : '';
 
