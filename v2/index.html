@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.20-hora-del-celular">
+<meta name="rce-version" content="7.21-registro-navega">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -225,7 +225,7 @@ tr.r-tot td.tv{color:#fde68a!important;font-family:'Courier New',monospace;font-
    (cambiar mi clave, recuperar por codigo, restablecer la de otra persona) y
    tambien son fondo blanco. Magdalena cambio su clave el 20-ago escribiendo en
    campos que no se veian. */
-#coordPuerta .datein, #coordFicha .datein, .uc-card .datein{
+#coordPuerta .datein, #coordFicha .datein, .uc-card .datein, #regFecha{
   background:#fff;color:var(--txt);border-color:var(--border);}
 #coordPuerta .datein::placeholder, #coordFicha .datein::placeholder,
 .uc-card .datein::placeholder{color:#5b6b7c;}
@@ -233,7 +233,7 @@ tr.r-tot td.tv{color:#fde68a!important;font-family:'Courier New',monospace;font-
    desaparece igual que el texto. */
 #coordPuerta .datein::-webkit-calendar-picker-indicator,
 #coordFicha .datein::-webkit-calendar-picker-indicator,
-.uc-card .datein::-webkit-calendar-picker-indicator{filter:none;}
+.uc-card .datein::-webkit-calendar-picker-indicator, #regFecha::-webkit-calendar-picker-indicator{filter:none;}
 .dpset.on{background:#fff;color:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,.08);}
 .dash-dates{display:flex;align-items:center;gap:6px;}
 .dashin{background:#fff!important;color:#1e293b!important;border:1px solid #cbd5e1!important;height:33px;}
@@ -2776,7 +2776,14 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
   </div>
   <div class="tbl-wrap">
     <div class="tbl-bar">
-      <div class="tbl-title">📋 Registro Diario — <span id="tblFecha" style="color:var(--pdark);font-weight:700;"></span></div>
+      <!-- ◀ ▶ (Diego, 8-dic-2026: «que registro se pueda navegar entre días»). Mueven la fecha SOLO
+           mientras se mira Registro: al salir de la pestaña la app vuelve sola al turno vigente. -->
+      <div class="tbl-title" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">📋 Registro Diario —
+        <button type="button" class="dpset" id="regAnt" onclick="regDia(-1)" title="Día anterior" aria-label="Día anterior">◀</button>
+        <span id="tblFecha" style="color:var(--pdark);font-weight:700;"></span>
+        <button type="button" class="dpset" id="regSig" onclick="regDia(1)" title="Día siguiente" aria-label="Día siguiente">▶</button>
+        <input type="date" id="regFecha" class="datein" style="width:140px;" onchange="regIrA(this.value)" title="Ir a una fecha">
+        <button type="button" class="dpset" id="regHoy" onclick="volverAHoy()" title="Volver al día de hoy">Hoy</button></div>
       <div style="display:flex;gap:8px;align-items:center;">
         <input type="text" class="datein dashin" id="tblSearch" placeholder="🔍 Buscar paciente…" style="min-width:200px;" oninput="renderTabla()">
         <button class="dpset" id="btnDocs" onclick="docsAbrir()">📂 Documentos</button>
@@ -5761,7 +5768,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.20-hora-del-celular]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.21-registro-navega]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -10233,6 +10240,17 @@ function abrirTLPaciente(patientId, nombre, idCama){
 }
 
 //  NAVEGACIÓN DE FECHAS ◀ ▶ — hojear la panorámica día a día sin abrir calendario
+// ◀ ▶ y el calendario de la pestaña Registro (8-dic-2026). Hacia adelante no pasa del día vigente.
+function regDia(delta){
+  const hoyT=_turnoLogico().fecha, f=v('gDate')||hoyT;
+  if(delta>0 && f>=hoyT) return;
+  cambiarDia(delta);
+}
+function regIrA(f){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(f||''))) return;
+  if(f>=_turnoLogico().fecha){ volverAHoy(); return; }
+  $('gDate').value=f; onFechaChange();
+}
 function cambiarDia(delta){
   const f=v('gDate')||hoy();
   const [y,m,d]=f.split('-').map(Number);
@@ -17426,6 +17444,9 @@ function chequearReloj(tsServidor){
 
 // ══════════ ESTADÍSTICAS (tab 📊) ══════════
 function setTab(t){
+  // Registro navega entre días con ◀ ▶; al salir de él, la app vuelve al turno vigente (7.15: el
+  // resto de la app vive SIEMPRE en el turno en curso).
+  if(ATAB==='P' && t!=='P' && $('gDate') && !$('gDate').classList.contains('turno-hoy')){ ATAB=t; volverAHoy(); }
   ATAB=t;
   ['G','P','D','E','A','V','C','S'].forEach(k=>{
     $('tc'+k).classList.toggle('on', t===k);
@@ -17509,6 +17530,10 @@ function renderTabla(){
   const _tblRetro=!$('gDate').classList.contains('turno-hoy');
   const [y,m,d]=fecha.split('-');
   $('tblFecha').textContent=new Date(+y,+m-1,+d).toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  { const hoyT=_turnoLogico().fecha, rf=$('regFecha'), rs=$('regSig'), rh=$('regHoy');
+    if(rf){ rf.value=fecha; rf.max=hoyT; }
+    if(rs) rs.disabled = fecha>=hoyT;            // no hay registro del futuro
+    if(rh) rh.style.display = fecha>=hoyT ? 'none' : ''; }
 
   t.innerHTML='';
   const head=t.createTHead();

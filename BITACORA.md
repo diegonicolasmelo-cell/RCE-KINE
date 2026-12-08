@@ -8745,3 +8745,11 @@ Guardia `backend_unico.js` (choques de nombres, privacidad, puerta, enlace inter
 - **`revisarRechazosRce(horas)`** (svc_movil_migracion, solo lectura): lee MOVIL_AUDITORIA, cuenta los
   rce_rechazo por motivo y por hora, el último de cada uno y cuántos siguen sin entrar al RCE.
 - Guardias: `kaptus_enlace` §17 (reparto 07/08:15/19/20:30), `rechazos_rce.js` (nueva).
+
+## 8-dic-2026 (noche) · 7.21-registro-navega
+
+- 📋 REGISTRO tiene sus propios ◀ ▶, calendario y «Hoy» (pedido de Diego). Mueven `gDate` solo mientras se
+  mira Registro; al salir de la pestaña `setTab` llama `volverAHoy()`, así el resto de la app sigue en el
+  turno vigente (regla 7.15). ▶ no pasa del día vigente. Guardia `registro_navegar.js`.
+- Decisiones de Diego para el modo edición de Coordinación (PRD pendiente): lo anulado DESAPARECE para quien
+  solo mira; editan SOLO las 3 firmas (MCC, DMV, MFB); la hora del control NO se edita, solo sus valores.
