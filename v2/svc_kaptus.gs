@@ -428,8 +428,13 @@ function kaptusDesdeServidor(cuerpo) {
       }
       const pid = String(camaEst.PATIENT_ID || '');
       if (!pid || camaEst.OCUPADA === false || String(camaEst.OCUPADA).toUpperCase() === 'FALSE') return no('CAMA_VACIA');
+      // 8-dic-2026 (Diego: «basta que coincida con el RUT, la hora que vale es la del celular»): si el celular dice
+      // de qué estadía es (el vínculo se hizo por RUT) y es la de esta cama, entra aunque sea anterior a la hora de
+      // ingreso escrita en el PC (ingreso escrito tarde o corregido). Sin estadía, la hora sigue protegiendo: un
+      // control solo con número de cama, anterior al ingreso, puede ser del paciente que estaba antes.
+      const porEstadia = !!pidCel && pid === pidCel;
       const ingreso = String(camaEst.TS_INGRESO || '').slice(0, 16);
-      if (ingreso && _KAPTUS_RE_TS.test(ingreso) && ts < ingreso) return no('ANTES_DEL_INGRESO');
+      if (!porEstadia && ingreso && _KAPTUS_RE_TS.test(ingreso) && ts < ingreso) return no('ANTES_DEL_INGRESO');
       const firma = _kaptusFirmaDe(it, firmas);
       const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
       if (it.tipo === 'CONTROL') {

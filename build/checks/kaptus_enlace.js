@@ -58,6 +58,9 @@ eq('el control queda con el episodio de la cama', f.PATIENT_ID, 'pid-3');
 eq('…y su turno desde la hora de toma', f.TURNO_KEY, SIM.fecha + '-Dia');
 eq('cama vacía se rechaza', manda([item('ctl-a0002', { cama: 4 })]).rechazados[0].motivo, 'CAMA_VACIA');
 eq('antes del ingreso de quien está ahora, se rechaza', manda([item('ctl-a0003', { horaToma: hace(2) + ' 10:00' })]).rechazados[0].motivo, 'ANTES_DEL_INGRESO');
+eq('antes del ingreso pero con la estadía de la cama (vínculo por RUT): entra', manda([item('ctl-a0003p', { horaToma: hace(2) + ' 10:00', pid: 'pid-3' })]).recibidos, ['ctl-a0003p']);
+eq('…y queda con la hora del celular', (DB.KAPTUS_CONTROLES.find(x => x.ID_CONTROL === 'ctl-a0003p') || {}).HORA_TOMA, hace(2) + ' 10:00');
+eq('con la estadía de OTRO paciente que ya no está: se rechaza', manda([item('ctl-a0003q', { horaToma: hace(2) + ' 10:00', pid: 'pid-otro' })]).rechazados[0].motivo, 'PACIENTE_YA_NO_ESTA');
 eq('hora futura se rechaza', manda([item('ctl-a0004', { horaToma: SIM.fecha + ' 23:00' })]).rechazados[0].motivo, 'HORA_FUTURA');
 
 console.log('\n4 · Firma desde el correo');
