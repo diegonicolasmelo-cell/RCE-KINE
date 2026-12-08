@@ -46,6 +46,11 @@ celular (repo `RCE-ALMA`).
 - **Ramas con nombre que diga qué contienen**, en español (`arreglo-dias-vm`).
   Las ramas pre-asignadas por la sesión se usan igual, pero se le dice en
   palabras qué traen.
+- 📱 **PREMISA (Diego, 8-dic-2026): MANDA EL CELULAR.** «El PC está al servicio de lo que captura el celular».
+  El celular define el dato y su hora; el PC lo **recibe**, lo muestra y puede **corregirlo a mano**, y esa
+  corrección vuelve al celular. Nada del PC (hora de ingreso escrita, guardado de la evolución, reglas por cama)
+  rechaza ni reescribe en silencio lo que capturó el celular. Al diseñar o revisar cualquier flujo, preguntarse
+  primero: ¿quién manda aquí? Si la respuesta es «el PC», es un pendiente.
 - Los eventos de vía aérea se registran **manualmente** por decisión clínica;
   las alertas detectan olvidos, nunca registran solas.
 - **Método PRD** (traído por Diego, 14-ago-2026): antes de programar algo grande se
