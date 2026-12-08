@@ -391,7 +391,7 @@ function mov_login(correo, pin) {
     return { ok: false, error: "PIN_INCORRECTO" };
   }
   mov_registrarAuditoria(u.correo, "login", "");
-  // 7-dic-2026 (PRD_PAUTAS_IAAS): Supervisión y Coordinación reciben además un PASE de 12 h para las pautas.
+  // 7-dic-2026 (PRD_PAUTAS_IAAS): Supervisión y Coordinación reciben además un PASE (90 días) para las pautas.
   if (pau_esRolPautas(u.rol)) {
     var p = pau_crearPase(u.correo, u.rol, u.nombre);
     return { ok: true, correo: u.correo, pase: p.pase, paseVence: p.vence };

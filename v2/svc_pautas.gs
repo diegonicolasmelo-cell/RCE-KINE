@@ -6,7 +6,7 @@
  * eventos del paciente: nunca entra a la sábana, al REM, a la entrega ni a la estadística clínica.
  *
  * 🔴 EL CANDADO VIVE AQUÍ. La llave de la unidad la tienen todos los celulares; para pautas además se exige el
- * PASE que entrega el login (12 h) y que sea de rol SUPERVISION o COORDINACION. Son evaluaciones de personas.
+ * PASE que entrega el login (90 días desde el 8-dic-2026) y que sea de rol SUPERVISION o COORDINACION. Son evaluaciones de personas.
  *
  * El RUT del paciente NO se guarda: se guarda la cama y el episodio (PATIENT_ID); la «RUT o CP» de la hoja impresa
  * se resuelve al listar, solo para estos dos roles.
@@ -16,7 +16,9 @@ var pau_HOJA = "PAUTAS_APLICADAS";
 var pau_COLUMNAS = ["ID_PAUTA_APL", "TS_REGISTRO", "FECHA", "PAGINA", "VERSION", "APLICO", "APLICO_CORREO", "SUPERVISADO",
   "ESTAMENTO", "ID_CAMA", "PATIENT_ID", "PRODUCTO", "RESPUESTAS", "CUMPLE", "OBSERVACION", "ESTADO", "ANULADA_POR", "TS_ANULACION"];
 var pau_VERSION = "PCIAAS v0.6";
-var pau_HORAS_PASE = 12;
+// 8-dic-2026 (Diego: «solo con la huella basta, no hay que repetir la clave»): el pase dura 90 días y el celular
+// lo guarda aunque se salga. Se corta antes si coordinación quita el rol o vuelve a correr supervisionCrearUsuarios.
+var pau_HORAS_PASE = 24 * 90;
 var pau_HORAS_ANULAR = 24;
 
 /** Copia del catálogo de Kaptus (src/supervision/catalogo.json): requisitos por pauta, si admite N/A y qué pide. */
@@ -61,7 +63,7 @@ function pau_clavePase(pase) {
   return "MOVIL_PASE_" + mov_sha256Hex("pase:" + String(pase)).slice(0, 40);
 }
 
-/** Crea un pase de 12 h. Guarda solo su HUELLA; el pase viaja al equipo y no se vuelve a ver. */
+/** Crea un pase (pau_HORAS_PASE). Guarda solo su HUELLA; el pase viaja al equipo y no se vuelve a ver. */
 function pau_crearPase(correo, rol, nombre) {
   var props = PropertiesService.getScriptProperties();
   var ahora = Date.now();
@@ -78,6 +80,18 @@ function pau_crearPase(correo, rol, nombre) {
   var vence = ahora + pau_HORAS_PASE * 3600000;
   props.setProperty(pau_clavePase(pase), JSON.stringify({ c: String(correo), r: String(rol).toUpperCase(), n: String(nombre || ""), v: vence }));
   return { pase: pase, vence: new Date(vence).toISOString() };
+}
+
+/** Borra los pases de un correo: la clave nueva corta los celulares que entraban con la vieja. */
+function pau_revocarPases(correo) {
+  var props = PropertiesService.getScriptProperties();
+  var c = String(correo).toLowerCase();
+  var todas = props.getProperties();
+  for (var k in todas) {
+    if (k.indexOf("MOVIL_PASE_") !== 0) continue;
+    var v = null; try { v = JSON.parse(todas[k]); } catch (e) { v = null; }
+    if (!v || String(v.c).toLowerCase() === c) props.deleteProperty(k);
+  }
 }
 
 /** La sesión del pase, o null si no existe, venció o el rol ya no corresponde. */
@@ -293,6 +307,7 @@ function supervisionCrearUsuarios() {
     var clave = Utilities.getUuid().replace(/-/g, "").slice(0, 6).toUpperCase();
     var sal = mov_nuevaSal();
     var hash = mov_hashPin(clave, sal);
+    pau_revocarPases(u.correo);
     var f = mov_filaUsuario(u.correo);
     if (f) {
       hoja.getRange(f.fila, 2, 1, 2).setValues([[sal, hash]]);
@@ -308,5 +323,5 @@ function supervisionCrearUsuarios() {
   Logger.log("Entregar las claves EN PERSONA. No enviarlas por chat ni correo.");
   Logger.log("El nombre que sale como SUPERVISOR en la hoja impresa es la columna «nombre» de la hoja «usuarios»: " +
     "escribir ahí el de la jefatura y el de la subrogancia (los nombres de personas no van en el código). " +
-    "Volver a correr esta rutina solo cambia las claves: no toca el nombre.");
+    "Volver a correr esta rutina cambia las claves y obliga a escribir la nueva en los celulares: no toca el nombre.");
 }
