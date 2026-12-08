@@ -177,13 +177,14 @@ de RUT de ejemplo. Su mejor uso no es buscar texto sino **encontrar todos los
 lugares donde vive una misma regla** antes de cambiarla — así apareció que la
 entrega de turno se había quedado con la regla vieja de los filtros.
 
-## Estado vivo (5-dic-2026)
+## Estado vivo (6-dic-2026)
 
-**Lo publicado en producción**: la última confirmada es la **Versión 66 (sello
-7.09)**, 4-nov-2026. Todo lo de abajo está en `main` y **pendiente de pegar y
-publicar** — confirmarlo con Diego antes de calcular una entrega.
+**Lo publicado en producción** (6-dic-2026): **Versión 91, sello
+`7.17-sabana-media-pantalla`**, sobre la implementación «MIGRACION»
+(`AKfycbzVAFt…`), verificada en el `/exec` real. La 7.17 está en `develop`; el PR
+#20 `develop → main` sigue abierto. La 7.16 (abajo) ya está publicada (Versión 90).
 
-**En `main` sin publicar (rama `enlace-kaptus`, sello `7.16-eventos-en-linea`)**:
+**En `main` y publicado (sello `7.16-eventos-en-linea`, Versión 90)**:
 7.15 «RCE by Kaptus» (enlace inmediato, sábana, evolución prellenada desde el
 celular) y 7.16 (eventos en línea) + lo de dic-2026: evolución en bloques con
 resumen y «Corregir»; **la KTM ya no bloquea el guardado** (ni razón, ni

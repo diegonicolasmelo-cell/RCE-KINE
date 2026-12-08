@@ -19,6 +19,24 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.17-sabana-media-pantalla (6-dic-2026) — La Sábana a media pantalla para traspasar a ALMA · PUBLICADA (Versión 91)
+
+Solo cambia el index (PR #19 → `develop`, PR #20 `develop → main` abierto, sin mergear). Sin `.gs`, sin esquema,
+sin `crearORepararEstructura()`.
+
+- La Sábana del Historial cabe en media pantalla (640-960 px): la página no se desplaza de lado, solo la tabla
+  en su propia caja; «Parámetro», la fila de horas y la banda de grupo quedan fijas.
+- Clic en una hora → copia esa columna como «Parámetro: valor», una línea por parámetro, sin K, ⚠ ni «--».
+- «Significado de los códigos» parte cerrado. Guardia nueva: `build/checks/sabana_media_pantalla.js`.
+- 🚀 **Publicada el 6-dic-2026 como Versión 91** sobre la implementación vigente «MIGRACION»
+  (`AKfycbzVAFt…`, antes Versión 90 con la 7.16). Verificada en el `/exec` real:
+  «Cargando RCE-KINE (7.17-sabana-media-pantalla)». Checklist del PR #20 corrido: 167 verdes · 0 rojas.
+- 🪤 **`AKfycbxMKE6_…` sigue sin uso** (Versión 58, sirve la 6.22): el playbook `entrega-gas` aún apuntaba ahí.
+  Antes de publicar, comparar el ID del diálogo con el de `CLAUDE.md`. Hay además otras implementaciones
+  activas («MIGRACIÓN» V89 y tres «Sin título»): no se tocan.
+- 🪤 En el editor, `servicios.gs` difiere del repo solo por el ID de la planilla de Kaptus pegado en
+  `MOVIL_ID_PLANILLA_KAPTUS` (configuración, no código): no es deriva.
+
 ## 7.16-eventos-en-linea (29-nov-2026) — Los eventos del turno como línea de tiempo, y un modal más limpio
 
 Diego eligió la opción B del mockup (https://claude.ai/artifact/KFjEcHmcATKtYPTUQA3cfP) y la afinó por voz.

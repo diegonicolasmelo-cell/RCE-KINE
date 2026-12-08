@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.18-eventos-al-texto">
+<meta name="rce-version" content="7.19-celular-unico">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -1663,6 +1663,77 @@ table.sab-t{border-collapse:collapse;font-size:.78rem;font-variant-numeric:tabul
 .sab-rev{background:#fff4e0;color:#9a5b00;}
 .sab-ed{display:block;font-size:.62rem;font-weight:700;color:#0f7f74;cursor:pointer;text-decoration:underline;}
 .sab-pie{font-size:.7rem;color:#5c6b6e;padding:8px 2px;}
+/* ── Sábana · estructura (6-dic-2026, Manuel) ─────────────────────────────────────────────
+   Para traspasarla a ALMA con el RCE en MEDIA PANTALLA. Estructura tomada de Kaironda (dos planos,
+   módulo Fibonacci, densidad compacta), con la paleta y la fuente del RCE: los colores de abajo son
+   los MISMOS hex que la sábana ya usaba, ahora con nombre. Todo se mide desde estos tokens. */
+#tlp{
+  --phi:1.618034;
+  --s2:2px;--s3:3px;--s5:5px;--s8:8px;--s13:13px;--s21:21px;           /* escala de espacios */
+  --sab-cell:30px;                                                       /* alto de fila */
+  --sab-hdr:calc(var(--sab-cell) * var(--phi));                          /* alto del encabezado (días + horas) */
+  --sab-par:calc(var(--sab-cell) * var(--phi) * var(--phi) * var(--phi));/* ancho de «Parámetro» */
+  --sab-ritmo:var(--s13);
+  --sab-f-tit:24px;--sab-f-seg:13px;--sab-f-val:13px;--sab-f-baj:12px;--sab-f-eye:10px;
+  --sab-sup:#fff;--sab-tinta:#111;--sab-atenuado:#5c6b6e;--sab-linea:#e4e7e7;--sab-banda:#f1f4f4;
+  --sab-acento:#0f7f74;--sab-acento-suave:#e2f2ef;
+  --sab-radio:8px;--sab-foco:3px solid var(--sab-acento);
+  --sab-dia:3px double var(--sab-atenuado);
+}
+/* Nivel 1: quién y qué vista */
+#tlBody .sab-nav{padding:0;margin-bottom:var(--sab-ritmo);gap:var(--s8);}
+#tlBody .sab-quien b{font-size:var(--sab-f-tit);font-weight:800;line-height:1.15;}
+#tlBody .sab-quien span{font-size:var(--sab-f-baj);color:var(--sab-atenuado);}
+#tlBody .sab-flecha{padding:var(--s5) var(--s8);border-radius:var(--sab-radio);}
+#tlBody .sab-barra{margin-bottom:var(--s8);gap:var(--s8);}
+#tlBody .sab-cuenta{font-size:var(--sab-f-eye);font-weight:700;text-transform:uppercase;letter-spacing:.075em;color:var(--sab-atenuado);}
+#tlBody .sab-scroll-top{height:var(--s8);margin-bottom:var(--s2);}
+/* Plano de datos: superficie sólida y lisa, sin sombras ni decoración */
+#tlBody .sab-scroll{background:var(--sab-sup);border:1px solid var(--sab-linea);border-radius:var(--sab-radio);}
+#tlBody table.sab-t{font-size:var(--sab-f-val);font-variant-numeric:tabular-nums lining-nums;}
+#tlBody .sab-t th,#tlBody .sab-t td{height:var(--sab-cell);padding:0 var(--s8);line-height:1.2;}
+#tlBody .sab-t th.sab-evt,#tlBody .sab-t td.sab-evt{padding-left:var(--s21);}
+/* «Parámetro»: columna fija, misma sangría que la banda de segmento */
+#tlBody .sab-t td:first-child,#tlBody .sab-t th:first-child{min-width:var(--sab-par);padding-left:var(--s8);font-weight:600;}
+/* Nivel 2: días (eyebrow), horas y segmentos */
+#tlBody .sab-t thead tr.sab-dias th{height:calc(var(--sab-hdr) - var(--sab-cell));font-size:var(--sab-f-eye);font-weight:700;letter-spacing:.075em;color:var(--sab-atenuado);}
+#tlBody .sab-t thead tr:not(.sab-dias) th{font-size:var(--sab-f-seg);font-weight:800;}
+#tlBody .sab-t .sab-g td{height:var(--sab-cell);padding:0;background:var(--sab-banda);font-size:var(--sab-f-seg);font-weight:800;color:var(--sab-tinta);text-transform:none;letter-spacing:0;border-top:1px solid var(--sab-atenuado) !important;}
+#tlBody .sab-t .sab-g td .sab-gl{display:inline-block;padding-left:var(--s8);}
+/* Separación de día/turno: una sola línea, igual en encabezado y cuerpo */
+#tlBody .sab-t .sab-d:not(.sab-evt){border-left:var(--sab-dia) !important;}
+/* Nivel 3: valores (centrados, cifras tabulares) */
+#tlBody .sab-t tbody td:not(:first-child){font-weight:400;}
+#tlBody .sab-t tbody td.sab-cb{font-weight:800;}
+/* Lo que no es dato no se copia (insignias K, eventos verticales, ⚠) */
+.sab-t .sab-f,.sab-t .sab-ev,.sab-t .sab-tri{-webkit-user-select:none;user-select:none;}
+.sab-scroll .sab-t .sab-g td .sab-gl{position:sticky;left:0;}
+/* Una acción por zona en la tabla: un clic (o Enter) en la hora copia la columna */
+.sab-scroll .sab-t thead tr:not(.sab-dias) th.sab-copia{cursor:copy;}
+.sab-scroll .sab-t thead tr:not(.sab-dias) th.sab-copia:hover{background:var(--sab-banda);}
+.sab-t .sab-copiada{background:var(--sab-acento-suave) !important;}
+#tlBody .sab-flecha:focus-visible,#tlBody .sab-rango button:focus-visible,#tlBody .sab-copia:focus-visible,#tlBody .sab-pie summary:focus-visible{outline:var(--sab-foco);outline-offset:-3px;}
+/* Leyenda plegada: no gasta alto */
+#tlBody .sab-pie{padding:var(--s5) 0 0;font-size:var(--sab-f-baj);}
+#tlBody .sab-pie summary{cursor:pointer;font-size:var(--sab-f-eye);font-weight:700;text-transform:uppercase;letter-spacing:.075em;color:var(--sab-atenuado);}
+/* MEDIA PANTALLA (Windows «acoplar a la mitad»: 683 px en un monitor de 1366, 960 en uno de 1920).
+   Menos aire en el marco y la tabla se desplaza DENTRO de su caja, en los dos ejes: el encabezado
+   (sticky arriba) y «Parámetro» (sticky a la izquierda) nunca se van. */
+@media screen and (max-width:1100px){
+  #tlp{--sab-cell:21px;--sab-f-tit:21px;--sab-f-val:12px;--sab-ritmo:var(--s8);}
+  #tlp .phdr{padding:var(--s5) var(--s13);}
+  #tlp .tl-tabs{padding:0 var(--s5);overflow-x:auto;}
+  #tlp .tl-mtab{padding:var(--s5) var(--s8);letter-spacing:0;font-size:var(--sab-f-baj);white-space:nowrap;}
+  #tlp .tl-body{padding:var(--s5);}
+  #tlBody .sab-flecha{padding:var(--s3) var(--s8);}
+  #tlBody .sab-t th,#tlBody .sab-t td{padding:0 var(--s5);}
+  #tlBody .sab-t td:first-child,#tlBody .sab-t th:first-child{padding-left:var(--s8);}
+  #tlBody .sab-t th.sab-evt,#tlBody .sab-t td.sab-evt{padding-left:var(--s21);}
+  #tlBody .sab-scroll{overflow:auto;max-height:calc(100vh - 200px);max-height:var(--sabMax,calc(100dvh - 200px));}
+  .sab-scroll .sab-t thead th{position:sticky;top:0;background:var(--sab-sup);z-index:4;box-shadow:inset 0 -1px var(--sab-linea);}
+  .sab-scroll .sab-t thead tr:not(.sab-dias) th{top:var(--sabH1,calc(var(--sab-hdr) - var(--sab-cell)));}
+  .sab-scroll .sab-t thead th:first-child{left:0;z-index:6;}
+}
 .hjc{display:inline-block;border-radius:11px;padding:1px 7px;font-size:.63rem;font-weight:800;}
 .hjc-ok{background:var(--n-green-bg);color:var(--n-green);} .hjc-warn{background:var(--n-yellow-bg);color:var(--n-yellow);}
 .hjc-bad{background:var(--n-red-bg);color:var(--n-red);} .hjc-gray{background:var(--n-gray-bg);color:var(--n-gray);}
@@ -5690,7 +5761,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.18-eventos-al-texto]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.19-celular-unico]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -6795,8 +6866,11 @@ function _e2VentResumen(){
   const vt=val('r_vt'), fr=val('r_fr');
   const l2=[vt?'<span>VT <b>'+_escSt(vt)+'</b>'+mlkg+'</span>':'', it('FR',fr), it('PS',val('r_ps')), it('PEEP',val('r_peep')), it('IPAP',val('r_ipap')), it('EPAP',val('r_epap')),
     it('Flujo',val('r_flujo'),' L/min'), it('O₂',val('r_litros'),' L/min'), it('FiO₂',val('r_fio2'),'%'), it('SpO₂',val('r_spo2'),'%')].join('');
+  // 6-dic-2026 (Manuel: «en CTAF me aparece volumen minuto, parámetro no evaluable en CTAF ni CNAF»): el Vol. min
+  // y el Tobin vienen del ÚLTIMO control del celular, que puede ser de otro soporte; solo se muestran en VM o VNI.
+  const conVent=sop==='VM'||sop==='VNI';
   const l3=[it('Pmax',val('r_pmax')), ctrl&&!asinc?it('Ppl',val('r_ppl')):'', ctrl&&!asinc?it('ΔP',d.CALC_DP):'', ctrl&&!asinc?it('Cest',d.CALC_CESR):'',
-    it('Vol. min',d.CALC_VOL_MIN), !ctrl?it('Tobin',d.CALC_TOBIN):''].join('');
+    conVent?it('Vol. min',d.CALC_VOL_MIN):'', conVent&&!ctrl?it('Tobin',d.CALC_TOBIN):''].join('');
   const gsa=$('cGSA')?.checked ? [it('pH',val('fGsaPh')),it('PaO₂',val('fGsaPao2')),it('PaCO₂',val('fGsaPaco2')),it('HCO₃',val('fGsaHco3')),it('Lactato',val('fGsaLact'))].join('') : '';
   const pafi=val('r_pafi');
   const html=on
@@ -11708,11 +11782,13 @@ function _sabTablaHTML(cols, imprimir){
   // último. Los cambios (negrita) se calculan en orden cronológico y recién al pintar se invierte.
   const crono=cols; cols=cols.slice().reverse();
   const grupos=[]; cols.forEach(x=>{ const g=grupos[grupos.length-1]; if(g&&g.k===x.key) g.n++; else grupos.push({k:x.key,n:1}); });
+  // 6-dic-2026: la columna que abre otro turno lleva la línea de corte (sab-d), igual en encabezado y cuerpo.
+  const corte=cols.map((x,p)=>p>0&&x.key!==cols[p-1].key), nC=cols.length;
   let h='<table class="sab-t"><thead><tr class="sab-dias"><th></th>'+
-    grupos.map(g=>`<th colspan="${g.n}">${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
-  cols.forEach(x=>{
+    grupos.map((g,gi)=>`<th colspan="${g.n}"${gi?' class="sab-d"':''}>${esc(_sabTurnoTxt(g.k))}</th>`).join('')+'</tr><tr><th>Parámetro</th>';
+  cols.forEach((x,p)=>{
     const cat=x.ev.length ? (x.cat||_sabCat('', x.ev.join(' '))) : '';
-    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt sab-c-'+cat:''].join(' ').trim();
+    const cls=[x.src==='r'?'sab-evo':'', x.ev.length?'sab-evt sab-c-'+cat:'', corte[p]?'sab-d':''].join(' ').trim();
     h+=`<th class="${cls}">${x.ev.length?`<span class="sab-ev sab-c-${cat}"${x.evLargo?` title="${esc(x.evLargo).replace(/"/g,'&quot;')}"`:''}>${esc(x.ev.join(' · '))}</span>`:''}${esc(x.tit)}`+
       (x.src==='k'?'<span class="sab-f sab-fk">K</span>':'<span class="sab-f sab-fr">RCE</span>')+
       (x.rev?'<span class="sab-f sab-rev" title="El control llegó con otro episodio: revisar">revisar</span>':'')+
@@ -11723,17 +11799,17 @@ function _sabTablaHTML(cols, imprimir){
   SAB_FILAS.forEach(([g,et,f])=>{
     const vals=crono.map(x=>{ try{ return f(x.e)||''; }catch(_){ return ''; } });
     if(!vals.some(Boolean)) return;              // fila vacía en el rango: no se muestra
-    if(g!==grupoAct){ grupoAct=g; h+=`<tr class="sab-g"><td colspan="${cols.length+1}">${esc(g)}</td></tr>`; }
+    if(g!==grupoAct){ grupoAct=g; h+=`<tr class="sab-g"><td colspan="${cols.length+1}"><span class="sab-gl">${esc(g)}</span></td></tr>`; }
     let prev='';
     h+='<tr><td>'+esc(et)+'</td>'+vals.map((v,j)=>{
       const al=_sabAlerta(et,v);
-      const cls=[crono[j].src==='r'?'sab-evo':'', crono[j].ev.length?'sab-evt sab-c-'+(crono[j].cat||_sabCat('',crono[j].ev.join(' '))):'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':''].join(' ').trim();
+      const cls=[crono[j].src==='r'?'sab-evo':'', crono[j].ev.length?'sab-evt sab-c-'+(crono[j].cat||_sabCat('',crono[j].ev.join(' '))):'', !v?'sab-vac':((prev&&v!==prev)?'sab-cb':''), al?'sab-al':'', corte[nC-1-j]?'sab-d':''].join(' ').trim();
       if(v) prev=v;
       const marca=al?(imprimir?'<b>!</b> ':'<span class="sab-tri" aria-hidden="true">⚠</span>'):'';
       return `<td class="${cls}"${al?` title="Fuera de rango: ${esc(al)}"`:''}>${marca}${v?esc(v):'--'}</td>`;
     }).reverse().join('')+'</tr>';
   });
-  h+=`<tr><td>Firma</td>${cols.map(x=>`<td class="${x.src==='r'?'sab-evo':''}">${esc(x.firma)||'--'}</td>`).join('')}</tr>`;
+  h+=`<tr><td>Firma</td>${cols.map((x,p)=>`<td class="${[x.src==='r'?'sab-evo':'', corte[p]?'sab-d':''].join(' ').trim()}">${esc(x.firma)||'--'}</td>`).join('')}</tr>`;
   return h+'</tbody></table>';
 }
 function sabanaHTML(){
@@ -11748,12 +11824,12 @@ function sabanaHTML(){
   const rangos=[['24h','24 h'],['estadia','Estadía'],['turnos','Por turno']];
   const barra=`<div class="sab-barra"><div class="sab-rango" role="group" aria-label="Rango">${rangos.map(r=>
       `<button type="button" class="${SAB_RANGO===r[0]?'on':''}" onclick="sabRango('${r[0]}')">${r[1]}</button>`).join('')}</div>
-      <span style="font-size:.72rem;color:#5c6b6e;">${TL_KAPTUS.length?TL_KAPTUS.length+' controles desde Kaptus en el episodio':'Sin controles de Kaptus: se ve la evolución de cada turno'}</span></div>`;
+      <span class="sab-cuenta">${TL_KAPTUS.length?TL_KAPTUS.length+' controles desde Kaptus en el episodio':'Sin controles de Kaptus: se ve la evolución de cada turno'}</span></div>`;
   const t=_turnoLogico();
   const cols=sabanaColumnas(SAB_RANGO, TL_EVOS, TL_KAPTUS, t.fecha+'-'+t.turno, TL_KAPTUS_EV);
   if(!cols.length) return nav+barra+'<div class="sab-pie" style="padding:30px;text-align:center;">Todavía no hay evoluciones ni controles en este episodio.</div>';
   const h='<div class="sab-scroll-top" aria-hidden="true"><div></div></div><div class="sab-scroll">'+_sabTablaHTML(cols,false)+'</div>'+
-    '<div class="sab-pie"><span class="sab-f sab-fk">K</span> control anotado en Kaptus · solo controles de Kaptus (la evolución del RCE no se repite aquí) · en negrita lo que cambió · <span class="sab-tri">⚠</span> fuera de rango · línea roja: hubo un evento · arrastra la tabla con el mouse para moverte.</div>';
+    '<details class="sab-pie"><summary>Significado de los códigos</summary><span class="sab-f sab-fk">K</span> control anotado en Kaptus · solo controles de Kaptus (la evolución del RCE no se repite aquí) · en negrita lo que cambió · <span class="sab-tri">⚠</span> fuera de rango · «--» sin dato · línea de color: hubo un evento · línea doble: cambio de turno · clic en una hora: copia esa columna · arrastra la tabla con el mouse para moverte.</details>';
   return nav+barra+h;
 }
 /** Barra de desplazamiento también arriba, sincronizada, y arrastre con el mouse (v7.15). */
@@ -11766,11 +11842,64 @@ function _sabEnganchar(){
   sc.addEventListener('scroll',()=>{ if(sinc){ sinc=false; return; } sinc=true; top.scrollLeft=sc.scrollLeft; });
   // Al abrir, se ve lo más reciente (a la derecha).
   sc.scrollLeft=0; top.scrollLeft=0;   // 2-dic-2026: lo más nuevo está a la izquierda
+  sc.scrollTop=0;
+  // 6-dic-2026 (media pantalla): la fila de las horas se pega justo bajo la de los días.
+  if(t&&t.tHead&&t.tHead.rows[0]) t.style.setProperty('--sabH1', t.tHead.rows[0].offsetHeight+'px');
+  _sabAjustarAlto();
+  // Un clic en la hora copia esa columna («Parámetro: valor» por línea) para pegarla en ALMA.
+  if(t&&t.tHead&&t.tHead.rows[1]) [...t.tHead.rows[1].cells].slice(1).forEach(th=>{ th.classList.add('sab-copia'); th.title='Copiar esta columna'; th.tabIndex=0;
+    th.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); th.click(); } }); });
+  const pie=document.querySelector('#tlBody .sab-pie'); if(pie) pie.addEventListener('toggle', _sabAjustarAlto);
+  sc.addEventListener('click',e=>{
+    const th=e.target.closest('thead th.sab-copia'); if(!th||e.target.closest('.sab-ed')) return;
+    const txt=_sabColumnaTexto(t, th.cellIndex); if(!txt) return;
+    _sabCopiarTexto(txt, ok=>{
+      const col=th.cellIndex; [...t.rows].forEach(r=>{ if(r.cells.length>col&&!r.classList.contains('sab-dias')&&!r.classList.contains('sab-g')) r.cells[col].classList.add('sab-copiada'); });
+      setTimeout(()=>t.querySelectorAll('.sab-copiada').forEach(c=>c.classList.remove('sab-copiada')),900);
+      if(typeof toast==='function') toast(ok?'📋 Columna '+th.textContent.replace(/K$|RCE$|revisar$/,'').trim()+' copiada':'No se pudo copiar: selecciona y copia a mano', 2200);
+    });
+  });
   let x0=null, l0=0, movio=false;
   sc.addEventListener('mousedown',e=>{ if(e.button!==0||e.target.closest('button,a,.sab-ed,select,input')) return; x0=e.clientX; l0=sc.scrollLeft; movio=false; sc.classList.add('arrastrando'); e.preventDefault(); });
   window.addEventListener('mousemove',e=>{ if(x0===null) return; const dx=e.clientX-x0; if(Math.abs(dx)>3) movio=true; sc.scrollLeft=l0-dx; });
   window.addEventListener('mouseup',()=>{ if(x0===null) return; x0=null; sc.classList.remove('arrastrando'); });
   sc.addEventListener('click',e=>{ if(movio){ e.stopPropagation(); e.preventDefault(); movio=false; } },true);
+}
+/** Media pantalla: la caja de la tabla ocupa justo el alto que queda bajo la barra, para que no haya
+ *  dos barras verticales (la del historial y la de la tabla). Se recalcula al cambiar el tamaño de la ventana. */
+function _sabAjustarAlto(){
+  const body=$('tlBody'), sc=body&&body.querySelector('.sab-scroll'); if(!sc) return;
+  const pie=body.querySelector('.sab-pie'), cs=getComputedStyle(body);
+  const arriba=sc.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop;
+  const libre=body.clientHeight-arriba-(pie?pie.offsetHeight:0)-(parseFloat(cs.paddingBottom)||0)-2;
+  sc.style.setProperty('--sabMax', Math.max(240, Math.floor(libre))+'px');
+}
+window.addEventListener('resize', ()=>{ if(TL_TAB==='sab' && $('tlp')?.classList.contains('on')) _sabAjustarAlto(); });
+/** Texto de UNA columna de la sábana: «Parámetro: valor» por línea, encabezado con turno y hora.
+ *  Sin vacíos («--»), sin insignias (K, ⚠) ni el nombre vertical del evento: solo el dato. */
+function _sabColumnaTexto(t, col){
+  if(!t||!t.tHead||col<1) return '';
+  const limpio=el=>{ const c=el.cloneNode(true); c.querySelectorAll('.sab-f,.sab-ev,.sab-tri,.sab-ed').forEach(x=>x.remove()); return c.textContent.replace(/\s+/g,' ').trim(); };
+  const hr=t.tHead.rows[1], th=hr&&hr.cells[col]; if(!th) return '';
+  // El turno: la celda de la fila de días que cubre esta columna (colspan).
+  let dia='', acc=0; [...t.tHead.rows[0].cells].forEach(c=>{ const n=c.colSpan||1; if(!dia&&col>=acc&&col<acc+n&&acc>0) dia=limpio(c); acc+=n; });
+  const ev=th.querySelector('.sab-ev');
+  const out=[(dia?dia+' · ':'')+limpio(th)+(ev?' · '+ev.textContent.trim():'')];
+  [...t.tBodies[0].rows].forEach(r=>{
+    if(r.classList.contains('sab-g')||r.cells.length<=col) return;
+    const v=limpio(r.cells[col]); if(!v||v==='--') return;
+    out.push(limpio(r.cells[0])+': '+v);
+  });
+  return out.length>1 ? out.join('\n') : '';
+}
+function _sabCopiarTexto(txt, fin){
+  // Primero execCommand (funciona dentro del iframe de Apps Script, donde el portapapeles moderno puede estar bloqueado).
+  let ok=false;
+  try{ const ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:-1000px;opacity:0;';
+    document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(_){ ok=false; }
+  if(ok) return fin(true);
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(()=>fin(true),()=>fin(false));
+  else fin(false);
 }
 document.addEventListener('keydown', e=>{
   if(TL_TAB!=='sab' || !$('tlp')?.classList.contains('on')) return;
