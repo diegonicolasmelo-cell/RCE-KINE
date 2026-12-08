@@ -188,6 +188,6 @@ function _movilCompletar(escribir) {
   } finally { lock.releaseLock(); }
   mov_registrarAuditoria('', 'completar_desde_kaptus', JSON.stringify(res));
   res.escrito = true;
-  Logger.log('CONFIRMAR: ' + JSON.stringify(res) + '\nLos celulares lo bajan en su próxima sincronización y lo reenvían a la sábana del RCE.');
+  Logger.log('CONFIRMAR: ' + JSON.stringify(res) + '\nLos celulares lo bajan en su próxima sincronización. A la sábana del RCE ya había llegado desde el servidor viejo.');
   return res;
 }
