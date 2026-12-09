@@ -142,6 +142,8 @@ si('y queda «login_huella» en la auditoría', /login_huella/.test(JSON.stringi
 const ehx = post({ accion: 'entradaHuella', correo: 'nadie@demo.upc' });
 si('quien no está en «usuarios» no se anota', ehx.ok === false && ehx.error === 'USUARIO_NO_ENCONTRADO', ehx);
 si('sin la llave de la app no entra', (function () { try { return JSON.parse(vm.runInContext('mov_rcePost(' + JSON.stringify(JSON.stringify({ accion: 'entradaHuella', correo: 'kine@demo.upc', token: 'falsa' })) + ')', ctx)).ok !== true; } catch (e) { return true; } })());
+const ec = post({ accion: 'errorCelular', correo: 'kine@demo.upc', detalle: 'guardar_control: SIN_ESPACIO 12345678' });
+si('un error del celular queda en la auditoría, sin números largos', ec.ok === true && /error_celular/.test(JSON.stringify(HOJAS.MOVIL_AUDITORIA)) && !/12345678/.test(JSON.stringify(HOJAS.MOVIL_AUDITORIA)), ec);
 
 if (fallos) { console.log('\n❌ ' + fallos + ' fallo(s)'); process.exit(1); }
 console.log('\n✅ auditoría en Kaptus: candado, clasificación y privacidad');

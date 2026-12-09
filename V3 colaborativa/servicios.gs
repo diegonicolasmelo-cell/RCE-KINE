@@ -9236,6 +9236,8 @@ function mov_procesarPost(cuerpo) {
       return mov_login(cuerpo.correo || cuerpo.rut, cuerpo.pin);
     case "entradaHuella":
       return mov_entradaHuella(cuerpo.correo || cuerpo.rut);
+    case "errorCelular":
+      return mov_errorCelular(cuerpo.correo || cuerpo.rut, cuerpo.detalle);
     case "definirPin":
       return mov_definirPin(cuerpo.correo || cuerpo.rut, cuerpo.pinActual, cuerpo.pinNuevo);
     case "registrarEstacion":
@@ -9479,6 +9481,17 @@ function mov_entradaHuella(correo) {
   var u = mov_filaUsuario(correo);
   if (!u) return { ok: false, error: "USUARIO_NO_ENCONTRADO" };
   mov_registrarAuditoria(u.correo, "login_huella", "");
+  return { ok: true };
+}
+
+/**
+ * Un error del celular (9-dic-2026: «aprieta guardar y no pasa nada»): queda en la auditoría con un código corto
+ * («guardar_control: SIN_ESPACIO»). Sin datos clínicos: se recorta y se quitan dígitos largos por si acaso.
+ */
+function mov_errorCelular(correo, detalle) {
+  var u = mov_filaUsuario(correo);
+  if (!u) return { ok: false, error: "USUARIO_NO_ENCONTRADO" };
+  mov_registrarAuditoria(u.correo, "error_celular", String(detalle || "").replace(/\d{6,}/g, "#").slice(0, 200));
   return { ok: true };
 }
 
