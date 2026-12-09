@@ -1,6 +1,6 @@
 # PRD · Auditoría en Kaptus (solo administradores)
 
-> Estado: **borrador para Diego** (8-dic-2026). Nada programado.
+> Estado: **preguntas respondidas por Diego** (9-dic-2026). Nada programado.
 
 ## 1. La historia
 
@@ -88,13 +88,12 @@ mov_auditoriaLeer(correo, desde):
   devolver {problemas, cambios, registro}   // sin RUT ni nombres de pacientes
 ```
 
-## 6. Preguntas para Diego
+## 6. Respuestas de Diego (9-dic-2026)
 
-1. **«Desvinculación de camas»**: ¿te refieres a que el registro del celular se **desconecta** de la cama del RCE
-   (otro paciente, traslado), o a eventos de **desvinculación de VM** que se anotaron en el celular y no aparecieron?
-   (El PRD cubre las dos: la segunda cae en «No llegó al RCE».)
-2. ¿7 días hacia atrás está bien, o necesitan más?
-3. ¿Álvaro también como admin, o solo tester?
+1. «Desvinculación de camas» son **las dos**: el registro del celular que se desconecta de la cama del RCE (otro
+   paciente, traslado, egreso) **y** los eventos de desvinculación de VM anotados en el celular que no aparecieron.
+2. **7 días** hacia atrás.
+3. Admin: **Diego y Manuel**. Álvaro, solo **tester** (columna «tester» de la hoja «usuarios»).
 
 ## 7. Etapa 2 (después)
 
