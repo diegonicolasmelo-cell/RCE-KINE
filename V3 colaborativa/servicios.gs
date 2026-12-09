@@ -11221,6 +11221,84 @@ function revisarRechazosRce(horas) {
   return { porMotivo: porMotivo, afuera: afuera };
 }
 
+/**
+ * ¿De quién son los registros que el RCE rechaza por ANTES_DEL_INGRESO? (9-dic-2026, Diego: los mismos ids se
+ * rechazan cada vez que un celular se sincroniza). SOLO LECTURA: no cambia nada.
+ *   revisarAntesDelIngreso()     → rechazos de las últimas 48 h
+ *   revisarAntesDelIngreso(6)    → últimas 6 h
+ * Para cada paciente del celular dueño de esos registros dice: la cama, cuándo lo ingresó el celular, si está
+ * vinculado al RCE, desde y hasta qué hora van los registros rechazados, y qué tiene el RCE en esa cama (ingreso).
+ * Cómo leerlo:
+ *   · «PACIENTE ANTERIOR SIN ALTA EN EL CELULAR»: el celular sigue con un paciente que el RCE ya cambió por otro.
+ *     El rechazo es correcto (protege al paciente nuevo); hay que dar el alta a ese episodio en el celular.
+ *   · «MISMO PACIENTE SIN VÍNCULO»: el ingreso del celular y el del RCE calzan; el celular no se vinculó. En el
+ *     celular, abrir la cama: pregunta si es el mismo paciente; al vincular, los registros entran solos.
+ * Sin nombres ni RUT: solo cama, horas e identificadores cortos.
+ */
+function revisarAntesDelIngreso(horas) {
+  var h = Number(horas) > 0 ? Number(horas) : 48;
+  var desde = new Date(Date.now() - h * 3600 * 1000);
+  var libro = SpreadsheetApp.getActiveSpreadsheet();
+  var leerHoja = function (nombre) { var s = libro.getSheetByName(nombre); return (s && s.getLastRow() > 1) ? s.getRange(2, 1, s.getLastRow() - 1, 4).getValues() : []; };
+  // 1. Los ids rechazados por ANTES_DEL_INGRESO.
+  var ids = {};
+  leerHoja(mov_HOJAS.AUDITORIA).forEach(function (f) {
+    if (String(f[2]) !== 'rce_rechazo') return;
+    var d = f[0] instanceof Date ? f[0] : new Date(String(f[0]));
+    if (isNaN(d.getTime()) || d < desde) return;
+    var re = /"id":"([^"]+)"[^}]*?"motivo":"ANTES_DEL_INGRESO"/g, m;
+    while ((m = re.exec(String(f[3] || ''))) !== null) ids[m[1]] = (ids[m[1]] || 0) + 1;
+  });
+  var nIds = Object.keys(ids).length;
+  if (!nIds) { Logger.log('✅ Sin rechazos ANTES_DEL_INGRESO en las últimas ' + h + ' h.'); return null; }
+  // 2. Dónde están en el celular (controles y eventos) y de qué episodio son.
+  var porEp = {}, sinUbicar = 0, ubicados = {};
+  [mov_HOJAS.CONTROLES, mov_HOJAS.EVENTOS].forEach(function (hoja) {
+    leerHoja(hoja).forEach(function (f) {
+      var id = String(f[0]);
+      if (!ids[id] || ubicados[id]) return;
+      ubicados[id] = true;
+      var j = {}; try { j = JSON.parse(String(f[3] || '{}')) || {}; } catch (e) { j = {}; }
+      var ep = String(f[1] || j.episodioId || '');
+      var hora = String(j.registradoEn || f[2] || '');
+      var e = porEp[ep] || (porEp[ep] = { n: 0, desde: '', hasta: '' });
+      e.n++;
+      if (!e.desde || hora < e.desde) e.desde = hora;
+      if (!e.hasta || hora > e.hasta) e.hasta = hora;
+    });
+  });
+  Object.keys(ids).forEach(function (id) { if (!ubicados[id]) sinUbicar++; });
+  // 3. Los episodios del celular y la cama del RCE.
+  var eps = {};
+  leerHoja(mov_HOJAS.EPISODIOS).forEach(function (f) {
+    var id = porEp[String(f[0])] ? String(f[0]) : String(f[1]);
+    if (!porEp[id]) return;
+    var j = {}; try { j = JSON.parse(String(f[3] || '{}')) || {}; } catch (e) { j = {}; }
+    eps[id] = j;
+  });
+  var tz = Session.getScriptTimeZone();
+  var loc = function (iso) { var d = new Date(iso); return isNaN(d.getTime()) ? (iso || '—') : Utilities.formatDate(d, tz, 'yyyy-MM-dd HH:mm'); };
+  var L = ['🔎 ANTES_DEL_INGRESO · últimas ' + h + ' h · ' + nIds + ' registros distintos', ''];
+  Object.keys(porEp).forEach(function (epId) {
+    var e = porEp[epId], j = eps[epId] || {};
+    var cama = String(j.cama || '').replace(/\D/g, '');
+    var est = cama ? (repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', cama) || {}) : {};
+    var ingRce = String(est.TS_INGRESO || '').slice(0, 16);
+    var ingCel = String(j.ingresadoEn || '');
+    var difH = (ingRce && ingCel) ? Math.abs(new Date(ingRce.replace(' ', 'T')).getTime() - new Date(ingCel).getTime()) / 3600000 : null;
+    var veredicto = j.activo === false ? 'YA DADO DE ALTA EN EL CELULAR (registros viejos que se reenvían)'
+      : (difH !== null && difH <= 36) ? 'MISMO PACIENTE SIN VÍNCULO: en el celular, abrir la cama ' + cama + ' y aceptar el vínculo'
+      : 'PACIENTE ANTERIOR SIN ALTA EN EL CELULAR: dar el alta a ese episodio en la cama ' + cama + ' del celular';
+    L.push('· Cama ' + (cama || '?') + ' · episodio del celular …' + epId.slice(-6) + (j.pidRce ? ' (vinculado …' + String(j.pidRce).slice(-6) + ')' : ' (SIN vínculo con el RCE)'));
+    L.push('    celular: ingreso ' + loc(ingCel) + (j.activo === false ? ' · ya egresado' : ' · activo') + ' · ' + e.n + ' registros rechazados, del ' + loc(e.desde) + ' al ' + loc(e.hasta));
+    L.push('    RCE en esa cama: ' + (est.PATIENT_ID ? 'episodio …' + String(est.PATIENT_ID).slice(-6) + ', ingreso ' + (ingRce || '—') : 'vacía'));
+    L.push('    → ' + veredicto, '');
+  });
+  if (sinUbicar) L.push('(' + sinUbicar + ' registros rechazados no están en las hojas del celular de este servidor.)');
+  Logger.log(L.join('\n'));
+  return porEp;
+}
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_movil_unir.gs ──
