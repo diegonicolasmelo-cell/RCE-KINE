@@ -208,6 +208,9 @@ function mov_procesarPost(cuerpo) {
       return pau_listar(cuerpo.pase, cuerpo.mes);
     case "pautaAnular":
       return pau_anular(cuerpo.pase, cuerpo.id);
+    // 🛡️ Auditoría (9-dic-2026): solo administradores (columna «admin»), con el pase del login.
+    case "auditoriaLeer":
+      return mau_leer(cuerpo.pase);
     default:
       return { ok: false, error: "ACCION_DESCONOCIDA" };
   }
@@ -359,13 +362,19 @@ function mov_filaUsuario(correo) {
   var datos = hoja.getDataRange().getValues();
   for (var i = 1; i < datos.length; i++) {
     if (mov_normalizarCorreo(datos[i][0]) === buscado) {
-      return { fila: i + 1, correo: buscado, sal: datos[i][1], hash: datos[i][2], nombre: String(datos[i][3] || "").trim(), rol: String(datos[i][5] || "").trim().toUpperCase() };
+      return { fila: i + 1, correo: buscado, sal: datos[i][1], hash: datos[i][2], nombre: String(datos[i][3] || "").trim(), rol: String(datos[i][5] || "").trim().toUpperCase(), admin: mov_esSi_(datos[i][8]) };
     }
   }
   return null;
 }
 
 /** La dotacion para la app: correo, nombre, turno y rol. Nunca la sal ni el hash. */
+/** SÍ/TRUE/1 de una celda de la hoja «usuarios» (museo, tester, admin). */
+function mov_esSi_(x) {
+  var t = String(x === undefined || x === null ? "" : x).trim().toUpperCase();
+  return x === true || t === "TRUE" || t === "SI" || t === "SÍ" || t === "1";
+}
+
 function mov_leerDotacion() {
   var datos = mov_hojaPorNombre(mov_HOJAS.USUARIOS).getDataRange().getValues();
   var lista = [];
@@ -377,7 +386,7 @@ function mov_leerDotacion() {
     // «tester» (28-nov-2026, Diego: Álvaro pide camas de prueba): ve las 2 camas de prueba del RCE.
     var tester = String(datos[i][7] === undefined ? "" : datos[i][7]).trim().toUpperCase();
     var si = function (x) { return x === "TRUE" || x === "SI" || x === "SÍ" || x === "1"; };
-    lista.push({ correo: correo, nombre: nombre, turno: String(datos[i][4] || "").trim().toUpperCase(), rol: String(datos[i][5] || "").trim().toUpperCase(), museo: si(museo), tester: si(tester) });
+    lista.push({ correo: correo, nombre: nombre, turno: String(datos[i][4] || "").trim().toUpperCase(), rol: String(datos[i][5] || "").trim().toUpperCase(), museo: si(museo), tester: si(tester), admin: mov_esSi_(datos[i][8]) });
   }
   return lista;
 }
@@ -392,7 +401,8 @@ function mov_login(correo, pin) {
   }
   mov_registrarAuditoria(u.correo, "login", "");
   // 7-dic-2026 (PRD_PAUTAS_IAAS): Supervisión y Coordinación reciben además un PASE (90 días) para las pautas.
-  if (pau_esRolPautas(u.rol)) {
+  // 9-dic-2026 (PRD_AUDITORIA_EN_KAPTUS): los administradores también, para leer la auditoría.
+  if (pau_esRolPautas(u.rol) || u.admin) {
     var p = pau_crearPase(u.correo, u.rol, u.nombre);
     return { ok: true, correo: u.correo, pase: p.pase, paseVence: p.vence };
   }
@@ -765,7 +775,8 @@ function mov_reenviarAlRce_(nuevos) {
       }
       if (faltan.length) hoja.getRange(hoja.getLastRow() + 1, 1, faltan.length, 3).setValues(faltan);
       var rech = resp.rechazados || [];
-      if (rech.length) mov_registrarAuditoria("", "rce_rechazo", JSON.stringify(rech).slice(0, 4000));
+      // 9-dic-2026 (auditoría en Kaptus): con cama, tipo y hora, para decir en palabras qué no llegó.
+      if (rech.length) mov_registrarAuditoria("", "rce_rechazo", JSON.stringify(mau_conContexto_(rech, items)).slice(0, 45000));
       return { estado: "entregado", enviados: items.length, rechazados: rech.length, enEspera: faltan.length };
     }
     // Sin respuesta: los nuevos pasan a la espera; los viejos demasiado antiguos se sueltan.
@@ -1450,7 +1461,8 @@ function mov_inicializarLibro() {
 
 // «museo» (TRUE/vacio): quien ve el Museo mientras esta en prueba (Diego, 22-nov-2026). Al final: no mueve las demas.
 // «tester» (TRUE/vacio, 28-nov-2026): quien ve las 2 camas de prueba (Álvaro). También al final.
-var mov_COLUMNAS_USUARIOS = ["correo", "sal", "hashPin", "nombre", "turno", "rol", "museo", "tester"];
+// «admin» (SÍ/vacío, 9-dic-2026): quien ve la 🛡️ Auditoría en Kaptus (Diego y Manuel). Columna I, al final.
+var mov_COLUMNAS_USUARIOS = ["correo", "sal", "hashPin", "nombre", "turno", "rol", "museo", "tester", "admin"];
 
 // ---------------------------------------------------------------------------
 // Empezar de cero (ejecutar a mano desde el editor; SIMULACRO primero, siempre)

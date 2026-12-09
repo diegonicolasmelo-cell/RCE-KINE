@@ -230,6 +230,10 @@ GSA (desaparecen para quien mira; tachados + «Restaurar» para Coordinación); 
 lo del celular, ✎ visible para todos). Vuelve al celular como `AJUSTE_RCE` (app: `src/core/ajustes-rce.ts`).
 Sin columnas nuevas. Guardias `modo_edicion.js` y `modo_edicion_ui.js`.
 
+**🛡️ Auditoría en Kaptus (9-dic-2026, rama `auditoria-en-kaptus` en los dos repos, SIN publicar)**: `PRD_AUDITORIA_EN_KAPTUS.md`.
+Solo quien tiene «admin» = SÍ en la columna I de la hoja «usuarios» de Kaptus (Diego y Manuel); el servidor lo exige en
+cada lectura con el pase del login. Solo mira. Guardia `auditoria_kaptus.js`.
+
 **🔴 El proyecto grande que viene — `PRD_KAPTUS_FUENTE_UNICA.md`**: Kaptus pasa a ser
 la fuente única del registro y el RCE el visor/corrector, con **un solo backend (el
 del RCE)**. Decisiones de Diego (4-dic): la atención del REM se cuenta igual que hoy;

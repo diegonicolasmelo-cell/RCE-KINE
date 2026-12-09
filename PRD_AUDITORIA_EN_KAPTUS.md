@@ -1,6 +1,6 @@
 # PRD · Auditoría en Kaptus (solo administradores)
 
-> Estado: **preguntas respondidas por Diego** (9-dic-2026). Nada programado.
+> Estado: **PROGRAMADO** (9-dic-2026), sin publicar. Ver §8.
 
 ## 1. La historia
 
@@ -100,3 +100,12 @@ mov_auditoriaLeer(correo, desde):
 - Que cada celular avise al sincronizar cuántos datos tiene sin subir y desde cuándo → «Celulares con datos atascados».
 - Botón «Reintentar entrega» para lo que está en espera.
 - Aviso en la campana del admin cuando aparece un problema nuevo.
+
+## 8. Cómo quedó (9-dic-2026)
+
+- Servidor: `v2/svc_movil_auditoria.gs` (`mau_leer`, `mau_sesion`, `mau_conContexto_`); `svc_movil.gs`: columna
+  «admin» (I), pase al login de un admin, acción `auditoriaLeer`, rechazos anotados con contexto.
+- App: `src/auditoria/` (Problemas · Cambios · Registro), fila 🛡️ en el panel lateral solo si «admin». Si el celular
+  no tiene pase (entró con huella antes de esto), pide la clave una vez.
+- Lo de antes de hoy: los `rce_rechazo` viejos no traen cama ni tipo; se muestran como «Cama ?» con su motivo.
+- Guardia: `build/checks/auditoria_kaptus.js` (candado, clasificación, 7 días, sin RUT ni contenido clínico).

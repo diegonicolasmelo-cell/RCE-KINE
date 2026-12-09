@@ -19,6 +19,22 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## Auditoría en Kaptus · clave una vez · Supervisión con la cara de Kaptus · horizontal (8 y 9-dic-2026)
+
+Sin cambio de sello del index (no se toca el index). Servidor: `servicios.gs`. Sin `crearORepararEstructura()`.
+
+- **Pautas: la clave se pide una vez por celular** (publicado 8-dic). Pase de 90 días; Salir no lo borra; volver a
+  correr `supervisionCrearUsuarios` cambia las claves y corta los pases (`pau_revocarPases`).
+- **Supervisión con la misma cabecera, panel lateral (día/noche, color) y barra inferior** que kine y médico (app).
+  Trampa: `.sup-barra` ya existía (barra de progreso del tablero) → la barra de navegación es `.sup-nav-inf`.
+- **Consulta por cama en horizontal** (app): toma toda la pantalla, cabecera y pestañas en una fila.
+- **🛡️ Auditoría en Kaptus** (`PRD_AUDITORIA_EN_KAPTUS.md`, `v2/svc_movil_auditoria.gs`, app `src/auditoria/`):
+  solo columna **«admin»** (I) de `MOVIL_USUARIOS`; el login de un admin entrega el pase y `mau_sesion` vuelve a
+  mirar «admin» en cada lectura. Lee 7 días desde el final de cada hoja: auditoría del celular, `MOVIL_PENDIENTES_RCE`,
+  `AUDIT_LOG` y `KAPTUS_EVENTOS` (desvinculaciones/reconexiones de VM que sí llegaron). Los rechazos `rce_rechazo`
+  ahora se anotan con cama, tipo, evento, hora y firma (`mau_conContexto_`), nunca con los datos. Abrirla deja
+  `auditoria_vista`. Guardia `auditoria_kaptus.js`.
+
 ## 7.17-sabana-media-pantalla (6-dic-2026) — La Sábana a media pantalla para traspasar a ALMA · PUBLICADA (Versión 91)
 
 Solo cambia el index (PR #19 → `develop`, PR #20 `develop → main` abierto, sin mergear). Sin `.gs`, sin esquema,
