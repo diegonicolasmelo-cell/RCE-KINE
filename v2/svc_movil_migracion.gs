@@ -339,3 +339,50 @@ function revisarAntesDelIngreso(horas) {
   Logger.log(L.join('\n'));
   return porEp;
 }
+
+/**
+ * ¿Quién está usando ESTE servidor? (9-dic-2026, Diego: «cómo saber quién está en el servidor actual»). SOLO LECTURA.
+ *   quienUsaEsteServidor()     → últimos 7 días
+ *   quienUsaEsteServidor(2)    → últimos 2 días
+ * Por cada persona de la dotación: su último login aquí y cuántos controles y eventos guardó aquí en el período.
+ * La app queda con la sesión abierta, así que el login no basta: lo que delata a un celular es lo que GUARDA.
+ * Quien registra en la unidad y aquí sale con 0 guardados y sin login, sigue apuntando al servidor viejo (o no ha
+ * sincronizado): hay que abrirle el enlace de configuración del servidor nuevo en su celular.
+ */
+function quienUsaEsteServidor(dias) {
+  var d = Number(dias) > 0 ? Number(dias) : 7;
+  var desde = Date.now() - d * 86400000;
+  var libro = SpreadsheetApp.getActiveSpreadsheet();
+  var leer = function (n) { var s = libro.getSheetByName(n); return (s && s.getLastRow() > 1) ? s.getRange(2, 1, s.getLastRow() - 1, 4).getValues() : []; };
+  var t = function (x) { var v = x instanceof Date ? x.getTime() : Date.parse(String(x)); return isNaN(v) ? 0 : v; };
+  var gente = {};
+  var p = function (c) { c = mov_normalizarCorreo(c || ''); if (!c) return null; return gente[c] || (gente[c] = { login: 0, guardados: 0, ultimo: 0 }); };
+  leer(mov_HOJAS.AUDITORIA).forEach(function (f) {
+    if (String(f[2]) !== 'login') return;
+    var g = p(f[1]); if (g) g.login = Math.max(g.login, t(f[0]));
+  });
+  [mov_HOJAS.CONTROLES, mov_HOJAS.EVENTOS].forEach(function (h) {
+    leer(h).forEach(function (f) {
+      var j = {}; try { j = JSON.parse(String(f[3] || '{}')) || {}; } catch (e) { j = {}; }
+      var cuando = t(j.registradoEn || f[2]);
+      if (cuando < desde) return;
+      var g = p(j.rutAutor || j.autor || ''); if (!g) return;
+      g.guardados++; g.ultimo = Math.max(g.ultimo, cuando);
+    });
+  });
+  var tz = Session.getScriptTimeZone();
+  var f = function (ms) { return ms ? Utilities.formatDate(new Date(ms), tz, 'yyyy-MM-dd HH:mm') : '—'; };
+  var dot = []; try { dot = mov_leerDotacion(); } catch (e) { dot = []; }
+  var L = ['👥 QUIÉN USA ESTE SERVIDOR · últimos ' + d + ' días', ''];
+  var activos = [], callados = [];
+  dot.forEach(function (u) {
+    var g = gente[u.correo] || { login: 0, guardados: 0, ultimo: 0 };
+    var linea = '  · ' + u.nombre + ' (' + (u.rol || '—') + ') · último login ' + f(g.login) + ' · ' + g.guardados + ' guardados' + (g.ultimo ? ' (último ' + f(g.ultimo) + ')' : '');
+    ((g.guardados || g.login >= desde) ? activos : callados).push(linea);
+  });
+  L.push('✅ CON ACTIVIDAD AQUÍ (' + activos.length + '):'); L.push.apply(L, activos.length ? activos : ['  (nadie)']);
+  L.push('', '⚪ SIN ACTIVIDAD AQUÍ EN EL PERÍODO (' + callados.length + ') — si registraron en la unidad, su celular apunta a otro servidor o no ha sincronizado:');
+  L.push.apply(L, callados.length ? callados : ['  (nadie)']);
+  Logger.log(L.join('\n'));
+  return gente;
+}
