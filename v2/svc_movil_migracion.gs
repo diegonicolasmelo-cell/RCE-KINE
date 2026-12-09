@@ -358,7 +358,7 @@ function quienUsaEsteServidor(dias) {
   var gente = {};
   var p = function (c) { c = mov_normalizarCorreo(c || ''); if (!c) return null; return gente[c] || (gente[c] = { login: 0, guardados: 0, ultimo: 0 }); };
   leer(mov_HOJAS.AUDITORIA).forEach(function (f) {
-    if (String(f[2]) !== 'login') return;
+    if (String(f[2]) !== 'login' && String(f[2]) !== 'login_huella') return;   // con contraseña o con huella / Face ID
     var g = p(f[1]); if (g) g.login = Math.max(g.login, t(f[0]));
   });
   [mov_HOJAS.CONTROLES, mov_HOJAS.EVENTOS].forEach(function (h) {

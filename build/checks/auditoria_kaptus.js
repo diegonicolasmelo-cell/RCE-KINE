@@ -134,5 +134,14 @@ const soloLee = c => vm.runInContext('mov_autorSoloLectura_({ eventos: [{ autor:
 si('Supervisión: ingreso, alta y equipos quedan en solo lectura', soloLee('jefatura@supervision.ucia') === 'jefatura@supervision.ucia');
 si('un kine sí puede ingresar, dar de alta y registrar equipos', soloLee('kine@demo.upc') === '');
 
+// 7 · La entrada con huella o Face ID queda anotada (9-dic-2026, Diego: «claridad de quién entra»)
+const audAntes = JSON.stringify(HOJAS.MOVIL_AUDITORIA || []);
+const eh = post({ accion: 'entradaHuella', correo: 'kine@demo.upc' });
+si('entrar con huella responde ok', eh.ok === true, eh);
+si('y queda «login_huella» en la auditoría', /login_huella/.test(JSON.stringify(HOJAS.MOVIL_AUDITORIA || [])) && JSON.stringify(HOJAS.MOVIL_AUDITORIA || []) !== audAntes);
+const ehx = post({ accion: 'entradaHuella', correo: 'nadie@demo.upc' });
+si('quien no está en «usuarios» no se anota', ehx.ok === false && ehx.error === 'USUARIO_NO_ENCONTRADO', ehx);
+si('sin la llave de la app no entra', (function () { try { return JSON.parse(vm.runInContext('mov_rcePost(' + JSON.stringify(JSON.stringify({ accion: 'entradaHuella', correo: 'kine@demo.upc', token: 'falsa' })) + ')', ctx)).ok !== true; } catch (e) { return true; } })());
+
 if (fallos) { console.log('\n❌ ' + fallos + ' fallo(s)'); process.exit(1); }
 console.log('\n✅ auditoría en Kaptus: candado, clasificación y privacidad');

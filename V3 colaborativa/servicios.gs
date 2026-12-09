@@ -9234,6 +9234,8 @@ function mov_procesarPost(cuerpo) {
       return mov_purgarReferencia(cuerpo.episodioIds);
     case "login":
       return mov_login(cuerpo.correo || cuerpo.rut, cuerpo.pin);
+    case "entradaHuella":
+      return mov_entradaHuella(cuerpo.correo || cuerpo.rut);
     case "definirPin":
       return mov_definirPin(cuerpo.correo || cuerpo.rut, cuerpo.pinActual, cuerpo.pinNuevo);
     case "registrarEstacion":
@@ -9466,6 +9468,18 @@ function mov_login(correo, pin) {
     return { ok: true, correo: u.correo, pase: p.pase, paseVence: p.vence };
   }
   return { ok: true, correo: u.correo };
+}
+
+/**
+ * Entrada con huella o Face ID (9-dic-2026, Diego: «que la huella quede en la auditoría para tener claridad de quién
+ * entra»). La huella la verifica el teléfono y nunca sale de él; el servidor solo ANOTA que esa persona entró así.
+ * No da pase ni abre nada: es un registro. Quien ya no está en la hoja «usuarios» no se anota.
+ */
+function mov_entradaHuella(correo) {
+  var u = mov_filaUsuario(correo);
+  if (!u) return { ok: false, error: "USUARIO_NO_ENCONTRADO" };
+  mov_registrarAuditoria(u.correo, "login_huella", "");
+  return { ok: true };
 }
 
 /** Primer PIN: se define sin PIN previo. Cambios posteriores exigen el actual. */
@@ -11317,7 +11331,7 @@ function quienUsaEsteServidor(dias) {
   var gente = {};
   var p = function (c) { c = mov_normalizarCorreo(c || ''); if (!c) return null; return gente[c] || (gente[c] = { login: 0, guardados: 0, ultimo: 0 }); };
   leer(mov_HOJAS.AUDITORIA).forEach(function (f) {
-    if (String(f[2]) !== 'login') return;
+    if (String(f[2]) !== 'login' && String(f[2]) !== 'login_huella') return;   // con contraseña o con huella / Face ID
     var g = p(f[1]); if (g) g.login = Math.max(g.login, t(f[0]));
   });
   [mov_HOJAS.CONTROLES, mov_HOJAS.EVENTOS].forEach(function (h) {
