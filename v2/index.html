@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.22-modo-edicion">
+<meta name="rce-version" content="7.23-dosis-numericas">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5802,7 +5802,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.22-modo-edicion]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.23-dosis-numericas]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -6856,7 +6856,7 @@ function _e2EstadoHemo(serie){
   if(!s.length) return null;
   const ps=s.map(x=>x.p), min=Math.min(...ps), max=Math.max(...ps), n=s.length;
   const rango=n>1?'PAM '+min+'–'+max:'PAM '+min, de=' ('+n+(n===1?' control)':' controles)');
-  if(s.some(x=>x.p<65 && (x.dva==='ALTA'||x.dva==='MEDIA'))) return {e:'Inestable', r:'PAM bajo 65 pese a DVA '+(s.some(x=>x.dva==='ALTA')?'en dosis alta':'en dosis media')+de};
+  if(s.some(x=>x.p<65 && (x.dva==='ALTA'||x.dva==='MEDIA'))) return {e:'Inestable', r:'PAM bajo 65 pese a DVA'+de};   // 9-dic-2026: sin nombrar el nivel (Diego)
   if(n>1 && (max-min>=25 || (min<65 && max>110))) return {e:'Inestable', r:rango+': la presión oscila'+de};
   if(min<60) return {e:'Inestable', r:rango+': presión baja'+de};
   return {e:'Estable', r:rango+': rangos similares'+de};
@@ -6875,13 +6875,15 @@ function _e2HemoResumen(){
   // Estado sugerido: solo si nadie lo eligió todavía.
   const sug=_e2EstadoHemo(k&&k.serie);
   if(sug && !v('fHEst') && !card.dataset.estadoTocado){ const e=$('fHEst'); if(e){ e.value=sug.e; e.dispatchEvent(new Event('change',{bubbles:true})); } }
-  const dvaTxt={BAJA:'DVA dosis baja',MEDIA:'DVA dosis media',ALTA:'DVA dosis alta'}[d.KAP_DVA_NIVEL]||(d.KAP_DVA_DETALLE?'Con DVA':'Sin DVA');
+  // 9-dic-2026 (Diego): sin «dosis baja/media/alta»; cada droga con su dosis y las demás bombas debajo.
   const drogas=String(d.KAP_DVA_DETALLE||'').split(' · ').filter(Boolean).map(x=>x.replace(/\s*\(esc\.\s*\d\)\s*$/,''));
+  const otras=String(d.KAP_OTRAS_DETALLE||'').split(' · ').filter(Boolean);
+  const dvaTxt=drogas.length?drogas.join(' · '):'Sin DVA';
   const est=v('fHEst'), arr=v('fArrSel');
   const boton=(val,txt,act,fn,cls)=>'<button type="button" data-nodirty class="e2h-op'+(act?' on':'')+(cls?' '+cls:'')+'" onclick="'+fn+'">'+_escSt(txt)+'</button>';
   const html=on
-    ? '<div class="e2nr-l"><b>'+_escSt(dvaTxt)+'</b>'+(drogas.length>1?'<span class="e2nr-m">'+drogas.length+' drogas</span>':'')+'</div>'+
-      (drogas.length?'<div class="e2nr-l e2nr-m">'+drogas.map(_escSt).join(' · ')+'</div>':'')+
+    ? '<div class="e2nr-l"><b>'+_escSt(dvaTxt)+'</b></div>'+
+      (otras.length?'<div class="e2nr-l e2nr-m">En BIC: '+otras.map(_escSt).join(' · ')+'</div>':'')+
       '<div class="e2nr-l"><span>FC <b>'+_escSt(v('fFC')||'—')+'</b></span><span>PA <b>'+_escSt(v('fPA')||'—')+'</b></span><span>PAM <b>'+_escSt(v('fPAMv')||'—')+'</b></span></div>'+
       '<button type="button" class="e2nr-btn" data-nodirty onclick="$(\'fcHemo\').dataset.corregir=\'1\';_e2HemoResumen()">Corregir</button>'+
       '<div class="e2h-g"><span class="e2h-t">Estado</span>'+boton('Estable','Estable',est==='Estable',"_e2HemoEstado('Estable')",'ok')+boton('Inestable','Inestable',est==='Inestable',"_e2HemoEstado('Inestable')",'mal')+
@@ -8243,7 +8245,7 @@ function _kapTextoEventos(grupo){
 function _kaptusBombas(d){
   const pinta=(id,ancla,tit,txt)=>{ let e=$(id); if(!e){ const a=$(ancla); if(!a) return; e=document.createElement('div'); e.id=id; e.className='e2-bombas'; a.appendChild(e); }
     e.classList.toggle('hidden', !txt); e.innerHTML=txt?'<b>'+tit+'</b> '+String(txt).split(' · ').map(x=>'<span>'+_escSt(x)+'</span>').join(''):''; };
-  pinta('e2Bombas','fcHemo','📱 Bombas:', d.KAP_DVA_DETALLE||'');
+  pinta('e2Bombas','fcHemo','📱 Bombas:', [d.KAP_DVA_DETALLE,d.KAP_OTRAS_DETALLE].filter(Boolean).join(' · '));
   const sb=$('fSed')?.closest('.fcard-body'); if(sb && !$('e2Sedantes')){ const e=document.createElement('div'); e.id='e2Sedantes'; e.className='e2-bombas hidden'; sb.insertBefore(e, sb.children[1]||null); }
   pinta('e2Sedantes','fcSed','📱 Sedantes:', d.KAP_SED_DETALLE||'');
 }
@@ -11753,6 +11755,7 @@ function tlOtraHoja(sel){
    ═══════════════════════════════════════════════════════════════════════ */
 let SAB_RANGO='24h';   // '24h' | 'estadia' | 'turnos' (v7.15: un resumen por turno)
 const _sabTxt = x => String(x==null?'':x).replace(/<[^>]+>/g,'').replace(/^[✓✕⚠]\s*/,'').trim();
+const _sabBombas = x => String(x||'').replace(/\s*\(esc\.\s*\d\)/g,'');
 const _sabNum = (e,k) => (e[k]===0||e[k]==='0') ? '0' : (e[k]==null?'':String(e[k]));
 // Filas: [grupo, etiqueta, lector]. Lo que no existe en HJ_F (FC, PA) solo
 // lo trae Kaptus: el RCE guarda la FC como categoría, no como valor.
@@ -11763,7 +11766,10 @@ const SAB_FILAS = [
   ['Monitorización','SpO₂', e=>_sabTxt(HJ_F.spo2.f(e))],
   ['Monitorización','Glasgow', e=>_sabTxt(HJ_F.gcs.f(e))],
   ['Monitorización','SAS', e=>_sabNum(e,'SED_SAS')],   // 2-dic-2026: solo el SAS actual (sin la meta, para que no se confunda)
-  ['Monitorización','DVA · dosis', e=>String(e.KAP_DVA_DETALLE||'').replace(/\s*\(esc\.\s*\d\)/g,'').replace(/ · /g,' · ')||_sabTxt(HJ_F.dva.f(e))],
+  // 9-dic-2026 (Diego: «solo la dosis numérica», nunca baja/media/alta): cada bomba con su dosis, sin el escalón.
+  ['Monitorización','Sedación · dosis', e=>_sabBombas(e.KAP_SED_DETALLE)],
+  ['Monitorización','DVA · dosis', e=>_sabBombas(e.KAP_DVA_DETALLE)],
+  ['Monitorización','Otras bombas', e=>_sabBombas(e.KAP_OTRAS_DETALLE)],
   ['Terapia ventilatoria','Vía aérea', e=>_sabTxt(HJ_F.va.f(e))],
   ['Terapia ventilatoria','Soporte', e=>_sabTxt(HJ_F.sop.f(e))],
   ['Terapia ventilatoria','Modo', e=>_sabTxt(HJ_F.modo.f(e))],
@@ -12870,7 +12876,12 @@ function genTexto() {
   const _farm=_sedFarmLista();
   const _farmTxt=_farm.length?(_sasTxt?` (${_farm.map(x=>x.toLowerCase()).join(', ')})`:` con ${_farm.map(x=>x.toLowerCase()).join(', ')}`):'';
   let s;
-  if($('cBNM')?.checked) s=`Sedado${_escTxt?' '+_escTxt:''}+BNM${_sasTxt||' para meta SAS 1'}${_farmTxt}.`;
+  // 9-dic-2026 (Diego: «sedado con fentanilo tanto y propofol tanto, para SAS tanto»): con las dosis del celular
+  // la frase nombra cada sedante con su dosis y deja el escalón (la dosis dice más). Espejo en dominio_texto.gs.
+  const _sedDos=(sed&&sed!=='Sin sedación')?_kapBombasTexto('KAP_SED_DETALLE'):[];
+  const _sasDos=sas?`, SAS ${sas}${_meta?` (meta ${_meta})`:''}`:(_meta?`, meta SAS ${_meta}`:'');
+  if(_sedDos.length) s=$('cBNM')?.checked ? `Sedado con ${_textoY(_sedDos)}+BNM${_sasDos||', meta SAS 1'}.` : `Sedado${_vigilTxt} con ${_textoY(_sedDos)}${_sasDos}.`;
+  else if($('cBNM')?.checked) s=`Sedado${_escTxt?' '+_escTxt:''}+BNM${_sasTxt||' para meta SAS 1'}${_farmTxt}.`;
   else if(sed==='Sin sedación') s='Sin sedoanalgesia.';
   else s=`Sedado${_vigilTxt} ${_escTxt}${_sasTxt}${_farmTxt}.`;
   // GCS: en intubado el total ("11T") y la verbal ("1T") ya vienen con "T"
@@ -12894,13 +12905,20 @@ function genTexto() {
   // Álvaro) va INMEDIATAMENTE después de la HDN.
   if(hEst){
   let h=`HDN ${hEst==='Estable'?'estable':'inestable'}`;
+  // 9-dic-2026 (Diego): «HDN estable con noradrenalina y vasopresina en dosis tanto» — cada droga con su dosis,
+  // sin «droga vasoactiva» ni «dosis baja/media/alta». Sin las dosis del celular, solo «c/DVA».
+  const _dvaDos=(dva && dva!=='Sin requerimientos')?_kapBombasTexto('KAP_DVA_DETALLE'):[];
   if(!dva || dva==='Sin requerimientos') h+=' s/DVA';
-  else h+=' c/DVA en '+dva.replace(/^DVA\s*/i,'').toLowerCase().replace(/dosis (baja|media|alta)/,'dosis $1s');
+  else if(_dvaDos.length) h+=' con '+_textoY(_dvaDos);
+  else h+=' c/DVA';
   if(String(v('fPAM')||'').trim()) h+=` para meta PAM ${v('fPAM')} mmHg`;
   if(_paCombinada()) h+=`, PA ${_paCombinada().replace(/\((\d+)\)/,'(PAM $1)')} mmHg`;
   if(/^\d+$/.test(String(gv('fFC')||'').trim())) h+=`, FC ${String(gv('fFC')).trim()} lpm`;
   if($('cHTrend')?.checked){ const tt=gv('fHTT')||''; h+=`, con tendencia a la ${tt}`; } _B('hdn'); L.push(h+'.');
   } else _B('hdn');
+  // Las demás bombas (amiodarona, nitroglicerina, BNM): «Nitroglicerina en BIC a 20 mcg/min».
+  { const _bic=_kapBombasTexto('KAP_OTRAS_DETALLE').map(x=>x.replace(/^(\S+)\s+/,'$1 en BIC a '));
+    if(_bic.length){ const t=_textoY(_bic); L.push(t.charAt(0).toUpperCase()+t.slice(1)+'.'); } }
   _B('hdnEv'); _kapTextoEventos('hdn').forEach(x=>L.push(x));
   const _pic=gv('fPIC'), _ppc=gv('fPPC');
   _B('neuro');
@@ -14100,6 +14118,14 @@ function hSed(){
 }
 /** Chips de sedantes: cuáles están puestos, no cuánto. */
 function sedFarmToggle(b){ b.classList.toggle('on'); _formDirty=true; if(typeof _rtxtLive==='function') _rtxtLive(); }
+/** Las bombas del celular para el texto (9-dic-2026): «Fentanilo 1,2 mcg/kg/h (esc. 2) · Propofol 2 mg/kg/h»
+ *  → ['fentanilo 1,2 mcg/kg/h', 'propofol 2 mg/kg/h']. Sin control del celular, nada. Espejo en dominio_texto.gs. */
+function _kapBombasTexto(campo){
+  const d=((typeof _kaptusTurno!=='undefined'&&_kaptusTurno)||{}).datos||{};
+  return String(d[campo]||'').split(' · ').map(x=>x.replace(/\s*\(esc\.\s*\d\)\s*$/,'').trim()).filter(Boolean).map(x=>x.charAt(0).toLowerCase()+x.slice(1));
+}
+/** «a», «a y b», «a, b y c». */
+function _textoY(xs){ return xs.length<=1 ? (xs[0]||'') : xs.slice(0,-1).join(', ')+' y '+xs[xs.length-1]; }
 function _sedFarmLista(){
   return Array.from(document.querySelectorAll('#sedFarmacos .sedf-btn.on')).map(b=>b.dataset.f);
 }

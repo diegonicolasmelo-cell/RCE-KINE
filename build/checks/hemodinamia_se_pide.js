@@ -21,7 +21,11 @@ eval(fs.readFileSync(path.join(v2, 'dominio_texto.gs'), 'utf8'));
 eq('sin HEMO_ESTADO no dice «HDN»', /HDN/.test(generarTextoEvolucion({ HEMO_DVA: '' })), false);
 eq('una fila vieja con estado se narra igual', /HDN estable s\/DVA\./.test(generarTextoEvolucion({ HEMO_ESTADO: 'Estable', HEMO_DVA: 'Sin requerimientos' })), true);
 eq('la presión del celular se narra con su PAM', /HDN estable s\/DVA, PA 118\/66 \(PAM 83\) mmHg\./.test(generarTextoEvolucion({ HEMO_ESTADO: 'Estable', HEMO_DVA: 'Sin requerimientos', HEMO_PA: '118/66 (83)' })), true);
-eq('inestable con DVA, también', /HDN inestable c\/DVA en dosis medias/.test(generarTextoEvolucion({ HEMO_ESTADO: 'Inestable', HEMO_DVA: 'DVA dosis media' })), true);
+// 9-dic-2026 (Diego): el texto no dice el nivel; con las dosis del celular nombra cada droga.
+eq('inestable con DVA, también (sin nivel)', /HDN inestable c\/DVA\./.test(generarTextoEvolucion({ HEMO_ESTADO: 'Inestable', HEMO_DVA: 'DVA dosis media' })), true);
+eq('con las dosis del celular, cada droga con su dosis', /HDN estable con noradrenalina 0,1 mcg\/kg\/min y vasopresina 0,03 UI\/min\./.test(generarTextoEvolucion({ HEMO_ESTADO: 'Estable', HEMO_DVA: 'Sí', KAP_DVA_DETALLE: 'Noradrenalina 0,1 mcg/kg/min · Vasopresina 0,03 UI/min' })), true);
+eq('las otras bombas «en BIC a» su dosis', /Nitroglicerina en BIC a 20 mcg\/min\./.test(generarTextoEvolucion({ HEMO_ESTADO: 'Estable', KAP_OTRAS_DETALLE: 'Nitroglicerina 20 mcg/min' })), true);
+eq('sedado con cada sedante y su dosis, y el SAS', /Sedado con fentanilo 1,2 mcg\/kg\/h y propofol 2 mg\/kg\/h, SAS 3\./.test(generarTextoEvolucion({ SED_TIPO: 'Escalón 2', SED_SAS: '3', KAP_SED_DETALLE: 'Fentanilo 1,2 mcg/kg/h (esc. 2) · Propofol 2 mg/kg/h' })), true);
 
 (async () => {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium' });

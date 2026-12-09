@@ -5987,7 +5987,7 @@ function obtenerEvoTurno(idCama, turnoKey, patientId) {
       const datosTurno = {};
       delTurno.forEach(function (k) { const d = k.datos || {}; Object.keys(d).forEach(function (c) { if (d[c] !== '' && d[c] !== null && d[c] !== undefined) datosTurno[c] = d[c]; }); });
       // Las infusiones NO se juntan: valen las del ÚLTIMO control (si allí ya no está, se suspendió).
-      ['HEMO_DVA', 'HEMO_NUM_DVA', 'KAP_DVA_DETALLE', 'KAP_DVA_NIVEL', 'SED_TIPO', 'SED_FARMACOS', 'KAP_SED_DETALLE', 'KAP_VIGILIA'].forEach(function (c) {
+      ['HEMO_DVA', 'HEMO_NUM_DVA', 'KAP_DVA_DETALLE', 'KAP_DVA_NIVEL', 'SED_TIPO', 'SED_FARMACOS', 'KAP_SED_DETALLE', 'KAP_OTRAS_DETALLE', 'KAP_VIGILIA'].forEach(function (c) {
         const ud = (u && u.datos) || {};
         if (ud[c] === '' || ud[c] === null || ud[c] === undefined) delete datosTurno[c]; else datosTurno[c] = ud[c];
       });
@@ -7355,6 +7355,8 @@ var KAPTUS_CAMPOS = [
   'KAP_FC', 'KAP_PAS', 'KAP_PAD', 'KAP_PAM', 'KAP_PIC', 'KAP_ETCO2',
   // 25-nov-2026: las bombas con su dosis y el nivel de DVA (semáforo del celular).
   'KAP_DVA_DETALLE', 'KAP_DVA_NIVEL', 'KAP_SED_DETALLE',
+  // 9-dic-2026 (Diego): el resto de las bombas con su dosis (amiodarona, nitroglicerina, BNM).
+  'KAP_OTRAS_DETALLE',
   // 30-nov-2026: sin sedantes, el estado de conciencia (vigil, somnoliento, estuporoso, coma).
   'KAP_VIGILIA',
   // 30-nov-2026: el tubo y la cánula que tiene el celular (N°, cm, calibre y tipo), corregibles en el PC.

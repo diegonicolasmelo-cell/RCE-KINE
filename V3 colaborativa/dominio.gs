@@ -461,7 +461,12 @@ function generarTextoEvolucion(d) {
   let farm = [];
   try { farm = JSON.parse(d.SED_FARMACOS || '[]') || []; } catch (e) { farm = []; }
   const farmTxt = farm.length ? (sasTxt ? ` (${farm.map(function (x) { return String(x).toLowerCase(); }).join(', ')})` : ` con ${farm.map(function (x) { return String(x).toLowerCase(); }).join(', ')}`) : '';
-  let sedStr = bnm ? `Sedado${escTxt ? ' ' + escTxt : ''}+BNM${sasTxt || ' para meta SAS 1'}${farmTxt}.`
+  // 9-dic-2026 (Diego): con las dosis del celular, «Sedado con fentanilo 1,2 mcg/kg/h y propofol 2 mg/kg/h, SAS 3».
+  // Espejo del cliente (genTexto) — mantener en paridad.
+  const sedDos = (sed && sed !== 'Sin sedación') ? _textoBombasKaptus(d.KAP_SED_DETALLE) : [];
+  const sasDos = sas ? `, SAS ${sas}${meta ? ` (meta ${meta})` : ''}` : (meta ? `, meta SAS ${meta}` : '');
+  let sedStr = sedDos.length ? (bnm ? `Sedado con ${_textoYLista(sedDos)}+BNM${sasDos || ', meta SAS 1'}.` : `Sedado${vigilTxt} con ${_textoYLista(sedDos)}${sasDos}.`)
+             : bnm ? `Sedado${escTxt ? ' ' + escTxt : ''}+BNM${sasTxt || ' para meta SAS 1'}${farmTxt}.`
              : (sed === 'Sin sedación') ? 'Sin sedoanalgesia.'
              : `Sedado${vigilTxt} ${escTxt}${sasTxt}${farmTxt}.`;
   // GCS: el total (SED_GCS_TOT="11T") y la verbal (SED_GCS_V="1T") ya vienen con
@@ -488,9 +493,12 @@ function generarTextoEvolucion(d) {
   // para meta PAM 65» — corto, y la meta PAM (que JAMÁS llegaba al texto,
   // reporte de Álvaro) inmediatamente después de la HDN.
   let hemoStr = `HDN ${hEst === 'Estable' ? 'estable' : 'inestable'}`;
+  // 9-dic-2026 (Diego): cada droga con su dosis, sin «droga vasoactiva» ni «dosis baja/media/alta».
+  const dvaDos = (dva && dva !== 'Sin requerimientos' && dva !== 'sin DVA') ? _textoBombasKaptus(d.KAP_DVA_DETALLE) : [];
   if (!dva || dva === 'Sin requerimientos' || dva === 'sin DVA') hemoStr += ' s/DVA';
+  else if (dvaDos.length) hemoStr += ' con ' + _textoYLista(dvaDos);
   else {
-    hemoStr += ` c/DVA en ${dva.replace(/^DVA\s*/i, '').toLowerCase().replace(/dosis (baja|media|alta)/, 'dosis $1s')}`;
+    hemoStr += ' c/DVA';
     if (mDVA && nDVA) hemoStr += ` (${nDVA} drogas en paralelo)`;
   }
   if (esVerdadero(d.HEMO_META_PAM) && v('HEMO_PAM')) hemoStr += ` para meta PAM ${v('HEMO_PAM')} mmHg`;
@@ -498,6 +506,8 @@ function generarTextoEvolucion(d) {
   if (/^\d+$/.test(String(v('HEMO_FC') || '').trim())) hemoStr += `, FC ${String(v('HEMO_FC')).trim()} lpm`;
   if (tend && tendT) hemoStr += `, con tendencia a ${tendT}`;
   if (hEst) txt.push(hemoStr + '.');
+  const bic = _textoBombasKaptus(d.KAP_OTRAS_DETALLE).map(function (x) { return x.replace(/^(\S+)\s+/, '$1 en BIC a '); });
+  if (bic.length) { const t = _textoYLista(bic); txt.push(t.charAt(0).toUpperCase() + t.slice(1) + '.'); }
   const pic = vn('HEMO_PIC'), ppc = vn('HEMO_PPC');
   if (pic > 0 || ppc > 0) {
     const nm = [];
@@ -1054,3 +1064,13 @@ function _firmaTextoClinico(firma) {
     return _firmaCache[f] || ('Klgo. ' + f);
   } catch (e) { return 'Klgo. ' + f; }
 }
+
+
+/** Las bombas del celular para el texto (9-dic-2026): «Fentanilo 1,2 mcg/kg/h (esc. 2) · Propofol 2 mg/kg/h»
+ *  → ['fentanilo 1,2 mcg/kg/h', 'propofol 2 mg/kg/h']. Espejo de _kapBombasTexto (index.html). */
+function _textoBombasKaptus(x) {
+  return String(x || '').split(' · ').map(function (s) { return s.replace(/\s*\(esc\.\s*\d\)\s*$/, '').trim(); })
+    .filter(Boolean).map(function (s) { return s.charAt(0).toLowerCase() + s.slice(1); });
+}
+/** «a», «a y b», «a, b y c». */
+function _textoYLista(xs) { return xs.length <= 1 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1]; }

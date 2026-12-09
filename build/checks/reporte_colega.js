@@ -63,7 +63,7 @@ const { chromium } = require('playwright-core');
     // aunque haya BNM — la rama del bloqueo se comía el escalón (reporte de
     // Álvaro vía Diego). Aquí `fSAS`=3 es ahora el SAS actual y no hay meta.
     r.sedEscalonConBNM = /Sedado en escalón 2\+BNM con SAS 3\./.test(txt);
-    r.hdnMetaPam = /HDN estable c\/DVA en dosis bajas para meta PAM 65 mmHg\./.test(txt);
+    r.hdnMetaPam = /HDN estable c\/DVA para meta PAM 65 mmHg\./.test(txt);   // 9-dic-2026: sin «dosis bajas» (Diego)
     r.totArcada = /TOT N° 8\.0 a 22 cm de arcada dental/.test(txt);
     r.sinFijado = !/fijado a/.test(txt);
     r.sinFirma = !/Rojas/.test(txt);

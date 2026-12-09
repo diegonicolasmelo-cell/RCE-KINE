@@ -53,7 +53,8 @@ const fails = []; const eq = (l, g, w) => { const okk = JSON.stringify(g) === JS
   const H = await p.evaluate(() => ({ res: $('fcHemo').classList.contains('e2-res'), linea: $('e2HemoRes').innerText.replace(/\s+/g, ' '), est: v('fHEst'),
     tend: !!document.querySelector('.check:has(#cHTrend)')?.getClientRects().length }));
   eq('con datos del celular, hemodinamia es un resumen', H.res, true);
-  eq('la línea trae el nivel de DVA, cada droga con su dosis y FC/PA/PAM', [/DVA dosis alta/.test(H.linea), /Noradrenalina 0,35 mcg\/kg\/min · Vasopresina 0,03 UI\/min/.test(H.linea), /FC 104/.test(H.linea)], [true, true, true]);
+  // 9-dic-2026 (Diego): nunca «dosis baja/media/alta», solo la dosis numérica de cada droga.
+  eq('la línea trae cada droga con su dosis (sin nivel) y FC/PA/PAM', [!/dosis (alta|media|baja)/i.test(H.linea), /Noradrenalina 0,35 mcg\/kg\/min · Vasopresina 0,03 UI\/min/.test(H.linea), /FC 104/.test(H.linea)], [true, true, true]);
   eq('el estado se sugiere solo (PAM bajo 65 pese a DVA alta)', [H.est, /Sugerido: inestable/.test(H.linea)], ['Inestable', true]);
   eq('la tendencia ya no se ve', H.tend, false);
   await p.click('#e2HemoRes .e2h-op:text-is("Estable")');
