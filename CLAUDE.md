@@ -230,12 +230,12 @@ GSA (desaparecen para quien mira; tachados + «Restaurar» para Coordinación); 
 lo del celular, ✎ visible para todos). Vuelve al celular como `AJUSTE_RCE` (app: `src/core/ajustes-rce.ts`).
 Sin columnas nuevas. Guardias `modo_edicion.js` y `modo_edicion_ui.js`.
 
-**🛡️ Auditoría en Kaptus (9-dic-2026, rama `auditoria-en-kaptus` en los dos repos, SIN publicar)**: `PRD_AUDITORIA_EN_KAPTUS.md`.
+**🛡️ Auditoría en Kaptus (9-dic-2026, publicada con la 7.23)**: `PRD_AUDITORIA_EN_KAPTUS.md`.
 Solo quien tiene «admin» = SÍ en la columna I de la hoja «usuarios» de Kaptus (Diego y Manuel); el servidor lo exige en
 cada lectura con el pase del login. Solo mira. Guardia `auditoria_kaptus.js`.
 
-**💉 Dosis numéricas (9-dic-2026, sello `7.23-dosis-numericas`, rama `dosis-numericas-y-relato` en los dos repos, SIN publicar;
-trae la auditoría)**: nunca «dosis baja/media/alta», solo la dosis; sábana con Sedación/DVA/Otras bombas; texto «HDN estable
+**💉 Dosis numéricas (9-dic-2026, sello `7.23-dosis-numericas`, PUBLICADO por Diego el 9-dic y en `main` de los dos repos;
+trae la auditoría, la huella/Face ID en la auditoría, `errorCelular`, `revisarAntesDelIngreso()` y `quienUsaEsteServidor()`)**: nunca «dosis baja/media/alta», solo la dosis; sábana con Sedación/DVA/Otras bombas; texto «HDN estable
 con noradrenalina…», «Nitroglicerina en BIC a…», «Sedado con fentanilo… SAS 3». Celular: Precedex 0,2/0,5/0,8/1/1,2/1,5,
 nitroglicerina (mcg/min, unidad por confirmar), FiO₂ con ▲▼ (21, 24, 25, 26, 28, 30, 35… 100), `KAP_OTRAS_DETALLE`.
 **Regla nueva: todo dato clínico va al celular, al RCE y al texto — skill `dato-clinico-completo`.** Guardia `dosis_numericas.js`.
