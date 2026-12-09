@@ -129,5 +129,10 @@ si('sin «admin» en la hoja: el mismo pase ya no sirve', post({ accion: 'audito
 const ctxRech = vm.runInContext('mau_conContexto_([{id:"a1",motivo:"CAMA_VACIA"}], [{id:"a1",cama:4,tipo:"EVENTO",evento:"DESVINCULACION",horaToma:"2026-12-09T10:00",firma:"DMV",datos:{nota:"x"}}])', ctx);
 si('el rechazo guarda cama, tipo y hora, sin los datos', ctxRech[0].cama === '4' && ctxRech[0].evento === 'DESVINCULACION' && ctxRech[0].motivo === 'CAMA_VACIA' && !('datos' in ctxRech[0]));
 
+// 6 · Supervisión solo mira (Manuel, 9-dic): no ingresa, no da de alta, no registra equipos
+const soloLee = c => vm.runInContext('mov_autorSoloLectura_({ eventos: [{ autor: ' + JSON.stringify(c) + ' }] })', ctx);
+si('Supervisión: ingreso, alta y equipos quedan en solo lectura', soloLee('jefatura@supervision.ucia') === 'jefatura@supervision.ucia');
+si('un kine sí puede ingresar, dar de alta y registrar equipos', soloLee('kine@demo.upc') === '');
+
 if (fallos) { console.log('\n❌ ' + fallos + ' fallo(s)'); process.exit(1); }
 console.log('\n✅ auditoría en Kaptus: candado, clasificación y privacidad');

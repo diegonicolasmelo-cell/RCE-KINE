@@ -9593,7 +9593,9 @@ function mov_autorSoloLectura_(cuerpo) {
   var medicos = {};
   var d = [];
   try { d = mov_leerDotacion(); } catch (e) { d = []; }
-  for (var i = 0; i < d.length; i++) if (d[i].rol.indexOf("MED") === 0 || d[i].rol.indexOf("MÉD") === 0) medicos[d[i].correo] = true;
+  // 9-dic-2026 (Manuel, traído aquí desde el Codigo.gs viejo): Supervisión (enfermería) mira el registro y tampoco
+  // ingresa, da de alta ni registra equipos.
+  for (var i = 0; i < d.length; i++) if (d[i].rol.indexOf("MED") === 0 || d[i].rol.indexOf("MÉD") === 0 || d[i].rol.indexOf("SUPERV") === 0) medicos[d[i].correo] = true;
   var tablas = ["episodios", "controles", "eventos", "apk"];
   for (var t = 0; t < tablas.length; t++) {
     var filas = cuerpo[tablas[t]] || [];
