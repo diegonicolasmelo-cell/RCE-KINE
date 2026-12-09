@@ -9863,8 +9863,15 @@ function mov_reenviarAlRce_(nuevos) {
       }
       if (faltan.length) hoja.getRange(hoja.getLastRow() + 1, 1, faltan.length, 3).setValues(faltan);
       var rech = resp.rechazados || [];
+      // 9-dic-2026 (Diego: «aún me sale el rce_rechazo»): el RELLENO (cada celular reenvía una vez lo que tiene
+      // guardado) trae registros de pacientes que ya se fueron. Que el RCE no los acepte es lo correcto y no es un
+      // problema: no se anotan como rechazo. Lo que se registró HOY y no entró sí se anota, siempre.
+      var porIdR = {};
+      items.forEach(function (it) { if (it && it.id) porIdR[String(it.id)] = it; });
+      var DE_ANTES = { PACIENTE_YA_NO_ESTA: 1, ANTES_DEL_INGRESO: 1, CAMA_VACIA: 1 };
+      var rechReal = rech.filter(function (x) { var it = x && porIdR[String(x.id)]; return !(it && it.relleno && DE_ANTES[String(x.motivo)]); });
       // 9-dic-2026 (auditoría en Kaptus): con cama, tipo y hora, para decir en palabras qué no llegó.
-      if (rech.length) mov_registrarAuditoria("", "rce_rechazo", JSON.stringify(mau_conContexto_(rech, items)).slice(0, 45000));
+      if (rechReal.length) mov_registrarAuditoria("", "rce_rechazo", JSON.stringify(mau_conContexto_(rechReal, items)).slice(0, 45000));
       return { estado: "entregado", enviados: items.length, rechazados: rech.length, enEspera: faltan.length };
     }
     // Sin respuesta: los nuevos pasan a la espera; los viejos demasiado antiguos se sueltan.
@@ -10885,6 +10892,7 @@ function mau_resumenItem_(it, id, motivo) {
   var o = { id: String(id || it.id || ""), cama: String(it.cama === undefined ? "" : it.cama), tipo: String(it.tipo || ""),
     evento: String(it.evento || ""), hora: String(it.horaToma || ""), firma: String(it.firma || "") };
   if (motivo) o.motivo = String(motivo);
+  if (it.relleno) o.relleno = true;   // 9-dic-2026: reenvío de lo guardado (no es de hoy)
   return o;
 }
 

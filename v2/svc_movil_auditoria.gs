@@ -79,6 +79,7 @@ function mau_resumenItem_(it, id, motivo) {
   var o = { id: String(id || it.id || ""), cama: String(it.cama === undefined ? "" : it.cama), tipo: String(it.tipo || ""),
     evento: String(it.evento || ""), hora: String(it.horaToma || ""), firma: String(it.firma || "") };
   if (motivo) o.motivo = String(motivo);
+  if (it.relleno) o.relleno = true;   // 9-dic-2026: reenvío de lo guardado (no es de hoy)
   return o;
 }
 
