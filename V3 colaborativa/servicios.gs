@@ -6511,10 +6511,14 @@ function _identidadDeOtraCama(datos, cama, idCama) {
   const norm = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
   const rutN = function (x) { return String(x || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
   const nom = norm(datos && datos.PAC_NOMBRE), rut = rutN(datos && datos.PAC_RUT);
-  const nomPropio = nom && nom !== norm(cama && cama.NOMBRE), rutPropio = rut && rut !== rutN(cama && cama.RUT);
+  // Solo la evolución de un paciente que YA está en la cama (un ingreso no: existen los homónimos).
+  if (!cama || !esVerdadero(cama.OCUPADA) || esVerdadero(datos && datos.ES_INGRESO)) return '';
+  const nomPropio = nom && norm(cama.NOMBRE) && nom !== norm(cama.NOMBRE), rutPropio = rut && rut !== rutN(cama.RUT);
   if (!nomPropio && !rutPropio) return '';
   let otra = '';
-  repoLeerTodos('CAMAS_ESTADO').some(function (c) {
+  let camas = [];
+  try { camas = repoLeerTodos('CAMAS_ESTADO') || []; } catch (e) { return ''; }   // si no se puede revisar, no frena el guardado
+  camas.some(function (c) {
     if (String(c.ID_CAMA) === String(idCama) || !esVerdadero(c.OCUPADA)) return false;
     if ((rutPropio && rutN(c.RUT) && rutN(c.RUT) === rut) || (nomPropio && norm(c.NOMBRE) && norm(c.NOMBRE) === nom)) { otra = String(c.ID_CAMA); return true; }
     return false;
