@@ -126,6 +126,20 @@ Fecha de Informe:   04/09/2026   04:41:48
   const N = await p.evaluate(() => ({ an: (ANOTS || []).map(a => a.t), tl: [...document.querySelectorAll('#e2EvLista li')].map(l => l.querySelector('.e2-tl-n').textContent), texto: genTexto() }));
   eq('lo anotado al recibir llega a Anotaciones del turno (sin duplicarse como evento del celular)', [N.an, N.tl.length], [['Vomitó mucho en la tarde'], 1]);
   eq('y se narra en el texto, limpio (sin etiquetas de origen)', [/Vomitó mucho en la tarde/.test(N.texto), /celular|escrito a mano/i.test(N.texto)], [true, false]);
+  // 11-dic-2026 (Diego, «eventual TQT» de Carlos): sin la hora en que se escribió; con la fecha en que se anotó. Y si ya
+  // estaba guardada con la hora (formato viejo), al rescatar se corrige sola.
+  const NT = await p.evaluate(() => {
+    ANOTS = [{ t: 'Eventual TQT', h: '09:40' }];
+    window._EVO = { actual: null, previa: null, kaptus: { hora: '10:40', firma: 'MCC', datos: { VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM' },
+      eventos: [{ id: 'n2', hora: '09:40', fecha: '2026-12-11', codigo: 'NOTA_ENTREGA', nombre: 'Anotado al recibir', datos: { descripcion: 'Eventual TQT' } }] } };
+    try { _kaptusEventosAlFormulario(window._EVO.kaptus); } catch (e) { return { err: e.message }; }
+    return { an: ANOTS.map(a => a.t + '|' + (a.h || '')), texto: genTexto() };
+  });
+  eq('el prellenado del celular se puede llamar', NT.err || '', '');
+  if (!NT.err) {
+    eq('★ nota del celular: texto + fecha en que se anotó, sin hora (y la vieja con hora se corrige)', NT.an, ['Eventual TQT, anotado el 11/12|']);
+    eq('★ el texto dice «Eventual TQT, anotado el 11/12.» y nunca «a las 09:40»', [/Eventual TQT, anotado el 11\/12\./.test(NT.texto), /Eventual TQT a las/.test(NT.texto)], [true, false]);
+  }
   // 1-dic-2026 · La KTM parte en blanco aunque el turno anterior la haya dejado con nivel, IMT y motivos.
   const KB = await p.evaluate(() => { SHIFT = 'Dia'; $('kf').reset();
     fillFormReplica({ KTM_REALIZADA: 'TRUE', KTM_NIVEL_KTR: '3', KTM_ASISTENCIA: 'Mínima', KTM_IMT: 'TRUE', KTM_NO_RAZON: 'Paciente no coopera', KTM_ALERTA: 'TRUE', VENT_VIA_AEREA: 'TOT', VENT_SOPORTE: 'VM', _PREVIA_DIA: { KTM_REALIZADA: 'TRUE', KTM_NIVEL_KTR: '3' } });

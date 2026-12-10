@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.31-escalas-corregibles-pc">
+<meta name="rce-version" content="7.32-nota-celular-con-fecha">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5799,7 +5799,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.31-escalas-corregibles-pc]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.32-nota-celular-con-fecha]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -8129,8 +8129,17 @@ function _kaptusEventosAlFormulario(k){
   // 30-nov-2026 (Diego: «AET como evento»): la AET del celular marca el grupo en el RCE.
   // 30-nov-2026 (Diego: «que llegue pre-rellenado»): lo anotado al recibir en el celular pasa a «Anotaciones del turno»
   // (texto libre, no son eventos) y la firma es la de quien evolucionó en el celular. Lo ya escrito en el PC manda.
-  evs.filter(e=>e.codigo==='NOTA_ENTREGA').forEach(e=>{ const t=String((e.datos||{}).descripcion||'').trim();
-    if(t && typeof ANOTS!=='undefined' && !ANOTS.some(a=>a.t===t)){ ANOTS.push({t:t,h:e.hora||''}); try{ anotRender(); }catch(x){} hecho.push('anotación del celular'); } });
+  // 11-dic-2026 (Diego, «eventual TQT» de Carlos): la nota del celular NO lleva la hora en que se escribió, que se leía
+  // como la hora de un procedimiento («Eventual TQT a las 09:40»). Va el texto y la FECHA en que se anotó:
+  // «Eventual TQT, anotado el 11/12.». Si ya estaba guardada con la hora (formato viejo), se corrige al rescatar.
+  evs.filter(e=>e.codigo==='NOTA_ENTREGA').forEach(e=>{ const t=String((e.datos||{}).descripcion||'').trim().replace(/[\s.]+$/,'');
+    if(!t || typeof ANOTS==='undefined') return;
+    const f=/^\d{4}-\d{2}-\d{2}/.test(String(e.fecha||''))?String(e.fecha).slice(8,10)+'/'+String(e.fecha).slice(5,7):'';
+    const tt=f?`${t}, anotado el ${f}`:t;
+    const vieja=ANOTS.find(a=>String(a.t||'').replace(/[\s.]+$/,'')===t);
+    if(vieja){ if(vieja.t!==tt||vieja.h){ vieja.t=tt; vieja.h=''; try{ anotRender(); }catch(x){} hecho.push('anotación del celular'); } return; }
+    if(ANOTS.some(a=>a.t===tt)) return;
+    ANOTS.push({t:tt,h:''}); try{ anotRender(); }catch(x){} hecho.push('anotación del celular'); });
   if(k.firma && $('fFirma') && !v('fFirma')){ const f=$('fFirma'), op=[...f.options].find(x=>String(x.value||x.textContent).toUpperCase().indexOf(String(k.firma).toUpperCase())!==-1); if(op){ f.value=op.value||op.textContent; marca('fFirma'); } }
   const aetEv=ult(['AET']); if(aetEv && (aetEv.datos||{}).grupo){ _e2AetPoner(String(aetEv.datos.grupo)); hecho.push('AET grupo '+aetEv.datos.grupo); }
   const cam=evs.filter(e=>e.codigo==='EVALUACION' && String((e.datos||{}).escala||'')==='CAM_ICU').pop();
