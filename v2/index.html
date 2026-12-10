@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.28-indicadores-paralelo">
+<meta name="rce-version" content="7.29-fracaso-24-48-sin-pdf">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -3389,13 +3389,6 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <div style="grid-column:1/-1;display:flex;justify-content:flex-end;"><button class="btn btn-p" style="width:auto;padding:7px 16px;" onclick="identGuardar()">Guardar</button></div>
   </div>
 </div>
-<div class="tlmodal" id="gsaMod" role="dialog" aria-modal="true" style="width:min(760px,94vw);max-height:92vh;">
-  <div class="phdr">
-    <div class="ptitle">🧪 Gases sin emparejar</div>
-    <button class="xbtn" onclick="gsaBandejaCerrar()" aria-label="Cerrar">×</button>
-  </div>
-  <div style="padding:12px 16px;overflow-y:auto;max-height:82vh;" id="gsaBandeja"></div>
-</div>
 <div class="tlmodal" id="plantMod" role="dialog" aria-modal="true" style="width:min(680px,94vw);max-height:92vh;">
   <div class="phdr">
     <div class="ptitle" id="plantModTit">✏️ Plantilla de evolución</div>
@@ -5806,7 +5799,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.28-indicadores-paralelo]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.29-fracaso-24-48-sin-pdf]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -7808,7 +7801,6 @@ function cerrarTodo(e) {
     if($('eqRondaMod')?.classList.contains('on')) eqRondaSalir();
     if($('bnMod')?.classList.contains('on')) bnCerrar();
     if($('transAviso')?.classList.contains('on')) transAvisoCerrar();
-    if($('gsaMod')?.classList.contains('on')) gsaBandejaCerrar();
     if($('histMod')?.classList.contains('on')) historiaCerrar();
     if($('idMod')?.classList.contains('on')) identCerrar();
     ['mMrc','mFss','mCpax'].forEach(id=>{ const m=$(id); if(m) m.classList.remove('on'); });
@@ -7830,7 +7822,6 @@ document.addEventListener('keydown', e=>{
   if(typeof arcCerrar==='function'&&$('arcMod')?.classList.contains('on')){ arcCerrar(); return; }
   if($('vmMove')?.classList.contains('on')){ vmCerrarMove(); return; }
   if($('bnMod')?.classList.contains('on')){ bnCerrar(); return; }
-  if($('gsaMod')?.classList.contains('on')){ gsaBandejaCerrar(); return; }
   if($('histMod')?.classList.contains('on')){ historiaCerrar(); return; }
   if($('idMod')?.classList.contains('on')){ identCerrar(); return; }
   if(typeof vmCerrarMod==='function'&&$('vmMod')?.classList.contains('on')) vmCerrarMod();
@@ -15210,7 +15201,7 @@ function hVfon(){
 }
 // ── Gases arteriales: bloque opcional que se despliega con la casilla ──
 /* 📋 Pegar el informe del laboratorio (30-nov-2026, Diego: «selecciono el texto del PDF, copio, pego y que salga en
-   un formato amigable»). Espejo de gsaParsear (svc_gsa.gs) en el cliente. El texto pegado trae nombre y RUT:
+   un formato amigable»). Lee el texto en el cliente (el lector del servidor se retiró con la importación de PDF, 10-dic-2026). El texto pegado trae nombre y RUT:
    se lee AQUÍ y se borra al instante; no se guarda, no viaja y el RUT ni siquiera se busca. */
 const _LAB_CAMPOS=[
   ['PH',/^\s*\*?\s*pH\s/m,'pH'],['PACO2',/Presi[oó]n\s+CO2|\bpCO2\b|PaCO2/i,'PaCO₂'],['PAO2',/Presi[oó]n\s+O2|\bpO2\b(?!\s*\/)|PaO2/i,'PaO₂'],
@@ -21484,41 +21475,8 @@ function _rkVentCaja(c){
    neuromuscular es DIURNA y se imprime aparte desde el historial.
    Se fecha con el RELOJ y no con el turno (_fechaPapel): esta hoja lleva a los
    pacientes que están presentes AHORA. */
-/* 🧪 Importar los gases de la mañana (tanda 2b). Lo mismo que hace el
-   disparador de las 06:30, pero a pedido: la noche que los PDF llegaron tarde
-   se aprieta antes de imprimir las hojas. */
-function gsaImportar(){
-  loading(true,'Leyendo los PDF del laboratorio…');
-  api('GSA_IMPORTAR',{}).then(r=>{
-    loading(false);
-    const n=(r&&r.importados)?r.importados.length:0, se=(r&&r.sinEmparejar)?r.sinEmparejar.length:0, rep=(r&&r.repetidos)||0, er=(r&&r.errores)?r.errores.length:0;
-    if(!n&&!se&&!rep&&!er){ toast('🧪 No había PDF nuevos en la carpeta.'); return; }
-    toast(`🧪 Gases importados: ${n}`+(se?` · sin emparejar: ${se}`:'')+(rep?` · repetidos: ${rep}`:'')+(er?` · con error: ${er}`:''), 6000);
-    if(se||er) console.warn('GSA sin emparejar / errores:', r.sinEmparejar, r.errores);
-    gs('GET_NOTIFICACIONES',{}, d=>{ NOTIFS=(d&&d.notifs)||[]; ntfBadges(); }, ()=>{});
-    // Lo que no se pudo emparejar solo se muestra al tiro: la bandeja está a
-    // un clic y con los valores ya guardados (no hay que volver al PDF).
-    if(se) gsaBandejaAbrir(); else gsaBandejaContar();
-  }).catch(e=>{ loading(false); toast('❌ No se pudo importar: '+e.message, 6000); });
-}
-
-/* ══ 📥 BANDEJA: emparejar a mano lo que la máquina no pudo ═══════════════
-   Diego (6-sep-2026): «si la info está en base de datos, ¿no es más fácil
-   emparejar desde ahí a la hoja de registro?». Exacto — y es lo que hace
-   esto. Ojo con lo que NO se puede: la fila sin emparejar NO guarda el RUT
-   ni el nombre (regla dura de privacidad), así que la app no tiene con qué
-   re-emparejar sola; lo que falta lo pone una persona. La única ayuda
-   automática es la SUGERENCIA por el nombre del archivo («gsa7.pdf» → cama
-   7), que se muestra para confirmar, nunca se aplica sola. */
-let _GSA_PEND=[];
-function gsaBandejaCerrar(){ $('gsaMod').classList.remove('on'); $('ovl').classList.remove('on'); }
-function gsaBandejaContar(){
-  gs('GET_GSA_PENDIENTES',{}, d=>{
-    const n=((d&&d.pendientes)||[]).length; const e=$('gsaBandejaN'); const b=$('btnGsaBandeja');
-    if(e) e.textContent=n?' ('+n+')':'';
-    if(b) b.style.fontWeight=n?'700':'';
-  }, ()=>{});
-}
+/* 🧪 La importación de gases desde los PDF y su bandeja «sin emparejar» se retiraron el 10-dic-2026 (Diego: «no lo
+   usamos»). El laboratorio se pega desde la tarjeta de la cama (GSA_PEGAR). */
 /** Llena un selector con las firmas de la unidad. `fillFirmaSelect` vive DENTRO del módulo de
  *  turnos (no es global): llamarlo directo fallaba en silencio y la lista quedaba vacía (reporte
  *  de Diego, 23-nov-2026, en la ventana 📝). Si el módulo no está, copia las opciones del formulario. */
@@ -21613,86 +21571,6 @@ async function historiaGuardar(){
   }, e=>toast('❌ '+e));
 }
 
-function gsaBandejaAbrir(){
-  $('gsaMod').classList.add('on'); $('ovl').classList.add('on');
-  $('gsaBandeja').innerHTML='<div style="padding:20px;text-align:center;color:#64748b;">Buscando…</div>';
-  gs('GET_GSA_PENDIENTES',{}, d=>{ _GSA_PEND=(d&&d.pendientes)||[]; _gsaBandejaPintar(); gsaBandejaContar(); },
-     e=>{ $('gsaBandeja').innerHTML='<div style="padding:20px;color:#b91c1c;">❌ '+_escSt(String(e))+'</div>'; });
-}
-/** Las camas ocupadas, para el selector: número · nombre (sin RUT). */
-function _gsaCamasOcupadas(){
-  return (DB||[]).filter(c=>c.OCUPADA===true||c.OCUPADA==='TRUE')
-    .slice().sort((a,b)=>(parseInt(a.ID_CAMA)||0)-(parseInt(b.ID_CAMA)||0));
-}
-const _GSA_ETIQ={PH:'pH',PACO2:'PaCO₂',PAO2:'PaO₂',HCO3:'HCO₃',EB:'EB',SATO2:'SatO₂',FIO2:'FiO₂',
-  PAFI:'PaFi',LACTATO:'Lactato',HB:'Hb',HTO:'Hto',PLAQUETAS:'Plaq',INR:'INR',K:'K⁺',NA:'Na⁺',
-  GLICEMIA:'Glic',PCR:'PCR'};
-function _gsaBandejaPintar(){
-  const cont=$('gsaBandeja');
-  if(!_GSA_PEND.length){
-    cont.innerHTML='<div style="padding:24px;text-align:center;color:#64748b;">✅ No hay gases sin emparejar.</div>';
-    return;
-  }
-  const camas=_gsaCamasOcupadas();
-  cont.innerHTML='<div style="font-size:.76rem;color:#64748b;margin-bottom:10px;line-height:1.5;">'+
-    'Estos exámenes ya están guardados con sus valores, pero el sistema no pudo saber de qué paciente son '+
-    '(por eso no aparecen en la hoja diaria). Dile de qué cama es cada uno y pasan al tiro.</div>'+
-    _GSA_PEND.map((g,i)=>{
-      const vals=Object.keys(g.valores||{}).map(k=>`${_GSA_ETIQ[k]||k} <b>${_escSt(String(g.valores[k]).replace('.',','))}</b>`).join(' · ');
-      const opts=camas.map(c=>`<option value="${_escSt(String(c.ID_CAMA))}"${String(c.ID_CAMA)===String(g.camaSugerida)?' selected':''}>Cama ${_escSt(String(c.ID_CAMA))} · ${_escSt(String(c.NOMBRE||''))}</option>`).join('');
-      return `<div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;background:#fff;">
-        <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;">
-          <b style="font-size:.82rem;">📄 ${_escSt(g.ARCHIVO||'(sin nombre)')}</b>
-          ${g.PETICION?`<span style="font-size:.68rem;color:#64748b;">petición ${_escSt(g.PETICION)}</span>`:''}
-          ${g.camaSugerida?`<span style="font-size:.68rem;background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0;border-radius:20px;padding:1px 8px;">el nombre sugiere la cama ${_escSt(g.camaSugerida)}</span>`:''}
-        </div>
-        ${g.vacio
-          ? '<div style="font-size:.75rem;color:#b45309;margin-top:6px;">⚠️ De este PDF no se pudo leer ningún valor: asignarlo no sirve. Vuelve a apretar «🧪 Importar gases» — si sigue vacío, corre <b>gsaDiagnostico()</b> en el editor.</div>'
-          : `<div style="font-size:.74rem;color:#334155;margin-top:6px;line-height:1.6;">${vals}</div>`}
-        <div style="font-size:.68rem;color:#64748b;margin-top:6px;">Por qué no se emparejó: ${_escSt(g.DETALLE||'—')}</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:9px;">
-          <div style="flex:1;min-width:190px;"><label class="plab">Es de la cama…</label>
-            <select id="gsaCama${i}" style="width:100%;">${opts||'<option value="">(no hay camas ocupadas)</option>'}</select></div>
-          <div><label class="plab">Fecha de la toma</label>
-            <input type="date" id="gsaFecha${i}" value="${_escSt(g.FECHA||'')}" style="width:150px;"></div>
-          <div><label class="plab">Hora</label>
-            <input type="time" id="gsaHora${i}" value="${_escSt(g.HORA||'')}" style="width:110px;"></div>
-          <button type="button" class="btn btn-p" style="width:auto;padding:7px 14px;" onclick="gsaBandejaAsignar(${i})">✅ Asignar</button>
-          <button type="button" class="btn" style="width:auto;padding:7px 12px;background:#e2e8f0;color:#334155;" onclick="gsaBandejaDescartar(${i})">🗂️ Descartar</button>
-        </div>
-      </div>`;
-    }).join('');
-}
-function gsaBandejaAsignar(i){
-  const g=_GSA_PEND[i]; if(!g) return;
-  const idCama=v('gsaCama'+i), fecha=v('gsaFecha'+i), hora=v('gsaHora'+i);
-  if(!idCama){ toast('Elige la cama.'); return; }
-  if(!fecha||!hora){ toast('Falta la fecha o la hora de la toma.'); return; }
-  const cama=(DB||[]).find(c=>String(c.ID_CAMA)===String(idCama));
-  uiConfirm({icono:'🧪', titulo:'Asignar el gas',
-    mensaje:`Este examen quedará en la <b>cama ${_escSt(idCama)}</b>${cama&&cama.NOMBRE?' · '+_escSt(cama.NOMBRE):''}, con fecha ${_escSt(fecha.split('-').reverse().join('-'))} ${_escSt(hora)}.<br>Aparecerá en la hoja diaria y en la hoja impresa de ese paciente.`,
-    confirmar:'Asignar'}).then(okk=>{
-    if(!okk) return;
-    loading(true,'Asignando…');
-    api('GSA_ASIGNAR',{idGsa:g.ID_GSA, idCama:idCama, fecha:fecha, hora:hora}).then(()=>{
-      loading(false); toast('✅ Gas asignado a la cama '+idCama);
-      _GSA_PEND.splice(i,1); _gsaBandejaPintar(); gsaBandejaContar();
-    }).catch(e=>{ loading(false); toast('❌ '+e.message, 6000); });
-  });
-}
-function gsaBandejaDescartar(i){
-  const g=_GSA_PEND[i]; if(!g) return;
-  uiConfirm({icono:'🗂️', titulo:'Descartar este informe', tono:'rojo',
-    mensaje:'No se borra: queda guardado como descartado, con tu firma, y el PDF se mueve a «copiados».<br>Úsalo cuando el examen <b>no es de un paciente de la unidad</b>.',
-    confirmar:'Descartar'}).then(okk=>{
-    if(!okk) return;
-    loading(true,'Descartando…');
-    api('GSA_DESCARTAR',{idGsa:g.ID_GSA}).then(()=>{
-      loading(false); toast('🗂️ Informe descartado');
-      _GSA_PEND.splice(i,1); _gsaBandejaPintar(); gsaBandejaContar();
-    }).catch(e=>{ loading(false); toast('❌ '+e.message, 6000); });
-  });
-}
 function imprimirHojasDelDia(){
   const ocupadas=(DB||[]).filter(c=>c.OCUPADA===true||c.OCUPADA==='TRUE')
     .slice().sort((a,b)=>(parseInt(a.ID_CAMA)||0)-(parseInt(b.ID_CAMA)||0));
@@ -22243,7 +22121,7 @@ function indCalcular(alcance){
    filas que no cuadran (paciente y día). Solo muestra: el interruptor es CONFIG.FUENTE_REM. */
 const IND_PAR_FILAS=[
   ['extubaciones','Extubaciones programadas'],['fueraProtocolo','Fuera de protocolo (sin PVE)'],
-  ['fracaso','Fracaso ≤ 48 h'],['fracasoPrecoz','· precoz &lt; 24 h'],['fracasoTardio','· tardío 24-48 h'],
+  ['fracaso24','Fracaso ≤ 24 h'],['fracaso','Fracaso ≤ 48 h'],['fracasoTardio','· de ellos, tardío 24-48 h'],
   ['autoextubaciones','Autoextubaciones'],['reintubaciones','Reintubaciones'],['pve','PVE'],['tqt','Traqueostomías'],
   ['pacienteDias','Paciente-días'],['diasVM','Días-VM'],
 ];
@@ -22293,6 +22171,11 @@ function indRender(d){
   const eAut = d.autoextPor100VM==null?'neu':(d.autoextPor100VM<=2?'ok':'bad');
   const eFue = d.fueraPct==null?'neu':(d.fueraPct<=25?'ok':'bad');
   let h='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-bottom:12px;">';
+  // Diego (10-dic-2026): «deja ambos a las 24 y 48 horas». ≤24 h = el oficial del celular (sin meta propia aún).
+  const n24 = d.fracaso24!=null ? d.fracaso24 : d.fracasoPrecoz;
+  const p24 = d.fracaso24Pct!==undefined ? d.fracaso24Pct : (d.extubaciones ? Math.round(1000*n24/d.extubaciones)/10 : null);
+  h+=card('Fracaso de extubación (≤24 h)', p24, '%', 'sin meta propia todavía',
+    `${n24} reintubados / ${d.extubaciones} extubaciones`, 'neu');
   h+=card('Fracaso de extubación (≤48 h)', d.fracasoPct, '%', 'meta &lt;20% · banda 10-20%',
     `${d.fracaso} reintubados / ${d.extubaciones} extubaciones`, eFra,
     `precoz &lt;24 h: <b>${d.fracasoPrecoz}</b> · tardío 24-48 h: <b>${d.fracasoTardio}</b>`);
@@ -22341,7 +22224,7 @@ function indRender(d){
   }
   // mortalidad sin ajuste
   h+=`<div style="background:#fbf3e4;border:1px solid #efdcb2;border-radius:8px;padding:8px 12px;font-size:.74rem;color:#7a5c1e;">⚖️ <b>Mortalidad de egresos: ${d.mortalidadPct==null?'—':d.mortalidadPct+'%'}</b> (${d.fallecidos}/${d.egresos}) — cifra <b>no ajustada por gravedad</b>: no compara desempeño entre períodos ni con otros centros. El ajuste (APACHE II) se realiza en el análisis externo anonimizado, cruzado por RUT dentro del hospital.</div>`;
-  h+=`<div style="font-size:.66rem;color:var(--muted);margin-top:8px;">Período ${d.desde} → ${d.hasta} · definiciones: fracaso = reintubación ≤48 h tras extubación programada (precoz &lt;24 h, tardío 24-48 h); autoextubación y accidental no cuentan como programadas; fuera de protocolo = sin protocolo o &lt;24 h de VM; PVE = registrada con resultado.</div>`;
+  h+=`<div style="font-size:.66rem;color:var(--muted);margin-top:8px;">Período ${d.desde} → ${d.hasta} · definiciones: fracaso = reintubación tras extubación programada, a las 24 h (el oficial del celular) y a las 48 h (precoz &lt;24 h + tardío 24-48 h); autoextubación y accidental no cuentan como programadas; fuera de protocolo = sin protocolo o &lt;24 h de VM; PVE = registrada con resultado.</div>`;
   h+=indParalelo(d);
   $('indOut').innerHTML=h;
 }

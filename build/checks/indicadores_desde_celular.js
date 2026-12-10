@@ -68,6 +68,8 @@ eq('celular · fuera de protocolo', c.fueraProtocolo, 1);
 eq('celular · fracaso ≤ 48 h', c.fracaso, 2);
 eq('celular · precoz / tardío', c.fracasoPrecoz + '/' + c.fracasoTardio, '1/1');
 eq('celular · fracaso %', c.fracasoPct, 66.7);
+eq('★ celular · fracaso ≤ 24 h y ≤ 48 h, los dos (Diego, 10-dic)', [c.fracaso24, c.fracaso24Pct, c.fracaso48, c.fracaso48Pct], [1, 33.3, 2, 66.7]);
+eq('★ evolución · también los dos', [d.fracaso24, d.fracaso48], [d.fracasoPrecoz, d.fracaso]);
 eq('celular · autoextubaciones (+ accidental)', c.autoextubaciones, 2);
 eq('celular · reintubaciones', c.reintubaciones, 3);
 eq('celular · PVE (sin la anulada)', c.pve, 1);

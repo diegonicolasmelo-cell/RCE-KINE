@@ -4,8 +4,8 @@
  * Calcula desde el registro diario (EVOLUCIONES + EVOLUCIONES_ARCHIVO +
  * REINTUBACIONES + ARCHIVO_PACIENTES), con numerador y denominador visibles.
  * Definiciones acordadas con la coordinación (alineadas al análisis M. Fuentes):
- *  - Fracaso de extubación = reintubación ≤48 h tras extubación programada
- *    (precoz <24 h, tardío 24–48 h). Denominador: extubaciones programadas
+ *  - Fracaso de extubación: se muestran LOS DOS (Diego, 10-dic-2026): ≤24 h (= precoz, el oficial del celular)
+ *    y ≤48 h (precoz <24 h + tardío 24–48 h; `fracaso`/`fracasoPct` siguen siendo el de 48 h). Denominador: extubaciones programadas
  *    (protocolo + fuera de protocolo); autoextubación/accidental van aparte.
  *  - Autoextubaciones por 100 días-VM (meta 1–2; días-VM = paciente-días con VM).
  *  - Fuera de protocolo = EXT_TIPO sin_protocolo o sin_condiciones (meta <25%).
@@ -138,7 +138,7 @@ function calcularIndicadores(desde, hasta) {
       });
       if (mejor === null) return;
       mes.fra++; ek('fracaso', x.pid, x.fecha);
-      if (mejor < 24) nPrecoz++; else nTardio++;
+      if (mejor < 24) { nPrecoz++; ek('fracaso24', x.pid, x.fecha); } else nTardio++;
     });
     const nFracaso = nPrecoz + nTardio;
 
@@ -252,6 +252,9 @@ function calcularIndicadores(desde, hasta) {
       pacienteDias: nPacDias, diasVM: nVmDias,
       extubaciones: extProg.length, fracaso: nFracaso, fracasoPrecoz: nPrecoz, fracasoTardio: nTardio,
       fracasoPct: extProg.length ? Math.round(1000 * nFracaso / extProg.length) / 10 : null,
+      // Diego (10-dic-2026): «deja ambos a las 24 y 48 horas». ≤24 h es el oficial del celular; ≤48 h el de siempre.
+      fracaso24: nPrecoz, fracaso24Pct: extProg.length ? Math.round(1000 * nPrecoz / extProg.length) / 10 : null,
+      fracaso48: nFracaso, fracaso48Pct: extProg.length ? Math.round(1000 * nFracaso / extProg.length) / 10 : null,
       autoextubaciones: nAutoext,
       autoextPor100VM: nVmDias ? Math.round(100 * 100 * nAutoext / nVmDias) / 100 : null,
       fueraProtocolo: nFuera,

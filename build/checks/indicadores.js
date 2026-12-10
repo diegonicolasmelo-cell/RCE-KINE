@@ -81,6 +81,7 @@ eq('extubaciones programadas (protocolo + fuera; autoext NO)', d.extubaciones, 2
 eq('fracaso total ≤48h', d.fracaso, 2);
 eq('fracaso precoz <24h (P1: 22h con horas reales)', d.fracasoPrecoz, 1);
 eq('fracaso tardío 24-48h (P2: 2 días sin hora)', d.fracasoTardio, 1);
+eq('★ fracaso a las 24 h y a las 48 h, los dos (Diego, 10-dic-2026)', [d.fracaso24, d.fracaso24Pct, d.fracaso48, d.fracaso48Pct].join('/'), [1, 50, 2, 100].join('/'));
 eq('autoextubaciones', d.autoextubaciones, 1);
 eq('fuera de protocolo', d.fueraProtocolo, 1);
 eq('motivo agitación en turno noche', d.motivosFuera['Agitación psicomotora'] && d.motivosFuera['Agitación psicomotora'].noche, 1);

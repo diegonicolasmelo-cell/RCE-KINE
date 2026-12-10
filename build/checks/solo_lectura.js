@@ -34,7 +34,7 @@ const r1 = ingreso(2);
 eq('encendido: ingresar se frena', r1.ok, false);
 eq('…con el código SOLO_LECTURA', r1.codigo, 'SOLO_LECTURA');
 si('…y un mensaje que se entiende', /solo lectura/.test(r1.error || ''));
-['GUARDAR_EVOLUCION', 'DAR_ALTA', 'LIMPIAR_CAMA', 'ANULAR_EVENTO', 'EVAL_REGISTRAR', 'GENERAR_REM', 'COORD_CORREGIR', 'GSA_IMPORTAR', 'SET_ASIGNACION_TURNO']
+['GUARDAR_EVOLUCION', 'DAR_ALTA', 'LIMPIAR_CAMA', 'ANULAR_EVENTO', 'EVAL_REGISTRAR', 'GENERAR_REM', 'COORD_CORREGIR', 'GSA_PEGAR', 'SET_ASIGNACION_TURNO']
   .forEach(a => eq('encendido: ' + a + ' se frena', (api(a, { idCama: '1' }) || {}).codigo, 'SOLO_LECTURA'));
 eq('encendido: la planilla no cambió', huella() === antes, true);
 const lect = api('GET_TODAS_CAMAS', {});
@@ -57,7 +57,7 @@ eq('celular: login sí pasa (para mirar)', _soloLecturaPermiteMovil('login'), tr
 const web = fs.readFileSync(path.join(v2, 'webapp.gs'), 'utf8');
 si('Pulse: la puerta se frena', /rceSoloLectura\(\)\)[\s\S]{0,200}OCUPADO_REINTENTAR[\s\S]{0,200}return pulsePuerta/.test(web));
 const gsa = fs.readFileSync(path.join(v2, 'svc_gsa.gs'), 'utf8');
-si('gases: el disparador de las 06:30 no corre', /function gsaImportarDesdeTrigger\(\) \{\s*\/\/[^\n]*\n\s*if \(typeof rceSoloLectura === 'function' && rceSoloLectura\(\)\) return/.test(gsa));
+si('gases: el disparador de las 06:30 ya no importa nada (retirado 10-dic)', /function gsaImportarDesdeTrigger\(\) \{[\s\S]*?deleteTrigger[\s\S]*?RETIRADO/.test(gsa));
 const app = fs.existsSync('/home/user/RCE-ALMA/src/datos/sync.ts') ? fs.readFileSync('/home/user/RCE-ALMA/src/datos/sync.ts', 'utf8') : '';
 if (app) si('app: OCUPADO_REINTENTAR no está entre los que bloquean', !/r\.error === "OCUPADO_REINTENTAR"/.test(app));
 

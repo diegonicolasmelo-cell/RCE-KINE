@@ -343,7 +343,10 @@ RANGOS.forEach(([etiqueta, d, h]) => {
                     // antes de FUENTE_REM_DESDE «paralelo» es null y las cifras de siempre
                     // no se mueven.
                     'calcularIndicadores.data.fuente', 'calcularIndicadores.data.paralelo',
-                    'calcularIndicadores.data.reintubaciones'];
+                    'calcularIndicadores.data.reintubaciones',
+  // 10-dic-2026 (Diego: «deja ambos a las 24 y 48 horas»): fracaso a las 24 h y a las 48 h, a la vista.
+  'calcularIndicadores.data.fracaso24', 'calcularIndicadores.data.fracaso24Pct',
+  'calcularIndicadores.data.fracaso48', 'calcularIndicadores.data.fracaso48Pct'];
     const ds = diferencias(a, b, fn)
       .filter(x => !NUEVOS.some(n => x === n + ': falta en el viejo'));
     if (ds.length) { difs += ds.length; ds.slice(0, 8).forEach(x => console.log('   ⚠ ' + x)); }

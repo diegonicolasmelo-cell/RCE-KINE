@@ -13,8 +13,8 @@
  * Definiciones: las del tablero del RCE (svc_indicadores.gs), traducidas a eventos:
  *  - Extubación programada = evento EXTUBACION. Fuera de protocolo = la que trae `sinPve`.
  *  - Autoextubación = AUTOEXTUBACION + EXTUBACION_ACCIDENTAL.
- *  - Fracaso = primera REINTUBACION del episodio dentro de 48 h tras la extubación programada
- *    (precoz < 24 h, tardío 24-48 h), con la hora exacta del celular.
+ *  - Fracaso = primera REINTUBACION del episodio tras la extubación programada, con la hora exacta del
+ *    celular; se cuentan LOS DOS (Diego, 10-dic-2026): ≤ 24 h (precoz, el oficial) y ≤ 48 h (precoz + tardío).
  *  - PVE = evento PVE (inicio). TQT = evento TQT. Reintubaciones = eventos REINTUBACION.
  *  - Paciente-días y días-VM: días con al menos un control (con soporte VM para días-VM).
  *  - Lo anulado no cuenta; un registro sin ficha en el RCE (cama de prueba) tampoco.
@@ -108,6 +108,7 @@ function _indicadoresDesdeCelular(desde, hasta) {
         if (h >= 0 && h <= 48) {
           if (h < 24) nPrecoz++; else nTardio++;
           add('fracaso', f, 'reintubado a las ' + (Math.round(h * 10) / 10) + ' h (' + (h < 24 ? 'precoz' : 'tardío') + ')');
+          if (h < 24) add('fracaso24', f, 'reintubado a las ' + (Math.round(h * 10) / 10) + ' h');
         }
       }
     } else if (cod === 'AUTOEXTUBACION' || cod === 'EXTUBACION_ACCIDENTAL') {
@@ -128,6 +129,8 @@ function _indicadoresDesdeCelular(desde, hasta) {
       pacienteDias: nPacDias, diasVM: nVmDias,
       extubaciones: nExt, fracaso: nFracaso, fracasoPrecoz: nPrecoz, fracasoTardio: nTardio,
       fracasoPct: nExt ? Math.round(1000 * nFracaso / nExt) / 10 : null,
+      fracaso24: nPrecoz, fracaso24Pct: nExt ? Math.round(1000 * nPrecoz / nExt) / 10 : null,
+      fracaso48: nFracaso, fracaso48Pct: nExt ? Math.round(1000 * nFracaso / nExt) / 10 : null,
       autoextubaciones: nAutoext,
       autoextPor100VM: nVmDias ? Math.round(100 * 100 * nAutoext / nVmDias) / 100 : null,
       fueraProtocolo: nFuera, fueraPct: nExt ? Math.round(1000 * nFuera / nExt) / 10 : null,
@@ -141,7 +144,8 @@ function _indicadoresDesdeCelular(desde, hasta) {
 
 var _IND_PARALELO_CASILLAS = [
   ['extubaciones', 'Extubaciones programadas'], ['fueraProtocolo', 'Fuera de protocolo (sin PVE)'],
-  ['fracaso', 'Fracaso (reintubación ≤ 48 h)'], ['autoextubaciones', 'Autoextubaciones'],
+  ['fracaso24', 'Fracaso (reintubación ≤ 24 h)'], ['fracaso', 'Fracaso (reintubación ≤ 48 h)'],
+  ['autoextubaciones', 'Autoextubaciones'],
   ['reintubaciones', 'Reintubaciones'], ['pve', 'PVE'], ['tqt', 'Traqueostomías'],
 ];
 
