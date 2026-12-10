@@ -1537,6 +1537,9 @@ function anularEvento(datos, ctx) {
   const turnoKey = String(datos.turnoKey || datos.TURNO_KEY || '');
   const tipo = String(datos.tipo || '');
   if (!idCama || !turnoKey || !tipo) return err('Faltan idCama/turnoKey/tipo.', ERR.VALIDACION);
+  // 10-dic-2026 (Diego): anular exige un motivo (de la lista, u «Otro: …»). Queda en AUDIT_LOG con la acción.
+  const _motivo = String(datos.motivo || '').trim();
+  if (_motivo.length < 4) return err('Elige el motivo de la anulación.', ERR.VALIDACION);
 
   const GRUPOS = {
     pve_ext: ['PVE_RESULTADO','PVE_FR_MOTIVOS','PVE_SC_RAZON','PVE_SC_DET','PVE_VAL','EXT_OCURRIO','EXT_HORA','EXT_TS','EXT_TIPO','EXT_MOTIVO','EXT_POST_DET','EXT_PE_VA','EXT_PE_SOP','EXT_PE_MODO'],

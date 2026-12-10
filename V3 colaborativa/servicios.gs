@@ -6278,6 +6278,9 @@ function anularEvento(datos, ctx) {
   const turnoKey = String(datos.turnoKey || datos.TURNO_KEY || '');
   const tipo = String(datos.tipo || '');
   if (!idCama || !turnoKey || !tipo) return err('Faltan idCama/turnoKey/tipo.', ERR.VALIDACION);
+  // 10-dic-2026 (Diego): anular exige un motivo (de la lista, u «Otro: …»). Queda en AUDIT_LOG con la acción.
+  const _motivo = String(datos.motivo || '').trim();
+  if (_motivo.length < 4) return err('Elige el motivo de la anulación.', ERR.VALIDACION);
 
   const GRUPOS = {
     pve_ext: ['PVE_RESULTADO','PVE_FR_MOTIVOS','PVE_SC_RAZON','PVE_SC_DET','PVE_VAL','EXT_OCURRIO','EXT_HORA','EXT_TS','EXT_TIPO','EXT_MOTIVO','EXT_POST_DET','EXT_PE_VA','EXT_PE_SOP','EXT_PE_MODO'],
@@ -8029,7 +8032,8 @@ function kaptusCorreccionesEventos(cuerpo) {
 //   · Nada se borra: anular cambia ESTADO; corregir guarda el valor original en DATOS_JSON._corr.
 //   · Cada cambio deja una marca CORRECCION (origen RCE) que Kaptus reparte a los teléfonos.
 //   · La hora de un control no se edita; la vía aérea y el soporte tampoco (los cambian los eventos).
-var COORD_MOTIVOS_ANULAR = ['Duplicado', 'Paciente equivocado', 'Error de digitación'];
+// 10-dic-2026 (Diego): la MISMA lista tipificada en el celular, en el ✖ del PC y en «anular evento» del formulario.
+var COORD_MOTIVOS_ANULAR = ['Error de digitación', 'Paciente equivocado', 'Duplicado', 'No ocurrió (anotado por adelantado)'];
 
 function _coordMotivo(m) {
   const s = String(m || '').trim().slice(0, 200);

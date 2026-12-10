@@ -625,7 +625,8 @@ function kaptusCorreccionesEventos(cuerpo) {
 //   · Nada se borra: anular cambia ESTADO; corregir guarda el valor original en DATOS_JSON._corr.
 //   · Cada cambio deja una marca CORRECCION (origen RCE) que Kaptus reparte a los teléfonos.
 //   · La hora de un control no se edita; la vía aérea y el soporte tampoco (los cambian los eventos).
-var COORD_MOTIVOS_ANULAR = ['Duplicado', 'Paciente equivocado', 'Error de digitación'];
+// 10-dic-2026 (Diego): la MISMA lista tipificada en el celular, en el ✖ del PC y en «anular evento» del formulario.
+var COORD_MOTIVOS_ANULAR = ['Error de digitación', 'Paciente equivocado', 'Duplicado', 'No ocurrió (anotado por adelantado)'];
 
 function _coordMotivo(m) {
   const s = String(m || '').trim().slice(0, 200);

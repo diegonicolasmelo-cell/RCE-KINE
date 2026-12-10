@@ -289,7 +289,7 @@ eq('con el pid del episodio corregido', (AUDIT[0] || {}).patientId, 'pANA');
 console.log('\n7 · Anular un evento de un episodio anterior no toca al ocupante de ahora');
 reset();
 const camaAntes = JSON.stringify(DB.CAMAS_ESTADO.find(c => c.ID_CAMA === '6'));
-const r7 = anularEvento({ idCama: '6', turnoKey: '2026-08-06-Noche', tipo: 'pve_ext', patientId: 'pANA' },
+const r7 = anularEvento({ idCama: '6', turnoKey: '2026-08-06-Noche', tipo: 'pve_ext', patientId: 'pANA', motivo: 'Error de digitación' },
   { firma: 'Klgo. Prueba' });
 eq('la anulación sobre el episodio anterior se rechaza', r7.ok, false);
 si('y el mensaje explica que le reescribiría el estado a otro',
@@ -308,7 +308,7 @@ reset();
    al paciente correcto es tan malo como no tenerlo. */
 let msg7b = '';
 try {
-  const r7b = anularEvento({ idCama: '9', turnoKey: '2026-08-06-Noche', tipo: 'pve_ext' },
+  const r7b = anularEvento({ idCama: '9', turnoKey: '2026-08-06-Noche', tipo: 'pve_ext', motivo: 'Error de digitación' },
     { firma: 'Klgo. Prueba' });
   msg7b = String((r7b && r7b.error) || '');
 } catch (e) { msg7b = String(e.message || ''); }

@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.25-refresco-manual">
+<meta name="rce-version" content="7.26-intubacion-ingreso">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -156,6 +156,8 @@ table.nt tbody tr.ro td:first-child{border-left:3px solid var(--danger);}
 table.nt tbody tr.r-egr td{background:#fbeef0;color:#7a5b5b;}
 table.nt tbody tr.r-egr td:first-child{border-left:3px solid #b02a2a;}
 .egr-tag{display:inline-block;background:#fde2e2;color:#b02a2a;font-weight:800;font-size:.66rem;padding:1px 7px;border-radius:4px;}
+/* 10-dic-2026 (Diego): el ingreso del día, en verde, para distinguirlo del egreso (rojo). */
+.ing-tag{display:inline-block;background:#dcfce7;color:#166534;font-weight:800;font-size:.66rem;padding:1px 7px;border-radius:4px;margin-left:4px;}
 table.nt td{padding:0;border:1px solid #f1f5f9;vertical-align:middle;}
 .tc-c{padding:5px 9px!important;font-weight:800;font-size:.84rem;text-align:center;min-width:50px;background:#fff;border-right:1px solid #e2e8f0!important;}
 .tc-n{padding:5px 9px!important;font-weight:600;min-width:170px;max-width:195px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -5802,7 +5804,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.25-refresco-manual]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.26-intubacion-ingreso]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -8115,6 +8117,16 @@ function _kaptusEventosAlFormulario(k){
       if(rama[0]==='cReintubT') updateVAUI();
       hora(rama[1], reint.hora); opcion(rama[2], String((reint.datos||{}).motivo||''));
       marca(rama[0]); hecho.push('Reintubación '+reint.hora);
+    }
+  }
+  // 10-dic-2026 · Intubación del celular (primera del episodio, no reintubación): marca el bloque «Intubación».
+  // Antes llegaba como REINTUBACION y prellenaba la reintubación: contaba una reintubación que no fue.
+  const intub=ult(['INTUBACION']);
+  if(intub){
+    const cb=$('cIntubO');
+    if(cb && !cb.checked && !cb.closest('.hidden')){
+      cb.checked=true; show('dIntubDet');
+      hora('fIntubHora', intub.hora); marca('cIntubO'); hecho.push('Intubación '+intub.hora);
     }
   }
   // 25-nov-2026 · Rehabilitación y delirio desde el celular (Diego: «CAM-ICU como evaluación, IMT como
@@ -11899,7 +11911,8 @@ function _sabAlerta(et, v){
    El candado vive en el SERVIDOR (cada acción COORD_* exige la sesión): esto solo pinta.
    ═══════════════════════════════════════════════════════════════════════ */
 let SAB_EDIT=false, SAB_ANUL={controles:[],eventos:[],gsa:[]}, TL_PID_ED='', _SAB_COLS_ED=null;
-const ED_MOTIVOS=['Duplicado','Paciente equivocado','Error de digitación'];
+// 10-dic-2026 (Diego): lista tipificada, igual a la del celular (MOTIVOS_ANULACION); «Otro» pide escribirlo.
+const ED_MOTIVOS=['Error de digitación','Paciente equivocado','Duplicado','No ocurrió (anotado por adelantado)'];
 function _edPuede(){ return typeof COORD_TK!=='undefined' && !!COORD_TK; }
 function _edActivo(){ return SAB_EDIT && _edPuede(); }
 function _edPid(){ const c=(DB||[]).find(x=>String(x.ID_CAMA)===String(TLC)); return TL_PID_ED || (c&&c.PATIENT_ID?String(c.PATIENT_ID):''); }
@@ -17752,6 +17765,20 @@ function _regCargarEgresos(fecha){
   },()=>{ _regEgrKey=null; });
 }
 
+/** ¿El paciente de esta fila ingresó en el turno lógico de `fecha`? (10-dic-2026: etiqueta verde «Ingreso».)
+    Manda la marca de ingreso de la evolución; si no hay evolución, la hora real de ingreso de la cama, llevada
+    a su turno lógico (un ingreso a las 03:00 es de la noche del día anterior). */
+function _regIngresoEnFecha(c, evoD, evoN, fecha, ocu){
+  const esT=x=>x===true||x==='TRUE';
+  if((evoD&&esT(evoD.ES_INGRESO))||(evoN&&esT(evoN.ES_INGRESO))) return true;
+  if(!ocu||!c) return false;
+  const evoRef=evoD||evoN;
+  if(evoRef&&evoRef.PATIENT_ID&&c.PATIENT_ID&&String(evoRef.PATIENT_ID)!==String(c.PATIENT_ID)) return false;
+  const ts=String(c.TS_INGRESO||'').trim();
+  if(ts){ const d=new Date(ts.replace(' ','T')); if(!isNaN(d)) return _turnoLogico(d).fecha===fecha; }
+  return String(c.FECHA_INGRESO||'').slice(0,10)===fecha;
+}
+
 function _regEgresosCama(tb,idCama,q){
   const lista=(REG_EGR&&REG_EGR[String(idCama)])||[];
   const dash='<span style="color:#cbd5e1;">-</span>';
@@ -17882,7 +17909,8 @@ function renderTabla(){
       /* «Disponible» AFIRMA que la cama estaba vacía. En una fecha pasada sin
          evolución eso no se sabe, y decirlo sería inventar: se distingue la
          cama libre de hoy del día que nadie registró. */
-      const nomHtml=nombre?`<span title="${nombre}">${String(nombre).slice(0,28)}</span>`
+      const _ingHoy=_regIngresoEnFecha(c, evoD, evoN, fecha, ocu);
+      const nomHtml=nombre?`<span title="${nombre}">${String(nombre).slice(0,28)}</span>${_ingHoy?' <span class="ing-tag" title="Ingresó en este turno">+ Ingreso</span>':''}`
                    :(_tblRetro?'<span style="color:#cbd5e1;font-style:italic;" title="Ese día no quedó ninguna evolución registrada en esta cama">Sin registro ese día</span>'
                               :'<span style="color:#cbd5e1;font-style:italic;">Disponible</span>');
       const dx=((diag||'').slice(0,24)+((diag||'').length>24?'…':''))||'-';
@@ -20869,16 +20897,23 @@ function _renderEvStrip(s){
   el.classList.remove('hidden');
 }
 function anularEvento(tipo,lbl){
+  // 10-dic-2026 (Diego): anular pide un motivo de la lista (la misma del celular y del ✖).
+  const opts=ED_MOTIVOS.concat(['Otro']).map(m=>`<option>${m}</option>`).join('');
   uiConfirm({
     icono:'🗑️', titulo:'Anular evento del turno',
     mensaje:`Se anulará <b>${lbl}</b> de este turno.`,
-    detalle:'Se borrará del registro, del texto y de los procedimientos. Esta acción no se puede deshacer.',
+    detalle:'Se borrará del registro, del texto y de los procedimientos. Esta acción no se puede deshacer.'+
+      `<div style="margin-top:8px;"><label style="font-weight:700;">Motivo <select id="anuMot" onchange="$('anuOtro').style.display=this.value==='Otro'?'':'none'"><option value="">— elegir —</option>${opts}</select></label>`+
+      `<input id="anuOtro" type="text" maxlength="180" placeholder="Escribe el motivo" style="display:none;margin-top:6px;width:100%;"></div>`,
     confirmar:'Anular evento', tono:'rojo',
   }).then(okC=>{
     if(!okC) return;
+    const sel=v('anuMot'), otro=String(v('anuOtro')||'').trim();
+    const motivo = sel==='Otro' ? (otro.length>=4 ? 'Otro: '+otro : '') : sel;
+    if(!motivo){ toast(sel==='Otro'?'⚠️ Escribe el motivo de la anulación.':'⚠️ Elige el motivo de la anulación.'); return; }
     const id=v('cBed'), fecha=v('gDate')||hoy(), tkey=`${fecha}-${SHIFT}`;
     loading(true,'Anulando evento...');
-    gs('ANULAR_EVENTO',{idCama:id,turnoKey:tkey,tipo:tipo}, _=>{
+    gs('ANULAR_EVENTO',{idCama:id,turnoKey:tkey,tipo:tipo,motivo:motivo}, _=>{
       loading(false); toast('🗑️ Evento anulado del turno');
       abrirPanel(id,false); recargar();
     }, ()=>loading(false));
