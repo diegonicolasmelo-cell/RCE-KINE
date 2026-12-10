@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.24-identidad-sin-cruce">
+<meta name="rce-version" content="7.25-refresco-manual">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5802,7 +5802,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.24-identidad-sin-cruce]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.25-refresco-manual]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -5990,10 +5990,17 @@ let APP_URL = '';
 function recargar() {
   loading(true,'Actualizando datos...');
   _evosCache = {};   // 🔄 manual = el colega quiere lo más fresco
+  const antes = new Set((DB || []).filter(c => esVerdaderoCli(c.OCUPADA)).map(c => String(c.PATIENT_ID || '')));
   gs('GET_TODAS_CAMAS', {}, camas => {
     DB = camas || [];
-    loadEvoSet(() => { renderGrid(); if(ATAB==='P') renderTabla(); loading(false); toast('✅ Datos actualizados'); }, true);
+    const nuevas = DB.filter(c => esVerdaderoCli(c.OCUPADA) && c.PATIENT_ID && !antes.has(String(c.PATIENT_ID)));
+    loadEvoSet(() => {
+      renderGrid(); if(ATAB==='P') renderTabla(); loading(false);
+      toast(antes.size && nuevas.length ? '🛏️ Ingreso nuevo: cama ' + nuevas.map(c => c.ID_CAMA).join(', ') : '✅ Datos actualizados', nuevas.length ? 6000 : undefined);
+    }, true);
   }, () => loading(false));
+  // el reparto de camas (lo que cada colega elige en Kaptus) también se relee con 🔄
+  try { if (window.Turnos && Turnos.refrescarAsignacion) Turnos.refrescarAsignacion(); } catch (e) {}
 }
 // H3: refresco de fondo tras guardar — sin overlay ni toast, para no tapar el
 // panel abierto justo cuando el kine revisa su texto guardado.
@@ -6005,37 +6012,12 @@ function recargarSilencioso() {
   }, noop);
 }
 
-// 🔄 LA LISTA DE CAMAS SE REFRESCA SOLA (8-dic-2026). Un ingreso hecho en el celular llega al
-// RCE al instante, pero el PC solo volvía a pedir las camas al tocar 🔄, guardar o recargar la
-// página: «se demoró en aparecer» era eso. Ahora, cada 90 s y al volver a la pestaña, se piden
-// en silencio (sin overlay ni toast de error) y solo se repinta si algo cambió. Nunca con un
-// panel o ventana abierta, ni mirando un turno pasado.
-let _autoCamasUlt = 0, _autoCamasVuelo = false;
-const _AUTO_CAMAS_MS = 90000;
-function _autoCamasPuede(){
-  return DB && DB.length && !document.hidden && !_autoCamasVuelo
-    && !document.querySelector('#sp.on, #ovl.on')
-    && $('gDate') && $('gDate').classList.contains('turno-hoy');
-}
-function _autoCamas(alVolver){
-  if (!_autoCamasPuede()) return;
-  if (Date.now() - _autoCamasUlt < (alVolver ? 15000 : _AUTO_CAMAS_MS - 5000)) return;
-  _autoCamasVuelo = true; _autoCamasUlt = Date.now();
-  api('GET_TODAS_CAMAS', {}).then(camas => {
-    _autoCamasVuelo = false;
-    if (!Array.isArray(camas) || !camas.length) return;
-    if (document.querySelector('#sp.on, #ovl.on')) return;          // se abrió algo mientras tanto
-    if (JSON.stringify(camas) === JSON.stringify(DB)) return;       // nada nuevo: no se repinta
-    const antes = new Set(DB.filter(c => esVerdaderoCli(c.OCUPADA)).map(c => String(c.PATIENT_ID || '')));
-    const nuevas = camas.filter(c => esVerdaderoCli(c.OCUPADA) && c.PATIENT_ID && !antes.has(String(c.PATIENT_ID)));
-    DB = camas;
-    loadEvoSet(() => { renderGrid(); if (ATAB === 'P') renderTabla(); });
-    if (nuevas.length) toast('🛏️ Ingreso nuevo: cama ' + nuevas.map(c => c.ID_CAMA).join(', '), 6000);
-  }).catch(() => { _autoCamasVuelo = false; });
-}
+// 🔄 REFRESCO MANUAL (10-dic-2026, Diego: «volver a lo manual… más práctico y liviano»). El
+// refresco automático de camas (cada 90 s y al volver a la pestaña, 8-dic) se retiró: cada PC
+// abierto le pedía las camas al servidor sin parar y peleaba el mismo candado que los celulares.
+// Ahora se refresca solo con 🔄 (o al guardar), y el celular, al ingresar, avisa que hay que
+// tocar 🔄 en el RCE. Del automático queda el aviso de las camas nuevas, ahora dentro de recargar().
 function esVerdaderoCli(x){ return x === true || String(x).toUpperCase() === 'TRUE'; }
-setInterval(() => _autoCamas(false), 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) _autoCamas(true); });
 
 //  EVOLUCIONES DEL DÍA SELECCIONADO (dots verdes + retrospectiva)
 /* Caché de evoluciones POR FECHA: cambiar Día↔Noche o volver a una fecha ya
@@ -16431,8 +16413,8 @@ window.Turnos = (function () {
   }
 
   /** 📱 Las camas que cada colega elige en Kaptus llegan pintadas al reparto (25-nov-2026). Se
-      relee cada minuto, sin pisar lo que alguien acaba de pintar aquí. */
-  let _ultimoPersist = 0, _relojAsig = null;
+      relee al tocar 🔄 (10-dic-2026: ya no cada minuto), sin pisar lo que alguien acaba de pintar aquí. */
+  let _ultimoPersist = 0;
   function refrescarAsignacion() {
     if (typeof gs !== 'function' || !KEY || document.hidden) return;
     if (Date.now() - _ultimoPersist < 15000) return;
@@ -16449,7 +16431,6 @@ window.Turnos = (function () {
   }
 
   function init(semilla) {
-    if (!_relojAsig) _relojAsig = setInterval(refrescarAsignacion, 60000);
     fillFirmaSelect(document.getElementById('fFirma'));
     fillFirmaSelect(document.getElementById('egFirma'));
     if (semilla && (semilla.team || semilla.assign)) {
