@@ -447,7 +447,8 @@ function ingresarPaciente(datos, ctx) {
       const patientId = Utilities.getUuid();
       const cod = _codUnico(generarCodPaciente(nombre, edad, fecha));
 
-      repoActualizar('CAMAS_ESTADO', 'ID_CAMA', idCama, {
+      // Primero se barre lo que el paciente anterior dejó pegado (camas que quedaron sucias antes del 10-dic).
+      repoActualizar('CAMAS_ESTADO', 'ID_CAMA', idCama, Object.assign({}, _CAMA_RESTOS_EPISODIO, {
         OCUPADA: true, STATUS_CAMA: 'Ocupada', PATIENT_ID: patientId, COD_PACIENTE: cod,
         NOMBRE: nombre, EDAD: edad, SEXO: sexo, TALLA_CM: talla,
         RUT: _rutNormal(datos.rut || ''),
@@ -471,7 +472,7 @@ function ingresarPaciente(datos, ctx) {
         FASE_JSON: datos.faseJson || '', KTM_NIVEL: datos.ktmNivel || '', KTM_SUSP: false,
         FIRMA_KINE: ctx.firma || datos.firmaKine || '', AUTOR_EMAIL: ctx.email || '',
         ULTIMO_TURNO_KEY: '',
-      });
+      }));
 
       _agregarHitoInterno({
         idCama, patientId, fecha, turno: datos.turno || 'Dia', tipo: 'ingreso',
@@ -989,6 +990,19 @@ function limpiarCama(idCama) {
   });
 }
 
+/**
+ * 10-dic-2026 (Diego: «la cama 1 libre tiene datos de PIM»): campos del EPISODIO que se agregaron a
+ * CAMAS_ESTADO después de la lista del alta y nunca se vaciaban. Quedaban pegados a la cama libre y el
+ * paciente siguiente los heredaba (¡incluida la adecuación del esfuerzo terapéutico y los días de vía
+ * aérea previos!). Se vacían al dar de alta y otra vez al ingresar (por las camas que ya quedaron sucias).
+ * Guardia: build/checks/alta_limpia_todo.js (toda columna de CAMAS_ESTADO se limpia o está en su lista de excepciones).
+ */
+var _CAMA_RESTOS_EPISODIO = {
+  ULT_PS: '', ULT_PIM: '', ULT_PIM_FECHA: '', ULT_MRC_FIRMA: '', ULT_FSS_FIRMA: '', ULT_PIM_FIRMA: '',
+  AET_ACTIVA: false, AET_NIVEL: '', AET_FECHA: '', UPOT_ACTIVO: false, UPOT_MEDIDAS: '', UPOT_FECHA: '',
+  VA_PREV_DIAS: '', TS_DATOS_VA: '', DISP_CONFIRMADO: '', APACHE2: '',
+};
+
 function _limpiarCamaInterno(idCama) {
   const vacio = {
     OCUPADA: false, STATUS_CAMA: 'Libre', PATIENT_ID: '', COD_PACIENTE: '',
@@ -1023,6 +1037,7 @@ function _limpiarCamaInterno(idCama) {
     // esto, el paciente siguiente heredaba la marca y su hora de ingreso quedaba congelada.
     CORRECCIONES_JSON: '',
   };
+  Object.keys(_CAMA_RESTOS_EPISODIO).forEach(function (k) { vacio[k] = _CAMA_RESTOS_EPISODIO[k]; });
   repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), vacio);
 }
 
@@ -1032,6 +1047,22 @@ function _limpiarCamaInterno(idCama) {
  * Uso: seleccionar esta función, ejecutar → pide nada; editar la línea de
  * abajo con las camas o llamar limpiarCamasManual('3,5,8') desde la consola.
  */
+/**
+ * 🧹 Barre los restos del paciente anterior en las camas LIBRES (10-dic-2026). Solo toca camas con
+ * OCUPADA = falso y solo los campos de _CAMA_RESTOS_EPISODIO. Se corre una vez desde el editor.
+ */
+function limpiarRestosCamasLibres() {
+  var n = 0;
+  repoLeerTodos('CAMAS_ESTADO').forEach(function (c) {
+    if (esVerdadero(c.OCUPADA)) return;
+    var sucia = Object.keys(_CAMA_RESTOS_EPISODIO).some(function (k) { return c[k] !== '' && c[k] !== null && c[k] !== undefined && c[k] !== false && String(c[k]).toUpperCase() !== 'FALSE'; });
+    if (!sucia) return;
+    repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(c.ID_CAMA), _CAMA_RESTOS_EPISODIO); n++;
+    console.log('🧹 Cama ' + c.ID_CAMA + ': restos del paciente anterior borrados.');
+  });
+  console.log(n ? n + ' cama(s) libre(s) limpiadas.' : 'Ninguna cama libre tenía restos.');
+}
+
 function limpiarCamasManual(ids) {
   const lista = String(ids || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
   if (!lista.length) { console.log('Indica las camas: limpiarCamasManual("3,5,8")'); return; }
