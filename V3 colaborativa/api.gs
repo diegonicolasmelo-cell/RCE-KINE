@@ -24,6 +24,11 @@ function api(accion, datos, token) {
   // público por diseño). Reemplaza al scriptlet de plantilla que se eliminó.
   if (accion === 'GET_LOGIN_INFO') return ok({ clientId: configVal('OAUTH_CLIENT_ID', '') });
 
+  // 🔒 Día del corte a Django (svc_solo_lectura.gs): se mira todo, no se escribe nada.
+  if (typeof rceSoloLectura === 'function' && !_soloLecturaPermitePC(accion) && rceSoloLectura()) {
+    return { ok: false, error: _SOLO_LECTURA_MSG, codigo: 'SOLO_LECTURA' };
+  }
+
   // Identidad (en AUTH_DEV_MODE=TRUE pasa siempre con una firma simulada).
   const firmaDecl = datos.PLAN_FIRMA_KINE || datos.firmaKine || '';
   const auth = autorizar(token, firmaDecl);

@@ -167,6 +167,11 @@ function mov_procesarPost(cuerpo) {
     ? mov_tokenEstacionValido(cuerpo.token)
     : mov_tokenValido(cuerpo.token);
   if (!autorizado) return { ok: false, error: "TOKEN_INVALIDO" };
+  // 🔒 Día del corte (svc_solo_lectura.gs): lo que escribe vuelve a la cola del celular. OCUPADO_REINTENTAR y no
+  // SOLO_LECTURA: con este último la app bloquea los registros para siempre.
+  if (typeof rceSoloLectura === "function" && !_soloLecturaPermiteMovil(cuerpo.accion) && rceSoloLectura()) {
+    return { ok: false, error: "OCUPADO_REINTENTAR" };
+  }
 
   switch (cuerpo.accion) {
     case "guardarReferencia":

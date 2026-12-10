@@ -33,5 +33,9 @@ function doPost(e) {
   let cuerpo = null;
   try { cuerpo = JSON.parse((e && e.postData && e.postData.contents) || ''); } catch (x) { cuerpo = null; }
   if (typeof movilEsDelCelular === 'function' && movilEsDelCelular(cuerpo)) return movilPost(cuerpo);
+  // 🔒 Día del corte (svc_solo_lectura.gs): la puerta de Pulse tampoco escribe.
+  if (typeof rceSoloLectura === 'function' && rceSoloLectura()) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'OCUPADO_REINTENTAR' })).setMimeType(ContentService.MimeType.JSON);
+  }
   return pulsePuerta(e);
 }

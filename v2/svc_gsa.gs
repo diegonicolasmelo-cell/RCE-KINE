@@ -476,6 +476,8 @@ function instalarTriggerGSA() {
   return ok({ carpeta: c.getUrl() });
 }
 function gsaImportarDesdeTrigger() {
+  // 🔒 Día del corte (svc_solo_lectura.gs): los PDF esperan en la carpeta; nada se mueve ni se escribe.
+  if (typeof rceSoloLectura === 'function' && rceSoloLectura()) return { ok: false, error: 'SOLO_LECTURA' };
   const r = gsaImportarPendientes({ email: 'trigger', firma: '' });
   try { auditar({ email: 'trigger', accion: 'GSA_IMPORTAR', entidad: 'GSA_IMPORTADAS', resumen: r.ok ? (r.data.importados.length + ' importados, ' + r.data.sinEmparejar.length + ' sin emparejar') : ('ERROR ' + r.error) }); } catch (e) {}
   return r;

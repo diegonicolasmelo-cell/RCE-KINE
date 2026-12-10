@@ -1,5 +1,5 @@
 /**
- * servicios.gs — TODOS los servicios en un solo archivo (fusión de los 28 svc_*.gs).
+ * servicios.gs — TODOS los servicios en un solo archivo (fusión de los 29 svc_*.gs).
  * En Apps Script los archivos comparten un único espacio global, así que esta
  * fusión es puramente organizativa: mismo código, menos pegado.
  */
@@ -7044,6 +7044,8 @@ function instalarTriggerGSA() {
   return ok({ carpeta: c.getUrl() });
 }
 function gsaImportarDesdeTrigger() {
+  // 🔒 Día del corte (svc_solo_lectura.gs): los PDF esperan en la carpeta; nada se mueve ni se escribe.
+  if (typeof rceSoloLectura === 'function' && rceSoloLectura()) return { ok: false, error: 'SOLO_LECTURA' };
   const r = gsaImportarPendientes({ email: 'trigger', firma: '' });
   try { auditar({ email: 'trigger', accion: 'GSA_IMPORTAR', entidad: 'GSA_IMPORTADAS', resumen: r.ok ? (r.data.importados.length + ' importados, ' + r.data.sinEmparejar.length + ' sin emparejar') : ('ERROR ' + r.error) }); } catch (e) {}
   return r;
@@ -9516,6 +9518,11 @@ function mov_procesarPost(cuerpo) {
     ? mov_tokenEstacionValido(cuerpo.token)
     : mov_tokenValido(cuerpo.token);
   if (!autorizado) return { ok: false, error: "TOKEN_INVALIDO" };
+  // 🔒 Día del corte (svc_solo_lectura.gs): lo que escribe vuelve a la cola del celular. OCUPADO_REINTENTAR y no
+  // SOLO_LECTURA: con este último la app bloquea los registros para siempre.
+  if (typeof rceSoloLectura === "function" && !_soloLecturaPermiteMovil(cuerpo.accion) && rceSoloLectura()) {
+    return { ok: false, error: "OCUPADO_REINTENTAR" };
+  }
 
   switch (cuerpo.accion) {
     case "guardarReferencia":
@@ -14568,6 +14575,71 @@ const _REM_TPL_MERGES = [[1,10,1,11],[63,4,64,20],[1,16,1,17],[1,18,1,19],[0,6,0
 const _REM_TPL_ANCHOS = [64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64,64];
 const _REM_TPL_ALTURAS = [21,21,31,59,73,59,59,31,31,45,31,31,59,31,45,31,21,45,31,59,31,45,31,45,21,31,21,21,31,31,45,21,21,31,31,31,59,21,21,21,21,21,31,31,31,31,21,31,31,21,21,21,21,21,31,31,31,31,21,31,31,21,21,21,21,31,31,31,31,21,21,21,21,21,21,31,31,21,21,31,31,31,21,31,21,21,31,31,31,21,21,31,59,45,31,31,59,21,21,21,21,21,21,31,21,45,87,87,59,59,59,101,157,73,73,87,129,185,143,45,115,115,115,59,31,87,59,59,185,31,101,73,87,255,73,87,129,59,101,45,129,283,101,129,73,129,101,73,45,45,101,45,59,45,31,45,31,31,59,87,59,73,31,45,45,21,21];
 const _REM_POS = {"totalIng":27,"pti":28,"egAlta":57,"egFallece":59,"b2Kine":67,"b2Total":74,"b3Kine":79,"b3Total":85,"b4Kine":90,"b4Total":94,"b6Fisio":98,"b6Ejerc":100,"b6Educ":116,"b6Resp":120,"b6Total":123,"diag":{"ACV":29,"TEC":30,"LM":31,"ENM agudas":32,"ENM crónicas":33,"Otras neurológicas":35,"Sd. Post-UCI":39,"COVID-19":40,"Enfermedades respiratorias":41,"Enfermedades cardíacas":42,"Otras reumatológicas":45,"Traumatológicos":46,"Otros pre y post quirúrgicos":47,"Oncológicos":48,"Genitourinarias":49,"Quemados":51,"Otros":55},"cod":{"601101":129,"601104":131,"601024":165,"601030":168,"102501":174,"1010922":177,"601171":170}};
+
+
+// ════════════════════════════════════════════════════════════════════
+// ── svc_solo_lectura.gs ──
+// ════════════════════════════════════════════════════════════════════
+
+/**
+ * svc_solo_lectura.gs — Interruptor de SOLO LECTURA para el día del corte a Django
+ * (10-dic-2026; encargo de Manuel, diseño de la mudanza §7.1).
+ *
+ * Mientras está encendido:
+ *  · la pantalla del PC sigue mostrando todo, pero ninguna acción que escribe pasa (responde «SOLO_LECTURA»
+ *    con un mensaje claro). Pasan solo las lecturas (GET_*) y lo que no toca la planilla clínica.
+ *  · el celular recibe «OCUPADO_REINTENTAR» en todo lo que escribe. La app ya lo trata como «reintentar
+ *    después» y deja los registros en su cola (src/datos/sync.ts; verificado el 10-dic-2026).
+ *    🔴 NO cambiar a «SOLO_LECTURA»: la app marca esos registros como BLOQUEADOS y no los vuelve a mandar.
+ *  · la puerta de Pulse responde lo mismo, y el importador de gases de las 06:30 no corre.
+ *  · el respaldo diario sigue (copia, no escribe en la planilla).
+ *
+ * Vive en Propiedades del script (no en CONFIG): encenderlo no escribe en la planilla y no depende de ella.
+ * Se maneja SOLO desde el editor:  soloLecturaEncender() · soloLecturaApagar() · soloLecturaEstado().
+ */
+
+var _SOLO_LECTURA_PROP = 'RCE_SOLO_LECTURA';
+
+/** ¿Está encendido? (una lectura de Propiedades; si falla, se sigue escribiendo como siempre). */
+function rceSoloLectura() {
+  try { return PropertiesService.getScriptProperties().getProperty(_SOLO_LECTURA_PROP) === '1'; }
+  catch (e) { return false; }
+}
+
+/** Desde el editor, a la hora H del corte. */
+function soloLecturaEncender() {
+  PropertiesService.getScriptProperties().setProperty(_SOLO_LECTURA_PROP, '1');
+  Logger.log('🔒 RCE en SOLO LECTURA desde ' + new Date() + '. El PC mira, el celular guarda en su cola. Para volver: soloLecturaApagar().');
+}
+
+/** Desde el editor: vuelve a escribir (corte abortado, o vuelta atrás a Apps Script). */
+function soloLecturaApagar() {
+  PropertiesService.getScriptProperties().deleteProperty(_SOLO_LECTURA_PROP);
+  Logger.log('🔓 RCE escribe de nuevo desde ' + new Date() + '. Los celulares mandan su cola solos en el próximo intento.');
+}
+
+function soloLecturaEstado() {
+  Logger.log(rceSoloLectura() ? '🔒 SOLO LECTURA encendido.' : '🔓 Normal: el RCE escribe.');
+}
+
+/** Acciones del PC que no escriben en la planilla clínica. Todo lo demás se frena. */
+var _RCE_ACCIONES_LECTURA = {
+  WHOAMI: true, COORD_ESTADO: true, COORD_ENTRAR: true, COORD_SALIR: true, COORD_FICHA: true,
+  COORD_SUPERVISIONES: true, COORD_ANULADOS: true,
+};
+function _soloLecturaPermitePC(accion) {
+  return /^GET_/.test(String(accion || '')) || _RCE_ACCIONES_LECTURA[accion] === true;
+}
+
+/** Acciones del celular que solo leen. */
+var _MOV_ACCIONES_LECTURA = {
+  login: true, entradaHuella: true, historias: true, inventario: true, examenes: true,
+  pautaListar: true, auditoriaLeer: true,
+};
+function _soloLecturaPermiteMovil(accion) { return _MOV_ACCIONES_LECTURA[accion] === true; }
+
+var _SOLO_LECTURA_MSG = '🔒 El RCE está en solo lectura por unos minutos (cambio de servidor). Puedes mirar todo, ' +
+  'pero ahora no se guarda nada: anota lo que ibas a guardar y vuelve a intentarlo en un rato.';
 
 
 // ════════════════════════════════════════════════════════════════════
