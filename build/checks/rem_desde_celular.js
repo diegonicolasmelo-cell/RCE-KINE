@@ -147,6 +147,18 @@ si('CONFIG nace con FUENTE_REM = PARALELO desde 2026-12', /\['FUENTE_REM', 'PARA
   si('de otro episodio no entra', !_kaptusEscalaACama('4', 'pOTRO', { escala: 'MRC_SS', total: 50 }, '2026-12-09', 'CD') && T['4'].ULT_MRC === '44');
   si('fuera de rango no entra', !_kaptusEscalaACama('4', 'pQ', { escala: 'MRC_SS', total: 75 }, '2026-12-09', 'CD'));
   si('una escala sin valor en la tarjeta (VISAGE) no toca nada', !_kaptusEscalaACama('4', 'pQ', { escala: 'VISAGE', total: 3 }, '2026-12-09', 'CD'));
+
+  // Se puede corregir desde el PC; re-guardar sin cambiar el valor no repite la medición (Diego, 10-dic).
+  si('la evolución rescatada trae MRC y FSS del celular', /\['MRC_SS','fMRC','MRC-ss','interpMRC'\],\['FSS_ICU','fFSS','FSS-ICU','interpFSS'\]/.test(idx));
+  si('al guardar la evolución se pregunta si el celular ya la tiene', /if \(_evalYaDelCelular\(pidCel, p\[0\], p\[1\], fecha\)\) return;/.test(evs));
+  eval(corta(evs, '_evalYaDelCelular').replace('function _evalYaDelCelular', 'global._evalYaDelCelular = function'));
+  const EVK = [{ CODIGO: 'EVALUACION', PATIENT_ID: 'pQ', FECHA: '2026-12-08', ESTADO: 'vigente', DATOS_JSON: JSON.stringify({ escala: 'MRC_SS', total: 44 }) },
+               { CODIGO: 'EVALUACION', PATIENT_ID: 'pQ', FECHA: '2026-12-08', ESTADO: 'anulado', DATOS_JSON: JSON.stringify({ escala: 'FSS_ICU', total: 20 }) }];
+  global.repoLeerTodos = (h, k, val) => h === 'KAPTUS_EVENTOS' ? EVK.filter(r => String(r[k]) === String(val)) : [];
+  si('★ mismo valor que el celular ese día → no se vuelve a registrar', _evalYaDelCelular('pQ', 'MRC', '44', '2026-12-08'));
+  si('★ valor CAMBIADO en el PC → sí se registra (es una corrección)', !_evalYaDelCelular('pQ', 'MRC', '46', '2026-12-08'));
+  si('otro día → sí se registra', !_evalYaDelCelular('pQ', 'MRC', '44', '2026-12-09'));
+  si('si el celular la anuló, la del PC sí se registra', !_evalYaDelCelular('pQ', 'FSS', '20', '2026-12-08'));
 }
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallo(s)'); process.exit(1); }

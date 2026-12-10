@@ -267,6 +267,8 @@ function _evalDesdeEvolucion(evo, idCama, idEvolucion, ctx) {
   const turno = String(evo.TURNO || 'Dia');
   const hechas = [];
   const vale = function (x) { return x !== '' && x != null; };
+  let pidCel = String(evo.PATIENT_ID || '');
+  if (!pidCel) { try { pidCel = String((repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama)) || {}).PATIENT_ID || ''); } catch (e) { pidCel = ''; } }
   const pares = [
     ['MRC', evo.EVAL_T_MRC, { D: [evo.EVAL_MRC_D1, evo.EVAL_MRC_D2, evo.EVAL_MRC_D3, evo.EVAL_MRC_D4, evo.EVAL_MRC_D5, evo.EVAL_MRC_D6],
                               I: [evo.EVAL_MRC_I1, evo.EVAL_MRC_I2, evo.EVAL_MRC_I3, evo.EVAL_MRC_I4, evo.EVAL_MRC_I5, evo.EVAL_MRC_I6] }],
@@ -283,6 +285,9 @@ function _evalDesdeEvolucion(evo, idCama, idEvolucion, ctx) {
     const ya = repoLeerTodos('EVALUACIONES', 'ID_EVOLUCION', String(idEvolucion))
       .some(function (e) { return e.ESCALA === p[0] && !esVerdadero(e.ANULADA) && String(e.TOTAL) === String(p[1]); });
     if (ya) return;
+    // 10-dic-2026 (Diego: «rescato evolución pero no guardo nuevamente a no ser que sea un cambio en valores»): si es
+    // el MISMO valor que se midió en el celular ese día, la medición ya está (es del celular) y no se repite.
+    if (_evalYaDelCelular(pidCel, p[0], p[1], fecha)) return;
     const r = _evalRegistrarInterno({ idCama: idCama, escala: p[0], total: p[1], items: p[2], firma: firma,
                                       fecha: fecha, turno: turno, origen: 'turno', idEvolucion: idEvolucion }, ctx);
     if (r && !r.error) hechas.push(p[0]);
@@ -290,6 +295,19 @@ function _evalDesdeEvolucion(evo, idCama, idEvolucion, ctx) {
   try { if (_cultivoALaSerie(evo, idCama, idEvolucion, firma, fecha, turno, ctx)) hechas.push('CULTIVO'); }
   catch (e) { console.warn('cultivo a la serie:', e.message); }
   return hechas;
+}
+
+/** ¿El celular ya midió esta escala con este mismo valor ese día, para este episodio? (evento vigente) */
+function _evalYaDelCelular(pid, escala, total, fecha) {
+  if (!pid) return false;
+  try {
+    return repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', pid).some(function (f) {
+      if (String(f.CODIGO) !== 'EVALUACION' || String(f.ESTADO || '') === 'anulado') return false;
+      if (String(f.FECHA || '').slice(0, 10) !== String(fecha).slice(0, 10)) return false;
+      let d = {}; try { d = JSON.parse(String(f.DATOS_JSON || '') || '{}'); } catch (e) { return false; }
+      return _evalEscala(d.escala) === escala && parseFloat(String(d.total).replace(',', '.')) === parseFloat(String(total).replace(',', '.'));
+    });
+  } catch (e) { return false; }
 }
 
 /**

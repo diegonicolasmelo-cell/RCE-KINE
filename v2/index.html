@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.30-escalas-desde-celular">
+<meta name="rce-version" content="7.31-escalas-corregibles-pc">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5799,7 +5799,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.30-escalas-desde-celular]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.31-escalas-corregibles-pc]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -8177,6 +8177,14 @@ function _kaptusEventosAlFormulario(k){
     const t=Number((s5q.datos||{}).total);
     if(!isNaN(t) && opcion('fS5Q', t>=3?'gte3':'lt3')){ marca('fS5Q'); hecho.push('S5Q '+t+'/5'); try{ autoCoopera(); }catch(e){} }
   }
+  // 10-dic-2026 (Diego: «capturo, miro y edito siempre y cuando sea necesario»): la MRC y la FSS medidas en el
+  // celular llegan al formulario para verlas y, si hace falta, corregirlas en el PC. Lo ya escrito en el PC manda.
+  // Si se guarda sin cambiar el valor, el servidor no la vuelve a registrar (es la misma medición del celular).
+  [['MRC_SS','fMRC','MRC-ss','interpMRC'],['FSS_ICU','fFSS','FSS-ICU','interpFSS']].forEach(([esc,id,lbl,fn])=>{
+    const e=evs.filter(x=>x.codigo==='EVALUACION' && String((x.datos||{}).escala||'')===esc).pop();
+    const t=e && (e.datos||{}).total; if(t===undefined||t===null||t===''||!$(id)||v(id)) return;
+    $(id).value=String(t); marca(id); try{ window[fn](); }catch(x){} hecho.push(lbl+' '+t);
+  });
   if(cam && !v('fCAMICU')){
     const t=(cam.datos||{}).total, val=(t===1||t==='1')?'pos':(t===0||t==='0')?'neg':'ne';
     if(opcion('fCAMICU',val)){ marca('fCAMICU'); hecho.push('CAM-ICU '+(val==='pos'?'(+)':val==='neg'?'(−)':'no evaluable')); }
