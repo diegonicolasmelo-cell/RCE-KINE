@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.26-intubacion-ingreso">
+<meta name="rce-version" content="7.27-rem-paralelo">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -2899,6 +2899,8 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
       <!-- 🔎 CONCILIACIÓN (30-ago-2026, pedido de Diego): de qué está hecha
            cada cifra. No cambia ningún cálculo — lista las filas que la
            componen para poder ponerlas al lado del REM de papel. -->
+      <!-- 📱 REM en paralelo (10-dic-2026): evolución y celular lado a lado, con las diferencias. -->
+      <div id="remParalelo" class="hidden" style="margin-top:12px;"></div>
       <div id="remConcil" class="hidden" style="margin-top:12px;"></div>
     </details>
     <!-- Control de calidad del registro (pacientes ingresados) -->
@@ -5804,7 +5806,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.26-intubacion-ingreso]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.27-rem-paralelo]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -22382,13 +22384,66 @@ function generarREMui(){
   const m=v('remMes');
   if(!m){ toast('Elige el mes del informe.'); return; }
   if($('remOut').textContent.indexOf('⏳')===0) return;   // H13: ya hay una generación en curso
+  // 10-dic-2026 (Diego): el REM lo generan solo los coordinadores (DMV, MFB, MCC), con su clave.
+  const tk=(typeof COORD_TK!=='undefined'&&COORD_TK)||'';
+  if(!tk){ $('remOut').textContent='🔐 El REM lo generan solo los coordinadores. Entra con tu clave en la pestaña 🔐 COORDINACIÓN y vuelve aquí.'; hide('remConcil'); hide('remParalelo'); return; }
   const [anio,mes]=m.split('-');
   $('remOut').textContent='⏳ Generando informe…';
-  gs('GENERAR_REM',{anio,mes}, d=>{
+  gs('GENERAR_REM',{anio,mes,coordToken:tk}, d=>{
     $('remOut').textContent=(d&&d.textoREM)||'Sin datos para el período.';
     $('remCopy').disabled=false;
+    remParalelo(d&&d.paralelo, d&&d.fuente);
     remConciliacion(d&&d.detalle);
-  }, e=>{ $('remOut').textContent='❌ '+e; hide('remConcil'); });
+  }, e=>{ $('remOut').textContent='❌ '+e; hide('remConcil'); hide('remParalelo');
+    if(/sesión/i.test(String(e))){ try{ COORD_TK=null; }catch(x){} } });
+}
+
+/* ── 📱 REM EN PARALELO (10-dic-2026, PRD_REM_DESDE_EL_CELULAR) ──────────────
+   Diciembre se cuenta dos veces: desde la evolución (lo oficial de hoy) y desde
+   el celular. Dos columnas y, casilla por casilla, las filas que no cuadran.
+   Solo muestra: el interruptor es CONFIG.FUENTE_REM. */
+const REM_PAR_FILAS=[
+  ['ingresos','Ingresos'],['egresosAlta','Egresos por alta'],['egresosFallecimiento','Egresos por fallecimiento'],
+  ['evalInicial','B.2 Evaluación inicial'],['evalIntermedia','B.3 Evaluación intermedia'],['sesiones','B.4 Sesiones (KTR+KTM)'],
+  ['sumKTR','KTR'],['sumKTM','KTM'],['turnosEMS','EMS'],['turnosIMT','IMT (102501)'],['turnosEdu','Educación'],
+  ['pto','PTO (1010922)'],['asistenciasVA','Asistencias vía aérea (601171)'],
+];
+function remParalelo(par, fuente){
+  const cont=$('remParalelo'); if(!cont) return;
+  if(!par||!par.evolucion||!par.celular){ hide('remParalelo'); return; }
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const _dm=f=>{ const s=String(f||'').slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.slice(8,10)+'-'+s.slice(5,7):(s||'—'); };
+  const td='padding:4px 8px;border-bottom:1px solid #eef2f7;';
+  const filas=REM_PAR_FILAS.map(([k,t])=>{
+    const a=Number(par.evolucion[k]||0), b=Number(par.celular[k]||0), d=b-a;
+    return `<tr${d?' style="background:#fffbeb;"':''}><td style="${td}">${esc(t)}</td>
+      <td style="${td}text-align:center;">${a}</td><td style="${td}text-align:center;font-weight:800;">${b}</td>
+      <td style="${td}text-align:center;color:${d?'#b45309':'#16a34a'};font-weight:700;">${d?(d>0?'+':'')+d:'='}</td></tr>`;
+  }).join('');
+  const dif=par.diferencias||{};
+  const bloques=Object.keys(dif).map(k=>{
+    const b=dif[k]; if(!b||!b.n) return '';
+    return `<details style="border:1px solid var(--border);border-radius:8px;margin-bottom:7px;background:#fff;">
+      <summary style="cursor:pointer;padding:8px 11px;font-size:.78rem;font-weight:800;">${esc(b.titulo)} <span style="color:#b45309;">· ${b.n} sin cuadrar</span></summary>
+      <div style="padding:0 11px 10px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.74rem;">
+        <tr><th style="text-align:left;${td}">Cama</th><th style="text-align:left;${td}">Paciente</th><th style="text-align:left;${td}">Fecha</th>
+          <th style="${td}">Evolución</th><th style="${td}">Celular</th><th style="text-align:left;${td}">Lo que hay en el celular</th></tr>
+        ${b.filas.map(f=>`<tr><td style="${td}">${esc(f.cama)||'—'}</td><td style="${td}">${esc(f.nombre)}</td>
+          <td style="${td}white-space:nowrap;">${_dm(f.fecha)}${f.turno?' '+esc(f.turno):''}</td>
+          <td style="${td}text-align:center;">${f.evolucion}</td><td style="${td}text-align:center;font-weight:800;">${f.celular}</td>
+          <td style="${td}">${esc(f.porque)}</td></tr>`).join('')}
+      </table>${b.recortada?`<div style="font-size:.7rem;color:var(--muted);margin-top:6px;">Se muestran las primeras ${b.filas.length} de ${b.n}.</div>`:''}</div></details>`;
+  }).join('');
+  const avisos=(par.avisos||[]).map(a=>`<div style="font-size:.72rem;color:#b45309;margin-top:6px;">⚠️ ${esc(a)}</div>`).join('');
+  cont.innerHTML=`<div style="border:1px solid #bfdbfe;background:#f8fbff;border-radius:10px;padding:10px 12px;">
+    <div style="font-size:.82rem;font-weight:800;margin-bottom:4px;">📱 REM en paralelo · evolución y celular</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:8px;">${fuente==='CELULAR'?'Este mes el REM oficial ya sale del <b>celular</b>.':'El REM oficial de este mes sigue saliendo de la <b>evolución</b>.'} Las filas en amarillo no cuadran; ábrelas abajo para ver cama, paciente y turno.</div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.76rem;background:#fff;">
+      <tr><th style="text-align:left;${td}">Casilla</th><th style="${td}">Evolución</th><th style="${td}">Celular</th><th style="${td}">Diferencia</th></tr>
+      ${filas}</table></div>${avisos}
+    ${bloques?`<div style="font-size:.78rem;font-weight:800;margin:10px 0 6px;">Dónde no cuadran</div>${bloques}`:'<div style="font-size:.74rem;color:#16a34a;margin-top:8px;">✅ Todo cuadra fila por fila.</div>'}
+  </div>`;
+  show('remParalelo');
 }
 
 /* ── 🔎 CONCILIACIÓN DEL REM ──────────────────────────────────────────────

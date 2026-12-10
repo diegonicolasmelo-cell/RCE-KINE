@@ -13697,6 +13697,227 @@ function _remDetalle() {
   };
 }
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   📱 REM DESDE EL CELULAR (10-dic-2026, PRD_REM_DESDE_EL_CELULAR.md, etapa 2)
+   Diego: «todos ocupan el celular»; desde el cambio cuenta SOLO el celular.
+   Diciembre corre EN PARALELO: el REM oficial sigue saliendo de la evolución y
+   al lado van las cifras del celular con la lista de diferencias.
+   · CONFIG.FUENTE_REM = EVOLUCION | PARALELO | CELULAR (nace PARALELO).
+   · CONFIG.FUENTE_REM_DESDE = '2026-12': los meses anteriores salen SIEMPRE de
+     la evolución, tal cual (no-objetivo N2).
+   Reglas (Diego, 10-dic): 1 control = 1 KTR · KTM = terapia física realizada ·
+   EMS, IMT y educación = turnos con ese evento · PTO = primera terapia física
+   nivel ≥ 4 del episodio · evaluación intermedia = solo escalas formales (MRC,
+   FSS, CPAx, dinamometría), 1 por paciente y día, sin el día del ingreso ·
+   601171 = intubación + reintubación + inicio de VNI + cambio de cánula ·
+   desvinculación y reconexión NO cuentan · lo anulado no cuenta.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/** Qué fuente manda en ese mes. */
+function _remFuente(prefijo) {
+  const cfg = function (k, d) { try { return String(leerConfig(k, d) || d).trim(); } catch (e) { return d; } };
+  const f = cfg('FUENTE_REM', 'PARALELO').toUpperCase();
+  const desde = cfg('FUENTE_REM_DESDE', '2026-12').slice(0, 7);
+  if (String(prefijo) < desde) return 'EVOLUCION';
+  return f === 'CELULAR' || f === 'EVOLUCION' ? f : 'PARALELO';
+}
+
+/** Acumulador «casilla → llave → cuántas», con cama y fecha para mostrar la llave. */
+function _remClaves() {
+  const d = {};
+  return {
+    add: function (casilla, llave, n, info) {
+      if (!(n > 0)) return;
+      const c = (d[casilla] = d[casilla] || {});
+      const x = (c[llave] = c[llave] || { n: 0, pid: '', cama: '', fecha: '', turno: '', porque: [] });
+      x.n += n;
+      if (info) {
+        ['pid', 'cama', 'fecha', 'turno'].forEach(function (k) { if (info[k] && !x[k]) x[k] = String(info[k]); });
+        if (info.porque && x.porque.indexOf(info.porque) === -1) x.porque.push(info.porque);
+      }
+    },
+    tabla: function () { return d; },
+  };
+}
+
+/** Escalas formales que cuentan como evaluación intermedia (Diego, 10-dic: «solo las formales»). */
+var _REM_ESCALAS_FORMALES = { MRC: true, MRCSS: true, FSS: true, FSSICU: true, CPAX: true, DINAMO: true, DINAMOMETRIA: true };
+function _remEscalaFormal(x) { return _REM_ESCALAS_FORMALES[String(x || '').toUpperCase().replace(/[^A-Z]/g, '')] === true; }
+
+/**
+ * Las cifras del REM leídas del celular (KAPTUS_CONTROLES / KAPTUS_EVENTOS) y del episodio.
+ * c: { prefijo, enMes, fIngresoPid, pacAttr, cero }
+ * Devuelve { of: cifras con el mismo forro que la evolución, K: claves por casilla, avisos: [] }.
+ */
+function _remDesdeCelular(c) {
+  const enMes = c.enMes, cero = c.cero, K = _remClaves(), avisos = [];
+  const sumar = function (o, pid, n) {
+    const p = c.pacAttr[pid] || {}, rg = _remRango(p.edad), sx = p.sexo;
+    o.T += n; if (sx) o[sx] += n; if (rg && sx) o[rg + sx] += n;
+  };
+  const parse = function (x) { if (x && typeof x === 'object') return x; try { return JSON.parse(x || '') || {}; } catch (e) { return {}; } };
+  const leer = function (hoja) { try { return repoLeerTodos(hoja); } catch (e) { return []; } };
+  // Solo episodios reales (cama o archivo): un control de las camas de prueba no tiene ficha.
+  const conocido = {};
+  Object.keys(c.fIngresoPid).forEach(function (pid) { conocido[pid] = true; });
+  Object.keys(c.pacAttr).forEach(function (pid) { if (pid) conocido[pid] = true; });
+  let sinFicha = 0;
+  const vale = function (f) {
+    if (String(f.ESTADO || '') === 'anulado') return false;
+    const pid = String(f.PATIENT_ID || '');
+    if (!pid) return false;
+    if (!conocido[pid]) { if (enMes(f.FECHA)) sinFicha++; return false; }
+    return true;
+  };
+  const controles = leer('KAPTUS_CONTROLES').filter(vale);
+  const eventos = leer('KAPTUS_EVENTOS').filter(vale);
+  const inf = function (f, porque) { return { pid: String(f.PATIENT_ID), cama: String(f.ID_CAMA || ''), fecha: _statISO(f.FECHA), turno: String(f.TURNO || ''), porque: porque }; };
+  const llaveT = function (f) { return String(f.PATIENT_ID) + '|' + String(f.TURNO_KEY || ''); };
+  const llaveD = function (f) { return String(f.PATIENT_ID) + '|' + _statISO(f.FECHA); };
+
+  // ── Ingresos = episodios con fecha de ingreso en el mes (1 por paciente) · evaluación inicial = ingresos ──
+  const ingTotal = cero(), ingPorDiag = {}, evalIni = cero(), diaIngreso = {};
+  _REM_DIAGS.forEach(function (d) { ingPorDiag[d] = cero(); });
+  Object.keys(c.fIngresoPid).forEach(function (pid) {
+    const f = _statISO(c.fIngresoPid[pid]);
+    if (!enMes(f)) return;
+    const p = c.pacAttr[pid] || {};
+    const dg = _REM_DIAGS.indexOf(p.diag) >= 0 ? p.diag : 'Otros';
+    sumar(ingTotal, pid, 1); sumar(ingPorDiag[dg], pid, 1); sumar(evalIni, pid, 1);
+    diaIngreso[pid + '|' + f] = true;
+    K.add('ingresos', pid, 1, { pid: pid, fecha: f, porque: 'fecha de ingreso del episodio' });
+  });
+  const nIngresos = ingTotal.T;
+
+  // ── Sesiones: cada control vigente = 1 KTR ──
+  const sesiones = cero(), pacIMT = {};
+  let sumKTR = 0, sumKTM = 0, turnosIMT = 0, turnosEMS = 0, turnosEdu = 0;
+  controles.filter(function (f) { return enMes(f.FECHA); }).forEach(function (f) {
+    const pid = String(f.PATIENT_ID);
+    sumKTR++; sumar(sesiones, pid, 1);
+    K.add('ktr', llaveT(f), 1, inf(f, 'control ' + String(f.HORA_TOMA || '').slice(11, 16)));
+  });
+
+  // ── Eventos del mes ──
+  const yaIMT = {}, yaEMS = {}, yaEdu = {};
+  const evMes = eventos.filter(function (f) { return enMes(f.FECHA); });
+  evMes.forEach(function (f) {
+    const cod = String(f.CODIGO || ''), d = parse(f.DATOS_JSON), pid = String(f.PATIENT_ID), lt = llaveT(f);
+    const hora = String(f.HORA || '').slice(11, 16);
+    if (cod === 'KTM') {
+      if (d.realizada === false) return;
+      sumKTM++; sumar(sesiones, pid, 1);
+      K.add('ktm', lt, 1, inf(f, 'terapia física ' + hora + (d.nivel ? ' nivel ' + d.nivel : '')));
+      if (d.ems === true && !yaEMS[lt]) { yaEMS[lt] = true; turnosEMS++; K.add('ems', lt, 1, inf(f, 'terapia física con EMS ' + hora)); }
+    } else if (cod === 'IMT') {
+      if (d.realizada === false || yaIMT[lt]) return;
+      yaIMT[lt] = true; turnosIMT++; pacIMT[pid] = true; K.add('imt', lt, 1, inf(f, 'IMT ' + hora));
+    } else if (cod === 'EDUCACION') {
+      if (d.realizada === false || yaEdu[lt]) return;
+      yaEdu[lt] = true; turnosEdu++; K.add('educacion', lt, 1, inf(f, 'educación ' + hora));
+    }
+  });
+
+  // ── Evaluación intermedia: escalas formales del celular y de la tarjeta del PC ──
+  const evalInt = cero(), diasEval = {};
+  const evalDia = function (pid, dia, cama, porque) {
+    const key = pid + '|' + dia;
+    if (diaIngreso[key] || diasEval[key]) return;
+    diasEval[key] = true; sumar(evalInt, pid, 1);
+    K.add('evalIntermedia', key, 1, { pid: pid, cama: cama, fecha: dia, porque: porque });
+  };
+  evMes.filter(function (f) { return String(f.CODIGO) === 'EVALUACION'; }).forEach(function (f) {
+    const d = parse(f.DATOS_JSON);
+    if (_remEscalaFormal(d.escala)) evalDia(String(f.PATIENT_ID), _statISO(f.FECHA), String(f.ID_CAMA || ''), 'escala ' + String(d.escala));
+  });
+  // La tarjeta del PC (🧪 escalas) es medición directa, no la evolución: cuenta igual. Las de ORIGEN «turno»
+  // salieron del formulario de la evolución y no son del celular.
+  leer('EVALUACIONES').forEach(function (f) {
+    if (esVerdadero(f.ANULADA) || String(f.ORIGEN || '') === 'turno' || !enMes(f.FECHA)) return;
+    const pid = String(f.PATIENT_ID || '');
+    if (!conocido[pid] || !_remEscalaFormal(f.ESCALA)) return;
+    evalDia(pid, _statISO(f.FECHA), String(f.ID_CAMA || ''), 'escala ' + String(f.ESCALA) + ' (tarjeta del PC)');
+  });
+
+  // ── PTO: primera terapia física nivel ≥ 4 del episodio (todos los meses), si cae en este ──
+  const primera = {};
+  eventos.forEach(function (f) {
+    if (String(f.CODIGO) !== 'KTM') return;
+    const d = parse(f.DATOS_JSON);
+    if (d.realizada === false || !(parseInt(d.nivel, 10) >= 4)) return;
+    const pid = String(f.PATIENT_ID), h = String(f.HORA || '');
+    if (!primera[pid] || h < primera[pid].HORA) primera[pid] = f;
+  });
+  let nPTO = 0;
+  Object.keys(primera).forEach(function (pid) {
+    const f = primera[pid];
+    if (!enMes(f.FECHA)) return;
+    nPTO++; K.add('pto', pid, 1, inf(f, 'primera terapia física nivel ' + parse(f.DATOS_JSON).nivel));
+  });
+
+  // ── 601171: intubación + reintubación + cambio de cánula + inicio de VNI ──
+  const va = { intub: 0, reintub: 0, vni: 0, canula: 0 };
+  const NOMBRE_VA = { INTUBACION: ['intub', 'intubación'], REINTUBACION: ['reintub', 'reintubación'], CAMBIO_CANULA: ['canula', 'cambio de cánula'] };
+  evMes.forEach(function (f) {
+    const x = NOMBRE_VA[String(f.CODIGO)];
+    if (!x) return;
+    va[x[0]]++; K.add('asistenciasVA', llaveD(f), 1, inf(f, x[1] + ' ' + String(f.HORA || '').slice(11, 16)));
+  });
+  // Inicio de VNI: control en soporte VNI cuyo control anterior del episodio no lo estaba. El celular ya traduce
+  // S/T o CPAP con TQT a «VM» (no es VNI), así que la regla de la vía (Diego, 10-dic) viene resuelta del celular.
+  const porPac = {};
+  controles.forEach(function (f) { const pid = String(f.PATIENT_ID); (porPac[pid] = porPac[pid] || []).push(f); });
+  Object.keys(porPac).forEach(function (pid) {
+    let prev = '';
+    porPac[pid].sort(function (a, b) { return String(a.HORA_TOMA).localeCompare(String(b.HORA_TOMA)); }).forEach(function (f) {
+      const sop = String(parse(f.DATOS_JSON).VENT_SOPORTE || '');
+      if (!sop) return;   // un control sin soporte anotado no corta la racha
+      if ((sop === 'VNI' || sop === 'VMNI') && prev !== 'VNI' && prev !== 'VMNI' && enMes(f.FECHA)) {
+        va.vni++; K.add('asistenciasVA', llaveD(f), 1, inf(f, 'inicio de VNI ' + String(f.HORA_TOMA || '').slice(11, 16)));
+      }
+      prev = sop;
+    });
+  });
+  const nAsistVA = va.intub + va.reintub + va.vni + va.canula;
+
+  if (sinFicha) avisos.push(sinFicha + ' registro(s) del celular sin ficha en el RCE (camas de prueba u otro episodio): no cuentan.');
+  return {
+    of: { ingTotal: ingTotal, ingPorDiag: ingPorDiag, evalIni: evalIni, evalInt: evalInt, sesiones: sesiones,
+      sumKTR: sumKTR, sumKTM: sumKTM, turnosIMT: turnosIMT, turnosEMS: turnosEMS, turnosEdu: turnosEdu,
+      nPTO: nPTO, nAsistVA: nAsistVA, nIngresos: nIngresos, benefIMT: Object.keys(pacIMT).length, va: va },
+    K: K, avisos: avisos,
+  };
+}
+
+/** Las casillas que se comparan, con su nombre de pantalla. */
+var _REM_PARALELO_CASILLAS = [
+  ['ingresos', 'Ingresos'], ['evalIntermedia', 'B.3 Evaluación intermedia'], ['ktr', 'KTR (terapia respiratoria)'],
+  ['ktm', 'KTM (ejercicios terapéuticos)'], ['ems', 'EMS (fisioterapia)'], ['imt', 'IMT (102501)'],
+  ['educacion', 'Educación'], ['pto', 'PTO (1010922)'], ['asistenciasVA', 'Asistencias vía aérea (601171)'],
+];
+
+/** Fila por fila: dónde la evolución y el celular no cuentan lo mismo. Sin RUT. */
+function _remDiferencias(pc, cel, nom, tope) {
+  const out = {};
+  _REM_PARALELO_CASILLAS.forEach(function (cs) {
+    const a = pc[cs[0]] || {}, b = cel[cs[0]] || {}, filas = [];
+    const llaves = {};
+    Object.keys(a).forEach(function (k) { llaves[k] = true; });
+    Object.keys(b).forEach(function (k) { llaves[k] = true; });
+    Object.keys(llaves).forEach(function (k) {
+      const x = a[k] || { n: 0 }, y = b[k] || { n: 0 };
+      if (x.n === y.n) return;
+      const ref = y.n ? y : x;
+      filas.push({ cama: ref.cama || x.cama || '', nombre: nom(ref.pid || x.pid || ''), fecha: ref.fecha || x.fecha || '',
+        turno: ref.turno || x.turno || '', evolucion: x.n, celular: y.n,
+        porque: (y.porque || []).join(' · ') || 'nada en el celular' });
+    });
+    filas.sort(function (p, q) { return String(p.fecha).localeCompare(String(q.fecha)) || String(p.cama).localeCompare(String(q.cama)); });
+    out[cs[0]] = { titulo: cs[1], n: filas.length, filas: filas.slice(0, tope || 300), recortada: filas.length > (tope || 300) };
+  });
+  return out;
+}
+
 function generarREM(anio, mes, ctx) {
   try {
     anio = String(anio || '').trim(); mes = String(mes || '').trim();
@@ -13735,6 +13956,9 @@ function generarREM(anio, mes, ctx) {
     todasEvos.forEach(e => { if (e.PATIENT_ID && e.PAC_NOMBRE && !nombrePid[String(e.PATIENT_ID)]) nombrePid[String(e.PATIENT_ID)] = e.PAC_NOMBRE; });
     const _nom = pid => String(nombrePid[String(pid)] || '(sin nombre)');
     const DET = _remDetalle();
+    // 📱 Lo mismo, casilla por casilla y con su llave (paciente|turno o paciente|día), para la lista de
+    // diferencias del REM en paralelo (PRD_REM_DESDE_EL_CELULAR). No cambia ninguna cifra.
+    const PCK = _remClaves();
 
     // ── Sección A: ingresos del mes ──
     // Un ES_INGRESO cuenta como ingreso DEL MES solo si el episodio empezó dentro
@@ -13761,6 +13985,7 @@ function generarREM(anio, mes, ctx) {
       cama: '', nombre: _nom(pid), fecha: ingresosFuera[pid],
       porque: 'marcado como ingreso, pero su episodio empezó antes del mes' }));
     const nIngresos = Object.keys(ingresosPids).length;
+    Object.keys(ingresosPids).forEach(pid => PCK.add('ingresos', pid, 1, { pid: pid, fecha: _statISO(fIngresoPid[pid] || '') }));
 
     // matriz diagnóstico × sexo × rango (+ totales)
     const cero = () => { const o = { T: 0, H: 0, M: 0 }; _REM_RANGOS.forEach(r => { o[r + 'H'] = 0; o[r + 'M'] = 0; }); return o; };
@@ -13820,6 +14045,7 @@ function generarREM(anio, mes, ctx) {
       const cuales = _REM_EVAL_CAMPOS.filter(c => String(e[c] === undefined ? '' : e[c]).trim() !== '');
       if (!cuales.length) return;
       diasEvaluados[key] = true;
+      PCK.add('evalIntermedia', key, 1, { pid: pid, cama: String(e.ID_CAMA || ''), fecha: dia });
       const p = pacAttr[pid] || {}, rg = _remRango(p.edad), sx = p.sexo;
       evalInt.T++; if (sx) evalInt[sx]++; if (rg && sx) evalInt[rg + sx]++;
       // QUÉ medición la hizo contar: si el papel cuenta otra cosa —o cuenta por
@@ -13855,6 +14081,10 @@ function generarREM(anio, mes, ctx) {
       if (esVerdadero(e.KTM_EMS)) turnosEMS++;
       if (esVerdadero(e.EDU_REALIZADA)) turnosEdu++;
       sumKTR += ktr; sumKTM += ktm;
+      { const k = pid + '|' + String(e.TURNO_KEY || ''), inf = { pid: pid, cama: String(e.ID_CAMA || ''), fecha: _statISO(e.FECHA), turno: String(e.TURNO || '') };
+        PCK.add('ktr', k, ktr, inf); PCK.add('ktm', k, ktm, inf);
+        PCK.add('imt', k, esVerdadero(e.KTM_IMT) ? 1 : 0, inf); PCK.add('ems', k, esVerdadero(e.KTM_EMS) ? 1 : 0, inf);
+        PCK.add('educacion', k, esVerdadero(e.EDU_REALIZADA) ? 1 : 0, inf); }
       const n = ktr + ktm;
       if (n > 0) {
         pacSes[pid] = true;
@@ -13871,6 +14101,7 @@ function generarREM(anio, mes, ctx) {
       if (!primeraBip[pid] || f < primeraBip[pid]) primeraBip[pid] = f;
     });
     const nPTO = Object.keys(primeraBip).filter(pid => primeraBip[pid].indexOf(prefijo) === 0).length;
+    Object.keys(primeraBip).filter(pid => primeraBip[pid].indexOf(prefijo) === 0).forEach(pid => PCK.add('pto', pid, 1, { pid: pid, fecha: primeraBip[pid] }));
 
     // ── Códigos: 601171 asistencias de vía aérea ──
     const nIntub = evoMes.filter(e => esVerdadero(e.INTUB_OCURRIO)).length;
@@ -13878,11 +14109,16 @@ function generarREM(anio, mes, ctx) {
     const nCanula = evoMes.filter(e => esVerdadero(e.TQT_CAMBIO)).length;
     evoMes.forEach(e => {
       const pid = String(e.PATIENT_ID || '');
+      const _va = { pid: pid, cama: String(e.ID_CAMA || ''), fecha: _statISO(e.FECHA) };
+      if (esVerdadero(e.INTUB_OCURRIO)) PCK.add('asistenciasVA', pid + '|' + _va.fecha, 1, _va);
+      if (esVerdadero(e.TQT_CAMBIO)) PCK.add('asistenciasVA', pid + '|' + _va.fecha, 1, _va);
       if (esVerdadero(e.INTUB_OCURRIO)) DET.add('asistenciasVA', { cama: String(e.ID_CAMA || ''),
         nombre: _nom(pid), fecha: _statISO(e.FECHA), porque: 'intubación' + (e.INTUB_HORA ? ' ' + e.INTUB_HORA : '') });
       if (esVerdadero(e.TQT_CAMBIO)) DET.add('asistenciasVA', { cama: String(e.ID_CAMA || ''),
         nombre: _nom(pid), fecha: _statISO(e.FECHA), porque: 'cambio de cánula de TQT' });
     });
+    repoLeerTodos('REINTUBACIONES').filter(r => enMes(r.FECHA)).forEach(r => PCK.add('asistenciasVA', String(r.PATIENT_ID || '') + '|' + _statISO(r.FECHA), 1,
+      { pid: String(r.PATIENT_ID || ''), cama: String(r.ID_CAMA || ''), fecha: _statISO(r.FECHA) }));
     repoLeerTodos('REINTUBACIONES').filter(r => enMes(r.FECHA)).forEach(r => DET.add('asistenciasVA', {
       cama: String(r.ID_CAMA || ''), nombre: _nom(r.PATIENT_ID), fecha: _statISO(r.FECHA),
       porque: 'reintubación' + (r.HORA ? ' ' + r.HORA : '') }));
@@ -13902,6 +14138,7 @@ function generarREM(anio, mes, ctx) {
         const sop = String(e.VENT_SOPORTE || '');
         if (_esVNI(sop) && !_esVNI(prev) && enMes(e.FECHA)) {
           nVMNIini++;
+          PCK.add('asistenciasVA', pid + '|' + _statISO(e.FECHA), 1, { pid: pid, cama: String(e.ID_CAMA || ''), fecha: _statISO(e.FECHA) });
           DET.add('asistenciasVA', { cama: String(e.ID_CAMA || ''), nombre: _nom(pid),
             fecha: _statISO(e.FECHA), porque: 'inicio de VNI' });
         }
@@ -13909,6 +14146,17 @@ function generarREM(anio, mes, ctx) {
       });
     });
     const nAsistVA = nIntub + nReintub + nVMNIini + nCanula;
+
+    // ── 📱 REM desde el celular: en paralelo (diciembre) o como fuente (PRD_REM_DESDE_EL_CELULAR) ──
+    const fuente = _remFuente(prefijo);
+    const CEL = fuente === 'EVOLUCION' ? null
+      : _remDesdeCelular({ prefijo: prefijo, enMes: enMes, fIngresoPid: fIngresoPid, pacAttr: pacAttr, cero: cero });
+    const EVO = { ingTotal: ingTotal, ingPorDiag: ingPorDiag, evalIni: evalIni, evalInt: evalInt, sesiones: sesiones,
+      sumKTR: sumKTR, sumKTM: sumKTM, turnosIMT: turnosIMT, turnosEMS: turnosEMS, turnosEdu: turnosEdu,
+      nPTO: nPTO, nAsistVA: nAsistVA, nIngresos: nIngresos, benefIMT: Object.keys(pacIMT).length,
+      va: { intub: nIntub, reintub: nReintub, vni: nVMNIini, canula: nCanula } };
+    // OF = lo que va a la hoja oficial, al texto y a ESTADISTICAS_REM. Egresos: los mismos en las dos (el archivo).
+    const OF = fuente === 'CELULAR' ? CEL.of : EVO;
 
     /* ── Fuera del REM, pero pedido en la misma conversación (Diego, 30-ago):
        las EXTUBACIONES —donde «sin condiciones» no cuenta como extubación
@@ -13947,9 +14195,9 @@ function generarREM(anio, mes, ctx) {
       _REM_RANGOS.forEach((r, i) => { setC(fila, 7 + i * 2, o[r + 'H']); setC(fila, 8 + i * 2, o[r + 'M']); });
       setC(fila, 36, o.T);
     };
-    filaA(_REM_POS.totalIng, ingTotal);
-    filaA(_REM_POS.pti, ingTotal);   // atención cerrada: todos los ingresos con PTI
-    Object.keys(_REM_POS.diag).forEach(d => filaA(_REM_POS.diag[d], ingPorDiag[d]));
+    filaA(_REM_POS.totalIng, OF.ingTotal);
+    filaA(_REM_POS.pti, OF.ingTotal);   // atención cerrada: todos los ingresos con PTI
+    Object.keys(_REM_POS.diag).forEach(d => filaA(_REM_POS.diag[d], OF.ingPorDiag[d]));
     filaA(_REM_POS.egAlta, egAlta);
     filaA(_REM_POS.egFallece, egFallece);
 
@@ -13961,16 +14209,16 @@ function generarREM(anio, mes, ctx) {
       _REM_RANGOS.forEach((r, i) => setC(fila, 8 + i, o[r + 'H'] + o[r + 'M']));
       setC(fila, 25, o.T);
     };
-    filaB(_REM_POS.b2Kine, evalIni); filaB(_REM_POS.b2Total, evalIni);
-    filaB(_REM_POS.b3Kine, evalInt); filaB(_REM_POS.b3Total, evalInt);
-    filaB(_REM_POS.b4Kine, sesiones); filaB(_REM_POS.b4Total, sesiones);
+    filaB(_REM_POS.b2Kine, OF.evalIni); filaB(_REM_POS.b2Total, OF.evalIni);
+    filaB(_REM_POS.b3Kine, OF.evalInt); filaB(_REM_POS.b3Total, OF.evalInt);
+    filaB(_REM_POS.b4Kine, OF.sesiones); filaB(_REM_POS.b4Total, OF.sesiones);
 
     // B.6 (columna D).
-    setC(_REM_POS.b6Fisio, 4, turnosEMS);
-    setC(_REM_POS.b6Ejerc, 4, sumKTM);
-    setC(_REM_POS.b6Educ, 4, turnosEdu);
-    setC(_REM_POS.b6Resp, 4, sumKTR + turnosIMT);
-    setC(_REM_POS.b6Total, 4, turnosEMS + sumKTM + turnosEdu + sumKTR + turnosIMT);
+    setC(_REM_POS.b6Fisio, 4, OF.turnosEMS);
+    setC(_REM_POS.b6Ejerc, 4, OF.sumKTM);
+    setC(_REM_POS.b6Educ, 4, OF.turnosEdu);
+    setC(_REM_POS.b6Resp, 4, OF.sumKTR + OF.turnosIMT);
+    setC(_REM_POS.b6Total, 4, OF.turnosEMS + OF.sumKTM + OF.turnosEdu + OF.sumKTR + OF.turnosIMT);
 
     // Códigos: patrón del original → E=actividades, F=G=beneficiarios (MAI),
     // J=atención cerrada=actividades; H/I/K/L quedan en 0 como en el formulario.
@@ -13979,13 +14227,13 @@ function generarREM(anio, mes, ctx) {
       setC(fila, 5, actividades); setC(fila, 6, beneficiarios);
       setC(fila, 7, beneficiarios); setC(fila, 10, actividades);
     };
-    filaCod('601101', nIngresos, nIngresos);
-    filaCod('601104', nIngresos, nIngresos);
-    filaCod('601024', nIngresos, nIngresos);
-    filaCod('601030', nIngresos, nIngresos);
-    filaCod('102501', turnosIMT, Object.keys(pacIMT).length);
-    filaCod('1010922', nPTO, nPTO);
-    filaCod('601171', nAsistVA, nAsistVA);
+    filaCod('601101', OF.nIngresos, OF.nIngresos);
+    filaCod('601104', OF.nIngresos, OF.nIngresos);
+    filaCod('601024', OF.nIngresos, OF.nIngresos);
+    filaCod('601030', OF.nIngresos, OF.nIngresos);
+    filaCod('102501', OF.turnosIMT, OF.benefIMT);
+    filaCod('1010922', OF.nPTO, OF.nPTO);
+    filaCod('601171', OF.nAsistVA, OF.nAsistVA);
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     let hoja = ss.getSheetByName('REM_28');
@@ -14041,43 +14289,57 @@ function generarREM(anio, mes, ctx) {
 
     // ── Resumen de pantalla ──
     const L = [];
-    L.push('REM 28 · ' + nombreMes.toUpperCase());
+    L.push('REM 28 · ' + nombreMes.toUpperCase() + (fuente === 'CELULAR' ? ' · desde el celular 📱' : ''));
     L.push('════════════════════════════════════════');
-    L.push('Ingresos (todos con PTI):        ' + nIngresos + '  (H ' + ingTotal.H + ' · M ' + ingTotal.M + ')');
-    L.push('Egresos por alta:                ' + egAlta.T + '   · fallecimiento: ' + egFallece.T);
-    L.push('B.2 Eval. inicial (kine):        ' + evalIni.T);
-    L.push('B.3 Eval. intermedia (días):     ' + evalInt.T);
-    L.push('B.4 Sesiones (KTR+KTM):          ' + sesiones.T + '  (KTR ' + sumKTR + ' + KTM ' + sumKTM + ')');
-    L.push('B.6 Fisioterapia (EMS):          ' + turnosEMS);
-    L.push('B.6 Ejercicios terapéuticos:     ' + sumKTM);
-    L.push('B.6 Educación usuario/cuidador:  ' + turnosEdu);
-    L.push('B.6 Terapia respiratoria:        ' + (sumKTR + turnosIMT) + '  (KTR ' + sumKTR + ' + IMT ' + turnosIMT + ')');
-    L.push('102501 Reeducación tos (IMT):    ' + turnosIMT);
-    L.push('1010922 PTO (1ª bipedestación):  ' + nPTO);
-    L.push('601171 Asistencias vía aérea:    ' + nAsistVA + '  (' + nIntub + ' IOT · ' + nReintub + ' reintub · ' + nVMNIini + ' VNI · ' + nCanula + ' cánula)');
+    const lineas = O => [
+      ['Ingresos (todos con PTI):        ', O.nIngresos + '  (H ' + O.ingTotal.H + ' · M ' + O.ingTotal.M + ')'],
+      ['Egresos por alta:                ', egAlta.T + '   · fallecimiento: ' + egFallece.T],
+      ['B.2 Eval. inicial (kine):        ', O.evalIni.T],
+      ['B.3 Eval. intermedia (días):     ', O.evalInt.T],
+      ['B.4 Sesiones (KTR+KTM):          ', O.sesiones.T + '  (KTR ' + O.sumKTR + ' + KTM ' + O.sumKTM + ')'],
+      ['B.6 Fisioterapia (EMS):          ', O.turnosEMS],
+      ['B.6 Ejercicios terapéuticos:     ', O.sumKTM],
+      ['B.6 Educación usuario/cuidador:  ', O.turnosEdu],
+      ['B.6 Terapia respiratoria:        ', (O.sumKTR + O.turnosIMT) + '  (KTR ' + O.sumKTR + ' + IMT ' + O.turnosIMT + ')'],
+      ['102501 Reeducación tos (IMT):    ', O.turnosIMT],
+      ['1010922 PTO (1ª bipedestación):  ', O.nPTO],
+      ['601171 Asistencias vía aérea:    ', O.nAsistVA + '  (' + O.va.intub + ' IOT · ' + O.va.reintub + ' reintub · ' + O.va.vni + ' VNI · ' + O.va.canula + ' cánula)'],
+    ];
+    lineas(OF).forEach(x => L.push(x[0] + x[1]));
+    if (fuente === 'PARALELO') {
+      L.push('');
+      L.push('📱 EN PARALELO · lo mismo contado desde el CELULAR');
+      L.push('────────────────────────────────────────');
+      lineas(CEL.of).forEach(x => L.push(x[0] + x[1]));
+      L.push('(El REM oficial de este mes sigue saliendo de la evolución; abajo, fila por fila, dónde no cuadran.)');
+    }
+    if (CEL && CEL.avisos.length) CEL.avisos.forEach(a => L.push('⚠️ ' + a));
     L.push('');
     L.push('✅ Hoja «REM_28» actualizada en la planilla con el detalle por sexo, edad y diagnóstico.');
     const textoREM = L.join('\n');
 
     // ── Compatibilidad: fila mensual en ESTADISTICAS_REM ──
-    const diagRemCount = {}; _REM_DIAGS.forEach(d => { if (ingPorDiag[d].T) diagRemCount[d] = ingPorDiag[d].T; });
+    const diagRemCount = {}; _REM_DIAGS.forEach(d => { if (OF.ingPorDiag[d].T) diagRemCount[d] = OF.ingPorDiag[d].T; });
     repoUpsert('ESTADISTICAS_REM', 'MES', prefijo, {
-      MES: prefijo, INGRESOS: nIngresos, DIAS_CAMA: evoMes.length,
+      MES: prefijo, INGRESOS: OF.nIngresos, DIAS_CAMA: evoMes.length,
       TURNOS_VM: turnosVM, TURNOS_KTM: turnosKTM, TURNOS_KTMC: turnosKTMC,
-      SUM_KTR: sumKTR, KTR_PROM: evoMes.length ? Math.round((sumKTR / evoMes.length) * 100) / 100 : 0,
+      SUM_KTR: OF.sumKTR, KTR_PROM: evoMes.length ? Math.round((OF.sumKTR / evoMes.length) * 100) / 100 : 0,
       DIAG_JSON: JSON.stringify(diagRemCount), TEXTO_REM: textoREM,
       GENERADO_TS: ahoraTS(), GENERADO_POR: (ctx && ctx.email) || '',
     });
 
-    return ok({
-      mesKey: prefijo, textoREM: textoREM, hoja: 'REM_28',
+    const cifras = O => ({ ingresos: O.nIngresos, egresosAlta: egAlta.T, egresosFallecimiento: egFallece.T,
+      evalInicial: O.evalIni.T, evalIntermedia: O.evalInt.T, sesiones: O.sesiones.T,
+      sumKTR: O.sumKTR, sumKTM: O.sumKTM, turnosIMT: O.turnosIMT, turnosEMS: O.turnosEMS,
+      turnosEdu: O.turnosEdu, pto: O.nPTO, asistenciasVA: O.nAsistVA });
+    return ok(Object.assign({
+      mesKey: prefijo, textoREM: textoREM, hoja: 'REM_28', fuente: fuente,
       // Conciliación: de qué está hecha cada casilla (no cambia ninguna cifra).
       detalle: DET.cerrar(300),
-      ingresos: nIngresos, egresosAlta: egAlta.T, egresosFallecimiento: egFallece.T,
-      evalInicial: evalIni.T, evalIntermedia: evalInt.T, sesiones: sesiones.T,
-      sumKTR: sumKTR, sumKTM: sumKTM, turnosIMT: turnosIMT, turnosEMS: turnosEMS,
-      turnosEdu: turnosEdu, pto: nPTO, asistenciasVA: nAsistVA,
-    });
+      // 📱 En paralelo: las dos columnas y, fila por fila, dónde no cuadran.
+      paralelo: CEL ? { evolucion: cifras(EVO), celular: cifras(CEL.of), avisos: CEL.avisos,
+        diferencias: _remDiferencias(PCK.tabla(), CEL.K.tabla(), _nom, 300) } : null,
+    }, cifras(OF)));
   } catch (e) { return err('generarREM: ' + e.message, ERR.INTERNO, e); }
 }
 

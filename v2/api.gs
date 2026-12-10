@@ -141,8 +141,12 @@ function api(accion, datos, token) {
         return _auditar(ctx, accion, () => confirmarDispositivos(datos, ctx), datos);
       case 'GUARDAR_ENTREGA_TURNO':
         return _auditar(ctx, accion, () => guardarEntregaTurno(datos, ctx), datos);
-      case 'GENERAR_REM':
-        return _auditar(ctx, accion, () => generarREM(datos.anio, datos.mes, ctx), datos);
+      case 'GENERAR_REM': {
+        // 10-dic-2026 (Diego): el REM lo generan solo los coordinadores (DMV, MFB, MCC) con su clave.
+        const _sc = coordExigirSesion(datos && datos.coordToken);
+        if (!_sc.ok) return _sc;
+        return _auditar(ctx, accion, () => generarREM(datos.anio, datos.mes, ctx), { anio: datos.anio, mes: datos.mes, firma: _sc.firma });
+      }
       case 'GUARDAR_VENTILADOR':
         return _auditar(ctx, accion, () => guardarVentilador(datos, ctx), datos);
       case 'MOVER_VENTILADOR':
