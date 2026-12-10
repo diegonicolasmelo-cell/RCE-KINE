@@ -404,7 +404,7 @@ function revisarIdentidadCama(cama, otra) {
   Logger.log('Cama ' + cama + ' · episodio ' + pid.slice(0, 8) + ' · ingreso ' + String(C.FECHA_INGRESO || '').slice(0, 10) +
     ' · el nombre de hoy ' + (norm(C.NOMBRE) && norm(C.NOMBRE) === nomOtra ? 'ES IGUAL al de la cama ' + otra : 'es distinto al de la cama ' + otra) +
     ' · RUT ' + (C.RUT && O && O.RUT && String(C.RUT) === String(O.RUT) ? 'IGUAL al de la cama ' + otra : 'distinto o vacío'));
-  var filas = repoLeerColumnas('EVOLUCIONES', ['PATIENT_ID', 'ID_CAMA', 'TURNO_KEY', 'TIMESTAMP', 'PLAN_FIRMA_KINE', 'PAC_NOMBRE'])
+  var filas = repoLeerTodos('EVOLUCIONES')
     .filter(function (e) { return String(e.PATIENT_ID) === pid; })
     .sort(function (a, b) { return String(a.TIMESTAMP).localeCompare(String(b.TIMESTAMP)); });
   var propio = filas.length ? norm(filas[0].PAC_NOMBRE) : '';
