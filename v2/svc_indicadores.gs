@@ -42,6 +42,10 @@ function calcularIndicadores(desde, hasta) {
       return err('Rango de fechas inválido.', ERR.VALIDACION);
     }
     const enR = f => { const s = _statISO(f); return s >= desde && s <= hasta; };
+    // 📱 Lo mismo por paciente y día, para la lista de diferencias con el celular (no cambia ninguna cifra).
+    const EK = {};
+    const ek = (cas, pid, fecha) => { const k = String(pid) + '|' + _statISO(fecha), c = (EK[cas] = EK[cas] || {});
+      (c[k] = c[k] || { n: 0, pid: String(pid), fecha: _statISO(fecha) }).n++; };
 
     const todasEvos = repoLeerColumnas('EVOLUCIONES', _CAMPOS_INDICADORES)
       .concat(repoLeerColumnas('EVOLUCIONES_ARCHIVO', _CAMPOS_INDICADORES));
@@ -88,11 +92,12 @@ function calcularIndicadores(desde, hasta) {
       const tipo = String(e.EXT_TIPO || '');
       const esNoche = /Noche$/i.test(String(e.TURNO_KEY || ''));
       if (NO_ES_EXTUBACION[tipo]) return;
-      if (ACCIDENTALES[tipo]) { nAutoext++; return; }
+      if (ACCIDENTALES[tipo]) { nAutoext++; ek('autoextubaciones', e.PATIENT_ID, e.FECHA); return; }
       if (!PROGRAMADAS[tipo]) return;
       extProg.push({ pid: String(e.PATIENT_ID), fecha: _statISO(e.FECHA), hora: String(e.EXT_HORA || '') });
+      ek('extubaciones', e.PATIENT_ID, e.FECHA);
       if (FUERA[tipo]) {
-        nFuera++;
+        nFuera++; ek('fueraProtocolo', e.PATIENT_ID, e.FECHA);
         const mot = String(e.EXT_MOTIVO || '').trim() || 'Sin motivo registrado';
         const m = motivosFuera[mot] = motivosFuera[mot] || { total: 0, noche: 0 };
         m.total++; if (esNoche) m.noche++;
@@ -132,13 +137,16 @@ function calcularIndicadores(desde, hasta) {
         if (h >= 0 && h <= 48 && (mejor === null || h < mejor)) mejor = h;
       });
       if (mejor === null) return;
-      mes.fra++;
+      mes.fra++; ek('fracaso', x.pid, x.fecha);
       if (mejor < 24) nPrecoz++; else nTardio++;
     });
     const nFracaso = nPrecoz + nTardio;
 
     // ── PVE, TQT, VM prolongada, atenciones ──
     const nPVE = evosR.filter(e => String(e.PVE_VAL) === 'si').length;
+    evosR.forEach(e => { if (String(e.PVE_VAL) === 'si') ek('pve', e.PATIENT_ID, e.FECHA); });
+    const reintubsR = reintubs.filter(r => enR(r.FECHA));
+    reintubsR.forEach(r => ek('reintubaciones', r.PATIENT_ID, r.FECHA));
 
     const vmDiasEpisodio = {};   // pid → Set de días con VM (episodio completo)
     todasEvos.forEach(e => {
@@ -149,6 +157,7 @@ function calcularIndicadores(desde, hasta) {
     const diasVMpreTQT = [];
     evosR.forEach(e => {
       if (!esVerdadero(e.TQT_OCURRIO)) return;
+      ek('tqt', e.PATIENT_ID, e.FECHA);
       const dias = Object.keys(vmDiasEpisodio[String(e.PATIENT_ID)] || {}).filter(d => d <= _statISO(e.FECHA)).length;
       diasVMpreTQT.push(dias);
     });
@@ -236,8 +245,10 @@ function calcularIndicadores(desde, hasta) {
     });
     tendencia.sort((a, b) => a.mes.localeCompare(b.mes));
 
-    return ok({
-      desde, hasta, diasRango,
+    // ── 📱 El celular en paralelo (o como fuente): svc_indicadores_celular.gs ──
+    const fuente = typeof _indFuente === 'function' ? _indFuente(desde, hasta) : 'EVOLUCION';
+    const CEL = fuente === 'EVOLUCION' ? null : _indicadoresDesdeCelular(desde, hasta);
+    const EVO = {
       pacienteDias: nPacDias, diasVM: nVmDias,
       extubaciones: extProg.length, fracaso: nFracaso, fracasoPrecoz: nPrecoz, fracasoTardio: nTardio,
       fracasoPct: extProg.length ? Math.round(1000 * nFracaso / extProg.length) / 10 : null,
@@ -247,7 +258,13 @@ function calcularIndicadores(desde, hasta) {
       fueraPct: extProg.length ? Math.round(1000 * nFuera / extProg.length) / 10 : null,
       motivosFuera: motivosFuera,
       pve: nPVE, pvePor100PacDia: nPacDias ? Math.round(100 * 100 * nPVE / nPacDias) / 100 : null,
-      tqt: diasVMpreTQT.length, medianaVMpreTQT: medianaTQT,
+      tqt: diasVMpreTQT.length, reintubaciones: reintubsR.length,
+    };
+    const OF = fuente === 'CELULAR' ? CEL.cifras : EVO;
+
+    return ok(Object.assign({
+      desde, hasta, diasRango,
+      medianaVMpreTQT: medianaTQT,
       ventilados: nVentilados, vmProlongada: nVMProlongada,
       vmProlongadaPct: nVentilados ? Math.round(1000 * nVMProlongada / nVentilados) / 10 : null,
       atenciones: atenciones,
@@ -263,6 +280,9 @@ function calcularIndicadores(desde, hasta) {
       egresos: egresosR.length, fallecidos: nFallecidos,
       mortalidadPct: egresosR.length ? Math.round(1000 * nFallecidos / egresosR.length) / 10 : null,
       tendencia: tendencia,
-    });
+      fuente: fuente,
+      paralelo: CEL ? { evolucion: EVO, celular: CEL.cifras, avisos: CEL.avisos,
+        diferencias: _indDiferencias(EK, CEL.K, CEL.nombres, 200) } : null,
+    }, OF));
   } catch (e) { return err('calcularIndicadores: ' + e.message, ERR.INTERNO, e); }
 }

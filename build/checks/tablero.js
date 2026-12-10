@@ -337,7 +337,13 @@ RANGOS.forEach(([etiqueta, d, h]) => {
                     // guardado en la planilla desde jul-2026 y la pestaña no
                     // miraba. Es un bloque nuevo y aditivo: ningún campo de los
                     // que ya existían se mueve (por eso sigue habiendo A/B).
-                    'obtenerStats.data.pve'];
+                    'obtenerStats.data.pve',
+                    // 10-dic-2026 · indicadores contados también desde el celular, en
+                    // paralelo (PRD_REM_DESDE_EL_CELULAR, etapa 3). Aditivo: con el rango
+                    // antes de FUENTE_REM_DESDE «paralelo» es null y las cifras de siempre
+                    // no se mueven.
+                    'calcularIndicadores.data.fuente', 'calcularIndicadores.data.paralelo',
+                    'calcularIndicadores.data.reintubaciones'];
     const ds = diferencias(a, b, fn)
       .filter(x => !NUEVOS.some(n => x === n + ': falta en el viejo'));
     if (ds.length) { difs += ds.length; ds.slice(0, 8).forEach(x => console.log('   ⚠ ' + x)); }

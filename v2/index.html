@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.27-rem-paralelo">
+<meta name="rce-version" content="7.28-indicadores-paralelo">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5806,7 +5806,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.27-rem-paralelo]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.28-indicadores-paralelo]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -22238,6 +22238,45 @@ function indCalcular(alcance){
   $('indOut').innerHTML='⏳ Calculando indicadores…';
   gs('GET_INDICADORES',{desde,hasta}, d=>indRender(d), e=>{ $('indOut').innerHTML='❌ '+e; });
 }
+/* ── 📱 INDICADORES EN PARALELO (10-dic-2026, PRD_REM_DESDE_EL_CELULAR, etapa 3) ──────────
+   Extubaciones, PVE, reintubación y fracaso contados también desde el celular, con las
+   filas que no cuadran (paciente y día). Solo muestra: el interruptor es CONFIG.FUENTE_REM. */
+const IND_PAR_FILAS=[
+  ['extubaciones','Extubaciones programadas'],['fueraProtocolo','Fuera de protocolo (sin PVE)'],
+  ['fracaso','Fracaso ≤ 48 h'],['fracasoPrecoz','· precoz &lt; 24 h'],['fracasoTardio','· tardío 24-48 h'],
+  ['autoextubaciones','Autoextubaciones'],['reintubaciones','Reintubaciones'],['pve','PVE'],['tqt','Traqueostomías'],
+  ['pacienteDias','Paciente-días'],['diasVM','Días-VM'],
+];
+function indParalelo(d){
+  const par=d&&d.paralelo; if(!par||!par.evolucion||!par.celular) return '';
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const _dm=f=>{ const s=String(f||'').slice(0,10); return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.slice(8,10)+'-'+s.slice(5,7):(s||'—'); };
+  const td='padding:4px 8px;border-bottom:1px solid #eef2f7;';
+  const filas=IND_PAR_FILAS.map(([k,t])=>{
+    const a=Number(par.evolucion[k]||0), b=Number(par.celular[k]||0), x=b-a;
+    return `<tr${x?' style="background:#fffbeb;"':''}><td style="${td}">${t}</td><td style="${td}text-align:center;">${a}</td>
+      <td style="${td}text-align:center;font-weight:800;">${b}</td>
+      <td style="${td}text-align:center;color:${x?'#b45309':'#16a34a'};font-weight:700;">${x?(x>0?'+':'')+x:'='}</td></tr>`;
+  }).join('');
+  const dif=par.diferencias||{};
+  const bloques=Object.keys(dif).map(k=>{ const b=dif[k]; if(!b||!b.n) return '';
+    return `<details style="border:1px solid var(--border);border-radius:8px;margin-bottom:7px;background:#fff;">
+      <summary style="cursor:pointer;padding:8px 11px;font-size:.78rem;font-weight:800;">${esc(b.titulo)} <span style="color:#b45309;">· ${b.n} sin cuadrar</span></summary>
+      <div style="padding:0 11px 10px;overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.74rem;">
+        <tr><th style="text-align:left;${td}">Cama</th><th style="text-align:left;${td}">Paciente</th><th style="text-align:left;${td}">Fecha</th>
+          <th style="${td}">Evolución</th><th style="${td}">Celular</th><th style="text-align:left;${td}">Lo que hay en el celular</th></tr>
+        ${b.filas.map(f=>`<tr><td style="${td}">${esc(f.cama)||'—'}</td><td style="${td}">${esc(f.nombre)}</td><td style="${td}white-space:nowrap;">${_dm(f.fecha)}</td>
+          <td style="${td}text-align:center;">${f.evolucion}</td><td style="${td}text-align:center;font-weight:800;">${f.celular}</td><td style="${td}">${esc(f.porque)}</td></tr>`).join('')}
+      </table>${b.recortada?`<div style="font-size:.7rem;color:var(--muted);margin-top:6px;">Se muestran las primeras ${b.filas.length} de ${b.n}.</div>`:''}</div></details>`; }).join('');
+  const avisos=(par.avisos||[]).map(a=>`<div style="font-size:.72rem;color:#b45309;margin-top:6px;">⚠️ ${esc(a)}</div>`).join('');
+  return `<div style="border:1px solid #bfdbfe;background:#f8fbff;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+    <div style="font-size:.82rem;font-weight:800;margin-bottom:4px;">📱 Indicadores en paralelo · evolución y celular</div>
+    <div style="font-size:.72rem;color:var(--muted);margin-bottom:8px;">${d.fuente==='CELULAR'?'Las tarjetas de arriba ya salen del <b>celular</b>.':'Las tarjetas de arriba siguen saliendo de la <b>evolución</b>.'} Las filas en amarillo no cuadran; ábrelas abajo para ver paciente y día.</div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.76rem;background:#fff;">
+      <tr><th style="text-align:left;${td}">Indicador</th><th style="${td}">Evolución</th><th style="${td}">Celular</th><th style="${td}">Diferencia</th></tr>${filas}</table></div>${avisos}
+    ${bloques?`<div style="font-size:.78rem;font-weight:800;margin:10px 0 6px;">Dónde no cuadran</div>${bloques}`:'<div style="font-size:.74rem;color:#16a34a;margin-top:8px;">✅ Todo cuadra por paciente y día.</div>'}
+  </div>`;
+}
 function indRender(d){
   const sem=(estado)=>`<span style="position:absolute;top:12px;right:13px;width:11px;height:11px;border-radius:50%;background:${estado==='ok'?'#3f9e63':estado==='bad'?'#cf5a4e':estado==='warn'?'#d9a13b':'#b7b3a9'};"></span>`;
   const vc=(estado)=>estado==='ok'?'#2f7a4c':estado==='bad'?'#b34437':estado==='warn'?'#b07e21':'var(--txt)';
@@ -22303,6 +22342,7 @@ function indRender(d){
   // mortalidad sin ajuste
   h+=`<div style="background:#fbf3e4;border:1px solid #efdcb2;border-radius:8px;padding:8px 12px;font-size:.74rem;color:#7a5c1e;">⚖️ <b>Mortalidad de egresos: ${d.mortalidadPct==null?'—':d.mortalidadPct+'%'}</b> (${d.fallecidos}/${d.egresos}) — cifra <b>no ajustada por gravedad</b>: no compara desempeño entre períodos ni con otros centros. El ajuste (APACHE II) se realiza en el análisis externo anonimizado, cruzado por RUT dentro del hospital.</div>`;
   h+=`<div style="font-size:.66rem;color:var(--muted);margin-top:8px;">Período ${d.desde} → ${d.hasta} · definiciones: fracaso = reintubación ≤48 h tras extubación programada (precoz &lt;24 h, tardío 24-48 h); autoextubación y accidental no cuentan como programadas; fuera de protocolo = sin protocolo o &lt;24 h de VM; PVE = registrada con resultado.</div>`;
+  h+=indParalelo(d);
   $('indOut').innerHTML=h;
 }
 
