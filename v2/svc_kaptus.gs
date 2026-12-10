@@ -488,6 +488,8 @@ function kaptusDesdeServidor(cuerpo) {
         });
         // 30-nov-2026: las metas fijadas con el engranaje del celular pasan a la cama (manda la más nueva).
         if (cod === 'METAS') _metasACama(String(cama), pid, it.datos || {}, ts);
+        // 10-dic-2026 (Diego: «se harán desde el celular»): la MRC / FSS del celular es la que muestra la tarjeta.
+        if (cod === 'EVALUACION' && !it.relleno) _kaptusEscalaACama(String(cama), pid, it.datos || {}, t.fecha, firma);
         // 1-dic-2026 (Diego: «se reintubó y en el RCE seguía con CNAF»): la vía aérea de la cama cambia al tiro.
         if (!it.relleno && (it.datos || {}).vaFin) _kaptusViaACama(String(cama), pid, it.datos, ts, t.turnoKey, id);
         // Marcas que llegaron antes que este evento: anulación → anulado; corrección → la última hora.
@@ -1648,6 +1650,29 @@ function guardarMetasCama(datos) {
 
 
 /** La cama donde está HOY un episodio (ocupada con ese PATIENT_ID), o null si ya no está en la unidad. */
+/**
+ * La escala medida en el celular (MRC-SS, FSS-ICU, Pimáx) pasa al valor que muestra la tarjeta del PC
+ * (ULT_* de CAMAS_ESTADO), con su fecha y firma. Diego (10-dic-2026): las escalas se hacen desde el celular y la
+ * tarjeta solo muestra el valor. Solo si la cama sigue con ese episodio y la medición no es más vieja que la que ya
+ * está. No escribe en EVALUACIONES: el registro es el evento del celular (KAPTUS_EVENTOS).
+ */
+function _kaptusEscalaACama(idCama, pid, d, fecha, firma) {
+  try {
+    const esc = _evalEscala(d.escala);
+    const def = EVAL_SERIE[esc];
+    if (!def || !def.ult || !def.fecha) return false;
+    const total = String(d.total == null ? '' : d.total).trim();
+    const n = parseFloat(total.replace(',', '.'));
+    if (total === '' || isNaN(n) || n < 0 || (def.max != null && n > def.max)) return false;
+    const cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', idCama);
+    if (!cama || String(cama.PATIENT_ID || '') !== String(pid)) return false;
+    const antes = String(cama[def.fecha] || '').slice(0, 10);
+    if (antes && antes > String(fecha)) return false;
+    _evalEspejoCama(idCama, esc, { TOTAL: total, FECHA: String(fecha), FIRMA: firma || '' });
+    return true;
+  } catch (e) { console.warn('_kaptusEscalaACama: ' + e.message); return false; }
+}
+
 function _kaptusCamaDelPid(pid) {
   if (!pid) return null;
   let filas = [];

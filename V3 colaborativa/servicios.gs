@@ -7642,6 +7642,8 @@ function kaptusDesdeServidor(cuerpo) {
         });
         // 30-nov-2026: las metas fijadas con el engranaje del celular pasan a la cama (manda la más nueva).
         if (cod === 'METAS') _metasACama(String(cama), pid, it.datos || {}, ts);
+        // 10-dic-2026 (Diego: «se harán desde el celular»): la MRC / FSS del celular es la que muestra la tarjeta.
+        if (cod === 'EVALUACION' && !it.relleno) _kaptusEscalaACama(String(cama), pid, it.datos || {}, t.fecha, firma);
         // 1-dic-2026 (Diego: «se reintubó y en el RCE seguía con CNAF»): la vía aérea de la cama cambia al tiro.
         if (!it.relleno && (it.datos || {}).vaFin) _kaptusViaACama(String(cama), pid, it.datos, ts, t.turnoKey, id);
         // Marcas que llegaron antes que este evento: anulación → anulado; corrección → la última hora.
@@ -8802,6 +8804,29 @@ function guardarMetasCama(datos) {
 
 
 /** La cama donde está HOY un episodio (ocupada con ese PATIENT_ID), o null si ya no está en la unidad. */
+/**
+ * La escala medida en el celular (MRC-SS, FSS-ICU, Pimáx) pasa al valor que muestra la tarjeta del PC
+ * (ULT_* de CAMAS_ESTADO), con su fecha y firma. Diego (10-dic-2026): las escalas se hacen desde el celular y la
+ * tarjeta solo muestra el valor. Solo si la cama sigue con ese episodio y la medición no es más vieja que la que ya
+ * está. No escribe en EVALUACIONES: el registro es el evento del celular (KAPTUS_EVENTOS).
+ */
+function _kaptusEscalaACama(idCama, pid, d, fecha, firma) {
+  try {
+    const esc = _evalEscala(d.escala);
+    const def = EVAL_SERIE[esc];
+    if (!def || !def.ult || !def.fecha) return false;
+    const total = String(d.total == null ? '' : d.total).trim();
+    const n = parseFloat(total.replace(',', '.'));
+    if (total === '' || isNaN(n) || n < 0 || (def.max != null && n > def.max)) return false;
+    const cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', idCama);
+    if (!cama || String(cama.PATIENT_ID || '') !== String(pid)) return false;
+    const antes = String(cama[def.fecha] || '').slice(0, 10);
+    if (antes && antes > String(fecha)) return false;
+    _evalEspejoCama(idCama, esc, { TOTAL: total, FECHA: String(fecha), FIRMA: firma || '' });
+    return true;
+  } catch (e) { console.warn('_kaptusEscalaACama: ' + e.message); return false; }
+}
+
 function _kaptusCamaDelPid(pid) {
   if (!pid) return null;
   let filas = [];
@@ -13570,7 +13595,7 @@ function _remDesdeCelular(c) {
     }
   });
 
-  // ── Evaluación intermedia: escalas formales del celular y de la tarjeta del PC ──
+  // ── Evaluación intermedia: solo escalas formales medidas en el celular ──
   const evalInt = cero(), diasEval = {};
   const evalDia = function (pid, dia, cama, porque) {
     const key = pid + '|' + dia;
@@ -13582,14 +13607,8 @@ function _remDesdeCelular(c) {
     const d = parse(f.DATOS_JSON);
     if (_remEscalaFormal(d.escala)) evalDia(String(f.PATIENT_ID), _statISO(f.FECHA), String(f.ID_CAMA || ''), 'escala ' + String(d.escala));
   });
-  // La tarjeta del PC (🧪 escalas) es medición directa, no la evolución: cuenta igual. Las de ORIGEN «turno»
-  // salieron del formulario de la evolución y no son del celular.
-  leer('EVALUACIONES').forEach(function (f) {
-    if (esVerdadero(f.ANULADA) || String(f.ORIGEN || '') === 'turno' || !enMes(f.FECHA)) return;
-    const pid = String(f.PATIENT_ID || '');
-    if (!conocido[pid] || !_remEscalaFormal(f.ESCALA)) return;
-    evalDia(pid, _statISO(f.FECHA), String(f.ID_CAMA || ''), 'escala ' + String(f.ESCALA) + ' (tarjeta del PC)');
-  });
+  // 10-dic-2026 (Diego: «se harán desde el celular. Solo cuenta esas»): las escalas de la tarjeta del PC y las del
+  // formulario de la evolución (hoja EVALUACIONES) ya NO cuentan aquí; solo las escalas formales del celular.
 
   // ── PTO: primera terapia física nivel ≥ 4 del episodio (todos los meses), si cae en este ──
   const primera = {};

@@ -211,7 +211,7 @@ function _remDesdeCelular(c) {
     }
   });
 
-  // ── Evaluación intermedia: escalas formales del celular y de la tarjeta del PC ──
+  // ── Evaluación intermedia: solo escalas formales medidas en el celular ──
   const evalInt = cero(), diasEval = {};
   const evalDia = function (pid, dia, cama, porque) {
     const key = pid + '|' + dia;
@@ -223,14 +223,8 @@ function _remDesdeCelular(c) {
     const d = parse(f.DATOS_JSON);
     if (_remEscalaFormal(d.escala)) evalDia(String(f.PATIENT_ID), _statISO(f.FECHA), String(f.ID_CAMA || ''), 'escala ' + String(d.escala));
   });
-  // La tarjeta del PC (🧪 escalas) es medición directa, no la evolución: cuenta igual. Las de ORIGEN «turno»
-  // salieron del formulario de la evolución y no son del celular.
-  leer('EVALUACIONES').forEach(function (f) {
-    if (esVerdadero(f.ANULADA) || String(f.ORIGEN || '') === 'turno' || !enMes(f.FECHA)) return;
-    const pid = String(f.PATIENT_ID || '');
-    if (!conocido[pid] || !_remEscalaFormal(f.ESCALA)) return;
-    evalDia(pid, _statISO(f.FECHA), String(f.ID_CAMA || ''), 'escala ' + String(f.ESCALA) + ' (tarjeta del PC)');
-  });
+  // 10-dic-2026 (Diego: «se harán desde el celular. Solo cuenta esas»): las escalas de la tarjeta del PC y las del
+  // formulario de la evolución (hoja EVALUACIONES) ya NO cuentan aquí; solo las escalas formales del celular.
 
   // ── PTO: primera terapia física nivel ≥ 4 del episodio (todos los meses), si cae en este ──
   const primera = {};

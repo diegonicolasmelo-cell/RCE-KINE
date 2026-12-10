@@ -86,7 +86,7 @@ eq('fuente por defecto en diciembre', d.fuente, 'PARALELO');
 const c = (d.paralelo || {}).celular || {};
 eq('celular · ingresos (fecha de ingreso en el mes)', c.ingresos, 1);
 eq('celular · evaluación inicial = ingresos', c.evalInicial, 1);
-eq('celular · eval. intermedia (CPAx; DINAMO de la tarjeta; sin día de ingreso, VISAGE, anulada ni la del turno)', c.evalIntermedia, 2);
+eq('★ celular · eval. intermedia: SOLO escalas del celular (CPAx); ni la tarjeta del PC ni la evolución (Diego, 10-dic), sin día de ingreso, VISAGE ni anulada', c.evalIntermedia, 1);
 eq('celular · KTR = 1 por control vigente (sin anulado ni cama de prueba)', c.sumKTR, 5);
 eq('celular · KTM = terapias físicas realizadas', c.sumKTM, 3);
 eq('celular · EMS', c.turnosEMS, 1);
@@ -125,6 +125,29 @@ si('la pantalla manda coordToken', /gs\('GENERAR_REM',\{anio,mes,coordToken:tk\}
 si('la pantalla muestra las dos columnas', /function remParalelo\(/.test(ui) && /id="remParalelo"/.test(ui));
 const esq = fs.readFileSync(path.join(v2, 'esquema.gs'), 'utf8');
 si('CONFIG nace con FUENTE_REM = PARALELO desde 2026-12', /\['FUENTE_REM', 'PARALELO'\]/.test(esq) && /\['FUENTE_REM_DESDE', '2026-12'\]/.test(esq));
+
+/* ── La tarjeta del PC solo MUESTRA la escala; se mide en el celular (Diego, 10-dic-2026) ── */
+{
+  const idx = fs.readFileSync(path.join(v2, 'index.html'), 'utf8');
+  si('la tarjeta ya no abre la medición al tocar MRC / FSS', !/onclick="event\.stopPropagation\(\);medirDesdeTarjeta\(/.test(idx));
+  const kap = fs.readFileSync(path.join(v2, 'svc_kaptus.gs'), 'utf8'), evs = fs.readFileSync(path.join(v2, 'svc_evaluaciones.gs'), 'utf8');
+  const corta = (src, nombre) => { const i = src.indexOf('function ' + nombre + '('); const j = src.indexOf('\n}\n', i); return src.slice(i, j + 3); };
+  si('el evento EVALUACION del celular pasa a la tarjeta', /cod === 'EVALUACION' && !it\.relleno\) _kaptusEscalaACama\(/.test(kap));
+  const T = {}; global.repoBuscarPorId = (h, k, id) => (h === 'CAMAS_ESTADO' && T[id]) ? Object.assign({}, T[id]) : null;
+  global.repoActualizar = (h, k, id, campos) => { Object.assign(T[id], campos); return true; };
+  const ser = evs.slice(evs.indexOf('const EVAL_SERIE'), evs.indexOf('};', evs.indexOf('const EVAL_SERIE')) + 2).replace('const EVAL_SERIE', 'global.EVAL_SERIE');
+  eval(ser); eval(corta(evs, '_evalEscala') + corta(evs, '_evalEspejoCama') + corta(kap, '_kaptusEscalaACama')
+    .replace('function _kaptusEscalaACama', 'global._kaptusEscalaACama = function') );
+  global._evalEscala = _evalEscala; global._evalEspejoCama = _evalEspejoCama;
+  T['4'] = { ID_CAMA: '4', PATIENT_ID: 'pQ', ULT_MRC: '30', ULT_MRC_FECHA: '2026-12-05', ULT_MRC_FIRMA: 'XX' };
+  si('★ MRC del celular → la tarjeta muestra su valor, fecha y firma',
+    _kaptusEscalaACama('4', 'pQ', { escala: 'MRC_SS', total: 44 }, '2026-12-08', 'AB') && T['4'].ULT_MRC === '44' && T['4'].ULT_MRC_FECHA === '2026-12-08' && T['4'].ULT_MRC_FIRMA === 'AB');
+  si('FSS_ICU también', _kaptusEscalaACama('4', 'pQ', { escala: 'FSS_ICU', total: 20 }, '2026-12-08', 'AB') && T['4'].ULT_FSS === '20');
+  si('una medición más VIEJA no pisa la nueva', !_kaptusEscalaACama('4', 'pQ', { escala: 'MRC_SS', total: 10 }, '2026-12-01', 'CD') && T['4'].ULT_MRC === '44');
+  si('de otro episodio no entra', !_kaptusEscalaACama('4', 'pOTRO', { escala: 'MRC_SS', total: 50 }, '2026-12-09', 'CD') && T['4'].ULT_MRC === '44');
+  si('fuera de rango no entra', !_kaptusEscalaACama('4', 'pQ', { escala: 'MRC_SS', total: 75 }, '2026-12-09', 'CD'));
+  si('una escala sin valor en la tarjeta (VISAGE) no toca nada', !_kaptusEscalaACama('4', 'pQ', { escala: 'VISAGE', total: 3 }, '2026-12-09', 'CD'));
+}
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallo(s)'); process.exit(1); }
 console.log('\n✅ REM desde el celular: todo cuadra');

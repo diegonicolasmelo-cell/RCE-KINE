@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.29-fracaso-24-48-sin-pdf">
+<meta name="rce-version" content="7.30-escalas-desde-celular">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5799,7 +5799,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.29-fracaso-24-48-sin-pdf]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.30-escalas-desde-celular]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -6229,7 +6229,8 @@ function renderGrid() {
         // (Diego, 11-sep: «al lado de la fecha podrían salir sus iniciales»).
         const _evalBadge=(lbl,valr,fch,fir)=>{
           const _k=lbl==='MRC'?'mrc':'fss';
-          const _oc=` onclick="event.stopPropagation();medirDesdeTarjeta('${_k}','${c.ID_CAMA}')" style="cursor:pointer;"`;
+          // 10-dic-2026 (Diego: «que solo muestren el valor… se harán desde el celular»): sin clic para medir.
+          void _k; const _oc=' style=""';
           const _fs=fir?` · ${String(fir).replace(/[<>&"]/g,'')}`:'';
           // El tooltip dice el MOTIVO (Diego, 5-sep-2026): cooperador sin
           // medición = evaluable desde ya.
@@ -6237,8 +6238,8 @@ function renderGrid() {
           if(!_t(valr)) return '';
           const ed=_edadEv(fch);
           if(ed!=null&&ed>cutEval)
-            return `<span class="abadge"${_oc.replace('style="','style="background:#d9770618;color:#b45309;border:1px solid #d9770655;')} title="Última ${lbl} hace ${ed} días (alerta configurable: >${cutEval} d sin re-evaluar en paciente cooperador). Toca para medir de nuevo">📋 ${lbl} ${valr} · hace ${ed}d${_fs}</span>`;
-          return `<span class="abadge a-eval"${_oc} title="${lbl} ${valr}${fch?' medido el '+_f(fch):''}${fir?' por '+fir:''}. Toca para medir de nuevo">${lbl} ${valr}${fch?` · ${_f(fch)}`:''}${_fs}</span>`;
+            return `<span class="abadge"${_oc.replace('style="','style="background:#d9770618;color:#b45309;border:1px solid #d9770655;')} title="Última ${lbl} hace ${ed} días (alerta configurable: >${cutEval} d sin re-evaluar en paciente cooperador). Se mide en el celular">📋 ${lbl} ${valr} · hace ${ed}d${_fs}</span>`;
+          return `<span class="abadge a-eval"${_oc} title="${lbl} ${valr}${fch?' medido el '+_f(fch):''}${fir?' por '+fir:''}. Se mide en el celular">${lbl} ${valr}${fch?` · ${_f(fch)}`:''}${_fs}</span>`;
         };
         al += _evalBadge('MRC', c.ULT_MRC, c.ULT_MRC_FECHA, c.ULT_MRC_FIRMA);
         // ICU-AW: MRC-SS <48 en cooperador. Se resuelve sola con MRC ≥48.
