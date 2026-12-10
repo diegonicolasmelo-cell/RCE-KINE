@@ -4804,6 +4804,17 @@ function guardarEvolucion(datos, ctx) {
       const filaCama = repoBuscarFila('CAMAS_ESTADO', 'ID_CAMA', idCama);
       const cama = filaCama === -1 ? {} : repoLeerFila('CAMAS_ESTADO', filaCama);
 
+      // 🔴 10-dic-2026 (Diego: «la cama 3 quedó con todos los datos personales del paciente de la cama 2»):
+      // la evolución de la cama 3 (Noche del 9-dic) llegó con la identidad del paciente de la cama 2 y el
+      // guardado la copió a la cama. Si el formulario trae un nombre o RUT que NO es el de esta cama y SÍ es
+      // el del paciente de OTRA cama ocupada, no se guarda: el formulario está mezclado. El rechazo queda en
+      // AUDIT_LOG (GUARDAR_EVOLUCION_RECHAZADO), así se sabe cuándo y dónde vuelve a pasar.
+      {
+        const _otra = _identidadDeOtraCama(datos, cama, idCama);
+        if (_otra) return err('Los datos personales del formulario (nombre o RUT) son los del paciente de la cama ' + _otra +
+          ', no los de la cama ' + idCama + '. No se guardó nada. Cierra el formulario y vuelve a abrir la cama ' + idCama + '.', ERR.VALIDACION);
+      }
+
       // 🗂️ Dos reglas del episodio que necesitan la CAMA para decidir, y por
       // eso no caben en validarPayloadEvolucion (que es puro). Se evalúan
       // sobre el payload TAL COMO LLEGÓ, antes de la fusión.
@@ -6493,6 +6504,22 @@ function _pronoAbiertoTS(idCama, turnoKey, _evos) {
     });
     return abierto;
   } catch (e) { return ''; }
+}
+
+/** ¿El nombre o el RUT del formulario son los de OTRA cama ocupada (y no los de esta)? Devuelve esa cama o ''. */
+function _identidadDeOtraCama(datos, cama, idCama) {
+  const norm = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
+  const rutN = function (x) { return String(x || '').replace(/[^0-9kK]/g, '').toUpperCase(); };
+  const nom = norm(datos && datos.PAC_NOMBRE), rut = rutN(datos && datos.PAC_RUT);
+  const nomPropio = nom && nom !== norm(cama && cama.NOMBRE), rutPropio = rut && rut !== rutN(cama && cama.RUT);
+  if (!nomPropio && !rutPropio) return '';
+  let otra = '';
+  repoLeerTodos('CAMAS_ESTADO').some(function (c) {
+    if (String(c.ID_CAMA) === String(idCama) || !esVerdadero(c.OCUPADA)) return false;
+    if ((rutPropio && rutN(c.RUT) && rutN(c.RUT) === rut) || (nomPropio && norm(c.NOMBRE) && norm(c.NOMBRE) === nom)) { otra = String(c.ID_CAMA); return true; }
+    return false;
+  });
+  return otra;
 }
 
 

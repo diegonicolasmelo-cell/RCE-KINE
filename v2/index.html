@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.23-dosis-numericas">
+<meta name="rce-version" content="7.24-identidad-sin-cruce">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5802,7 +5802,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.23-dosis-numericas]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.24-identidad-sin-cruce]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -7237,7 +7237,12 @@ function abrirPanel(id, esIng, verFicha) {
     // v5.99: viaja el paciente de la tarjeta para que el servidor devuelva SU
     // fila si la cama rotó sin alta (sin viaje extra a CAMAS_ESTADO).
     const _pidTarjeta=String(((typeof DB!=='undefined'&&DB)||[]).find(c=>String(c.ID_CAMA)===String(id))?.PATIENT_ID||'');
+    // 🔴 10-dic-2026 (cama 3 con los datos personales de la cama 2): si mientras esto carga se abre OTRA
+    // cama, la respuesta atrasada llenaba el formulario nuevo con el paciente anterior y el guardado lo
+    // copiaba a la cama. Cada apertura lleva su número; la respuesta de una apertura vieja se descarta.
+    const _tokAbrir = window._abrirTok = (window._abrirTok||0) + 1;
     gs('GET_EVO_TURNO',{idCama:id,turnoKey:tkey,patientId:_pidTarjeta}, r=>{
+      if(_tokAbrir!==window._abrirTok || String($('cBed').value)!==String(id)) return;
       loading(false);
       // Pronación ABIERTA del episodio (puede ser de otro turno y otro colega):
       // con ella se narra «tras X h en prono» al supinar.
@@ -7285,8 +7290,9 @@ function abrirPanel(id, esIng, verFicha) {
         _avisoGapTurnos('', fecha, c);
         _mostrarEditorTexto(null);
       }
-    }, ()=>{ loading(false); const c=DB.find(x=>String(x.ID_CAMA)===String(id)); if(c) fillCama(c,fecha); _snapIniEstado(); _antesSnapshot(null); fichaAplicar(_fichaAbierta); _mostrarEditorTexto(null); });
+    }, ()=>{ if(_tokAbrir!==window._abrirTok || String($('cBed').value)!==String(id)) return; loading(false); const c=DB.find(x=>String(x.ID_CAMA)===String(id)); if(c) fillCama(c,fecha); _snapIniEstado(); _antesSnapshot(null); fichaAplicar(_fichaAbierta); _mostrarEditorTexto(null); });
   } else {
+    window._abrirTok=(window._abrirTok||0)+1;   // una carga pendiente de otra cama ya no escribe aquí
     const c=DB.find(x=>String(x.ID_CAMA)===String(id));
     if(c) fillCama(c,fecha);
     _antesSnapshot(null);   // un ingreso no tiene turno anterior con qué comparar
