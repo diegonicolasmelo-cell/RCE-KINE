@@ -90,7 +90,14 @@ function _evalRegistrarInterno(datos, ctx) {
   }
   const cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', idCama);
   if (!cama) return err('No existe la cama ' + idCama + '.', ERR.VALIDACION);
-  const pid = String(datos.patientId || datos.PATIENT_ID || cama.PATIENT_ID || '');
+  // 🔴 10-dic-2026 (revisión de Manuel, falla 3): EL PACIENTE LO DICE LA CAMA. Antes ganaba el que mandaba la
+  // pantalla: una escala quedaba a nombre de otro paciente y, de paso, en la tarjeta de esta cama.
+  const _pidCli = String(datos.patientId || datos.PATIENT_ID || '').trim();
+  const _pidCam = String(cama.PATIENT_ID || '').trim();
+  if (_pidCam && _pidCli && _pidCli !== _pidCam) {
+    return err('Esa medición es de un paciente que ya no está en la cama ' + idCama + '. No se guardó. Toca 🔄 y vuelve a abrir la cama.', ERR.VALIDACION);
+  }
+  const pid = _pidCam || _pidCli;
   if (!pid) return err('La cama ' + idCama + ' no tiene episodio: ingresa al paciente antes de medir.', ERR.VALIDACION);
 
   // La firma: la que manda el cliente (el select del formulario), si no la
@@ -102,6 +109,15 @@ function _evalRegistrarInterno(datos, ctx) {
   const turno = String(datos.turno || datos.TURNO || _turnoActualSrv());
   let items = datos.items != null ? datos.items : (datos.ITEMS_JSON != null ? datos.ITEMS_JSON : '');
   if (items && typeof items !== 'string') { try { items = JSON.stringify(items); } catch (e) { items = ''; } }
+
+  // «Corregir» anula la medición anterior: solo si es del MISMO paciente y la MISMA escala, y sigue vigente
+  // (10-dic-2026, falla 3). Se revisa ANTES de escribir nada.
+  if (datos.anulaId) {
+    const _vieja = repoBuscarPorId('EVALUACIONES', 'ID_EVAL', String(datos.anulaId));
+    if (!_vieja || String(_vieja.PATIENT_ID || '').trim() !== pid || _evalEscala(_vieja.ESCALA) !== escala || esVerdadero(_vieja.ANULADA)) {
+      return err('La medición que se quería corregir no es de este paciente ni de esta escala (o ya estaba corregida). No se guardó nada.', ERR.VALIDACION);
+    }
+  }
 
   const fila = {
     ID_EVAL: uid('EVAL'), PATIENT_ID: pid, ID_CAMA: idCama,

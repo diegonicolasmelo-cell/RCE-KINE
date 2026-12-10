@@ -61,6 +61,8 @@ function _guardarProcedimientosInterno(idEvolucion, idCama, patientId, fecha, tu
 }
 
 function obtenerProcedimientos(idEvolucion) {
+  // 🔴 10-dic-2026 (revisión de Manuel, falla 5): sin evolución, repoLeerTodos no filtra y devolvía la hoja ENTERA.
+  if (!String(idEvolucion == null ? '' : idEvolucion).trim()) return err('Falta la evolución.', ERR.VALIDACION);
   try { return ok(repoLeerTodos('PROCEDIMIENTOS', 'ID_EVOLUCION', idEvolucion)); }
   catch (e) { return err('obtenerProcedimientos: ' + e.message, ERR.INTERNO, e); }
 }

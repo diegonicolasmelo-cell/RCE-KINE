@@ -89,6 +89,20 @@ function guardarEvolucion(datos, ctx) {
         if (_otra) return err('Los datos personales del formulario (nombre o RUT) son los del paciente de la cama ' + _otra +
           ', no los de la cama ' + idCama + '. No se guardó nada. Cierra el formulario y vuelve a abrir la cama ' + idCama + '.', ERR.VALIDACION);
       }
+      // 🔴 10-dic-2026 (revisión de seguridad de Manuel, falla 1): EL PACIENTE LO DICE LA CAMA, no la pantalla.
+      // Una pestaña vieja (el paciente ya egresó y entró otro) mandaba el PATIENT_ID del egresado y el guardado
+      // se lo devolvía a la cama; un PATIENT_ID de solo espacios desligaba al paciente de su cama. Ahora: si la
+      // cama tiene episodio y la pantalla trae OTRO, no se guarda nada. Sin episodio en la cama se mantiene lo
+      // de siempre (el de la pantalla, o uno nuevo), ya sin espacios.
+      {
+        const _pidCli = String(datos.PATIENT_ID == null ? '' : datos.PATIENT_ID).trim();
+        const _pidCam = String(cama.PATIENT_ID == null ? '' : cama.PATIENT_ID).trim();
+        if (_pidCam && _pidCli && _pidCli !== _pidCam) {
+          return err('Este formulario es de un paciente que ya no está en la cama ' + idCama + ' (una pestaña antigua). ' +
+            'No se guardó nada. Cierra el formulario, toca 🔄 y vuelve a abrir la cama ' + idCama + '.', ERR.VALIDACION);
+        }
+        datos.PATIENT_ID = _pidCam || _pidCli;
+      }
 
       // 🗂️ Dos reglas del episodio que necesitan la CAMA para decidir, y por
       // eso no caben en validarPayloadEvolucion (que es puro). Se evalúan
@@ -223,7 +237,8 @@ function guardarEvolucion(datos, ctx) {
 
       // PATIENT_ID — ruta única: se toma de la cama; si no existe (episodio sin
       // ingreso formal) se genera UNA vez (el sync final lo fija en la cama).
-      let patientId = datos.PATIENT_ID || cama.PATIENT_ID || '';
+      // (10-dic-2026) Ya viene resuelto desde la cama más arriba; `.trim()` por si acaso.
+      let patientId = String(datos.PATIENT_ID || cama.PATIENT_ID || '').trim();
       if (!patientId) patientId = Utilities.getUuid();
       datos.PATIENT_ID = patientId;
       // 📱 KTR (Diego, 23-nov-2026): cada control de Kaptus del turno cuenta como una KTR. Si el
@@ -1523,33 +1538,6 @@ function anularEvento(datos, ctx) {
   const tipo = String(datos.tipo || '');
   if (!idCama || !turnoKey || !tipo) return err('Faltan idCama/turnoKey/tipo.', ERR.VALIDACION);
 
-  const evoR = obtenerEvolucion(idCama, turnoKey, datos.patientId);
-  if (!evoR.ok) return evoR;   // p. ej. la cama tuvo dos pacientes ese turno
-  if (!evoR.data) return err('No existe evolución para ese turno.', ERR.VALIDACION);
-  const evo = evoR.data;
-
-  /* 🔴 CANDADO MÍNIMO. Al final, `anularEvento` llama a `_syncCamaDesdeEvolucion`
-     con los datos de la evolución: vía aérea, soporte, modo, fechas de inicio.
-     Si esa evolución es de un episodio que ya no ocupa la cama, ese sync le
-     reescribe el censo AL OCUPANTE ACTUAL — escribe más lejos que el bug que
-     esta tanda vino a cerrar. Anular sobre episodios cerrados es deuda conocida
-     y queda fuera (NO3 del PRD); lo que no puede pasar es que toque a un tercero. */
-  const _camaAnu = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', idCama);
-  const _pidCama = String((_camaAnu && _camaAnu.PATIENT_ID) || '');
-  const _pidEvo = String(evo.PATIENT_ID || '');
-  if (_pidCama && _pidEvo && _pidCama !== _pidEvo) {
-    return err('Esa evolución es de un episodio anterior de la cama ' + idCama + '. Anular desde ' +
-      'aquí le reescribiría el estado al paciente que está ahora.', ERR.VALIDACION);
-  }
-
-  // Guard: sin evoluciones posteriores del mismo paciente
-  const posteriores = repoLeerTodos('EVOLUCIONES', 'PATIENT_ID', evo.PATIENT_ID)
-    .filter(function (e) { return String(e.TURNO_KEY) > turnoKey; });
-  if (posteriores.length) {
-    return err('Solo se puede anular un evento desde la ÚLTIMA evolución del paciente (hay ' +
-      posteriores.length + ' turnos posteriores que se construyeron sobre este estado).', ERR.VALIDACION);
-  }
-
   const GRUPOS = {
     pve_ext: ['PVE_RESULTADO','PVE_FR_MOTIVOS','PVE_SC_RAZON','PVE_SC_DET','PVE_VAL','EXT_OCURRIO','EXT_HORA','EXT_TS','EXT_TIPO','EXT_MOTIVO','EXT_POST_DET','EXT_PE_VA','EXT_PE_SOP','EXT_PE_MODO'],
     reintub: ['REINTUB_TOT_N','REINTUB_TOT_CM','REINTUB_MODO','REINTUB_PARAMS','REINTUB_HORA','REINTUB_SOP_PREV','EXT_REINTUB','EXT_REINTUB_RAZ','REINTUB_SOP_POST','REINTUB_VT','REINTUB_FR','REINTUB_PEEP','REINTUB_FIO2','REINTUB_SPO2','REINTUB_PMAX','REINTUB_PPL','REINTUB_AUTOPEEP','REINTUB_PS','REINTUB_PAFI'],
@@ -1570,11 +1558,39 @@ function anularEvento(datos, ctx) {
   };
   if (!GRUPOS[tipo]) return err('Tipo de evento desconocido: ' + tipo, ERR.VALIDACION);
 
-  const tipos = [tipo];
-  // Anular la extubación arrastra la reintubación anidada del mismo turno
-  if (tipo === 'pve_ext' && esVerdadero(evo.EXT_REINTUB)) tipos.push('reintub');
-
   return conLock(function () {
+    // 🔴 10-dic-2026 (revisión de Manuel, falla 2): leer la evolución y revisar de quién es DENTRO del candado;
+    // antes se hacía afuera y, entre la revisión y la escritura, la cama podía cambiar de paciente.
+    const evoR = obtenerEvolucion(idCama, turnoKey, datos.patientId);
+    if (!evoR.ok) return evoR;   // p. ej. la cama tuvo dos pacientes ese turno
+    if (!evoR.data) return err('No existe evolución para ese turno.', ERR.VALIDACION);
+    const evo = evoR.data;
+
+    /* 🔴 CANDADO MÍNIMO. Al final, `anularEvento` llama a `_syncCamaDesdeEvolucion`
+       con los datos de la evolución: vía aérea, soporte, modo, fechas de inicio.
+       Si esa evolución es de un episodio que ya no ocupa la cama, ese sync le
+       reescribe el censo AL OCUPANTE ACTUAL — escribe más lejos que el bug que
+       esta tanda vino a cerrar. Anular sobre episodios cerrados es deuda conocida
+       y queda fuera (NO3 del PRD); lo que no puede pasar es que toque a un tercero. */
+    const _camaAnu = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', idCama);
+    const _pidCama = String((_camaAnu && _camaAnu.PATIENT_ID) || '');
+    const _pidEvo = String(evo.PATIENT_ID || '');
+    if (_pidCama && _pidEvo && _pidCama !== _pidEvo) {
+      return err('Esa evolución es de un episodio anterior de la cama ' + idCama + '. Anular desde ' +
+        'aquí le reescribiría el estado al paciente que está ahora.', ERR.VALIDACION);
+    }
+
+    // Guard: sin evoluciones posteriores del mismo paciente
+    const posteriores = repoLeerTodos('EVOLUCIONES', 'PATIENT_ID', evo.PATIENT_ID)
+      .filter(function (e) { return String(e.TURNO_KEY) > turnoKey; });
+    if (posteriores.length) {
+      return err('Solo se puede anular un evento desde la ÚLTIMA evolución del paciente (hay ' +
+        posteriores.length + ' turnos posteriores que se construyeron sobre este estado).', ERR.VALIDACION);
+    }
+
+    const tipos = [tipo];
+    // Anular la extubación arrastra la reintubación anidada del mismo turno
+    if (tipo === 'pve_ext' && esVerdadero(evo.EXT_REINTUB)) tipos.push('reintub');
     tipos.forEach(function (t) {
       GRUPOS[t].forEach(function (c) { evo[c] = ''; });
       if (t === 'reintub') {

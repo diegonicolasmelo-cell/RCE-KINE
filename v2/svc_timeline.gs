@@ -81,6 +81,8 @@ function agregarHito(hito) {
 }
 
 function obtenerTimeline(idCama) {
+  // 🔴 10-dic-2026 (revisión de Manuel, falla 5): sin cama, repoLeerTodos no filtra y devolvía la hoja ENTERA.
+  if (!String(idCama == null ? '' : idCama).trim()) return err('Falta la cama.', ERR.VALIDACION);
   try {
     const hitos = repoLeerTodos('TIMELINE', 'ID_CAMA', idCama);
     hitos.sort((a, b) => String(b.TIMESTAMP).localeCompare(String(a.TIMESTAMP)));
