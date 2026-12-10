@@ -11381,6 +11381,38 @@ function quienUsaEsteServidor(dias) {
   return gente;
 }
 
+/**
+ * 🔎 ¿En qué guardado cambió la identidad de una cama? (10-dic-2026, Diego: la cama 3 quedó con los datos
+ * personales del paciente de la cama 2, con el episodio y los días de la cama 3 intactos.)
+ * SOLO LEE. Recorre las evoluciones del EPISODIO que hoy está en `cama` (por PATIENT_ID, en orden de guardado)
+ * y dice, por cada una, si el nombre guardado era el del propio paciente o el de la cama `otra`.
+ * No imprime nombres ni RUT: solo «propio», «= cama N» u «otro».
+ *   revisarIdentidadCama(3, 2)
+ */
+function revisarIdentidadCama(cama, otra) {
+  cama = String(cama || 3); otra = String(otra || 2);
+  var norm = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); };
+  var C = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', cama), O = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', otra);
+  if (!C || !C.PATIENT_ID) { Logger.log('La cama ' + cama + ' no tiene episodio.'); return; }
+  var pid = String(C.PATIENT_ID), nomOtra = norm(O && O.NOMBRE);
+  Logger.log('Cama ' + cama + ' · episodio ' + pid.slice(0, 8) + ' · ingreso ' + String(C.FECHA_INGRESO || '').slice(0, 10) +
+    ' · el nombre de hoy ' + (norm(C.NOMBRE) && norm(C.NOMBRE) === nomOtra ? 'ES IGUAL al de la cama ' + otra : 'es distinto al de la cama ' + otra) +
+    ' · RUT ' + (C.RUT && O && O.RUT && String(C.RUT) === String(O.RUT) ? 'IGUAL al de la cama ' + otra : 'distinto o vacío'));
+  var filas = repoLeerColumnas('EVOLUCIONES', ['PATIENT_ID', 'ID_CAMA', 'TURNO_KEY', 'TIMESTAMP', 'PLAN_FIRMA_KINE', 'PAC_NOMBRE'])
+    .filter(function (e) { return String(e.PATIENT_ID) === pid; })
+    .sort(function (a, b) { return String(a.TIMESTAMP).localeCompare(String(b.TIMESTAMP)); });
+  var propio = filas.length ? norm(filas[0].PAC_NOMBRE) : '';
+  Logger.log(filas.length + ' evoluciones del episodio (la primera fija el nombre «propio»):');
+  var antes = null;
+  filas.forEach(function (e) {
+    var n = norm(e.PAC_NOMBRE);
+    var que = !n ? 'vacío' : n === propio ? 'propio' : n === nomOtra ? '= cama ' + otra : 'otro';
+    Logger.log((antes !== null && que !== antes ? '⚠️ CAMBIÓ → ' : '   ') + String(e.TURNO_KEY) + ' · guardado ' + String(e.TIMESTAMP).slice(0, 16) +
+      ' · cama ' + e.ID_CAMA + ' · firma ' + (e.PLAN_FIRMA_KINE || '?') + ' · nombre ' + que);
+    antes = que;
+  });
+}
+
 
 // ════════════════════════════════════════════════════════════════════
 // ── svc_movil_unir.gs ──
