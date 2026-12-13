@@ -414,7 +414,8 @@ function conLock(fn) {
 function auditar(a) {
   try {
     a = a || {};
-    repoInsertar('AUDIT_LOG', {
+    // Fuera del candado: appendRow, que no se cruza con otra escritura (repoAgregarAlFinal).
+    repoAgregarAlFinal('AUDIT_LOG', {
       ID:            'AUD_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7).toUpperCase(),
       TIMESTAMP:     ahoraTS(),
       USUARIO_EMAIL: a.email     || '',
