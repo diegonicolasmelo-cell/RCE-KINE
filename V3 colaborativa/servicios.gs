@@ -8626,6 +8626,12 @@ function kaptusIngreso(cuerpo) {
   // distinto ⇒ es otro paciente. Sin RUT en alguno de los dos lados, rige lo de antes (episodio u hora).
   var rutCama = String(cama.RUT || '').trim();
   var porRut = rut && rutCama ? (_rutNormal(rut) === _rutNormal(rutCama) ? 'mismo' : 'otro') : '';
+  // 13-dic-2026 (Diego: «en NN se pide código paciente o número de ficha. Pero algo que lo identifique»): sin
+  // RUT en alguno de los dos lados, el código de paciente o número de ficha hace lo mismo que el RUT, si está
+  // en los dos. Se compara sin espacios, puntos ni guiones y sin mayúsculas.
+  var codNorm = function (c) { return String(c || '').replace(/[\s.\-]/g, '').toUpperCase(); };
+  var codCuerpo = codNorm(cuerpo.codHospital), codCama = codNorm(cama.COD_HOSPITAL);
+  if (porRut === '' && codCuerpo && codCama) porRut = codCuerpo === codCama ? 'mismo' : 'otro';
   if (porRut === 'otro' || (porRut === '' && (pidC ? pidC !== String(cama.PATIENT_ID || '') : lejos))) {
     return { ok: false, error: 'OTRO_PACIENTE_EN_CAMA', ingreso: ingRce };
   }

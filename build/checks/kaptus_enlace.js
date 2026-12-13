@@ -323,6 +323,12 @@ r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) +
 eq('mismo RUT: es el mismo paciente aunque la hora y el episodio no calcen (devuelve el episodio de la cama)', [r.ok, r.estado, r.pid === String(cama(11).PATIENT_ID)], [true, 'sin_cambios', true]);
 eq('otro RUT: es otro paciente aunque la hora calce', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, rut: '22.222.222-2' }).error, 'OTRO_PACIENTE_EN_CAMA');
 eq('el mismo RUT escrito sin puntos ni guion también es el mismo', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', rut: '111111111' }).ok, true);
+// 13-dic-2026 (Diego: «en NN se pide código paciente o número de ficha»): sin RUT, el código hace lo del RUT.
+Object.assign(cama(11), { RUT: '', COD_HOSPITAL: 'CP-4821' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', pid: 'otro-pid-123', codHospital: 'cp 4821' });
+eq('NN con el mismo código (escrito distinto): es el mismo paciente aunque la hora y el episodio no calcen', [r.ok, r.pid === String(cama(11).PATIENT_ID)], [true, true]);
+eq('NN con otro código: es otro paciente aunque la hora calce', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, codHospital: 'CP-9999' }).error, 'OTRO_PACIENTE_EN_CAMA');
+eq('con RUT en los dos lados manda el RUT, no el código', (Object.assign(cama(11), { RUT: '11.111.111-1' }), P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, rut: '11.111.111-1', codHospital: 'CP-9999' }).ok), true);
 
 console.log('\n24 · El ventilador no se va de la cama sin que nadie lo mueva (28-nov-2026)');
 Object.assign(cama(6), { OCUPADA: true, PATIENT_ID: 'pid-6', VIA_AEREA: 'Natural', SOPORTE: 'Oxigenoterapia/OAF', TS_INGRESO: hace(2) + ' 10:00' });
