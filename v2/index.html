@@ -3767,13 +3767,13 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
               </div>
             </div>
             <div class="col ws" style="min-width:150px;">
-              <label>RUT <span style="font-weight:400;text-transform:none;">(opcional)</span></label>
+              <label>RUT <span style="font-weight:400;text-transform:none;">(obligatorio al ingresar; en NN, código o ficha)</span></label>
               <input type="text" id="fRut" placeholder="12.345.678-5" autocomplete="off" onblur="chkRut()">
               <span id="rutHint" style="font-size:.68rem;min-height:1em;"></span>
               <div id="dRutAlert" class="hidden" style="margin-top:2px;padding:5px 9px;border:1px solid #fca5a5;background:#fef2f2;border-radius:5px;font-size:.75rem;color:#b91c1c;"></div>
             </div>
             <!-- 2-dic-2026 (jefatura): código del paciente del hospital (también para los NN) y residente a cargo. Salen en la Lista de pacientes. -->
-            <div class="col ws" style="min-width:110px;"><label>Código paciente</label><input type="text" id="fCodHosp" maxlength="20" placeholder="CP" autocomplete="off"></div>
+            <div class="col ws" style="min-width:110px;"><label>Código paciente o N° ficha</label><input type="text" id="fCodHosp" maxlength="20" placeholder="CP o ficha (NN)" autocomplete="off"></div>
             <div class="col ws"><label>Residente</label><select id="fResidente"><option value="">—</option><option>R1</option><option>R2</option><option>R3</option><option>R4</option></select></div>
             <div class="col ws"><label>Edad</label><input type="number" id="fEdad" min="0" max="120"></div>
             <div class="col ws"><label>Sexo</label><select id="fSexo" onchange="calcPI()"><option value="" disabled selected>-</option><option value="M">M</option><option value="F">F</option></select></div>
@@ -9461,6 +9461,18 @@ function guardar() {
   if(_textoManual){
     const _des=_bloquesDesfasados();
     if(_des.length) toast(`✍️ Se guarda tu texto tal como está — ${_des.length===1?'1 parte quedó distinta':_des.length+' partes quedaron distintas'} de lo registrado (🔄 Regenerar lo actualiza)`, 6000);
+  }
+  // ★ RUT obligatorio al ingresar (13-dic-2026, Diego: «es súper importante que lo liguemos a través del RUT…
+  //   que sea obligatorio»): en NN, el código de paciente o el número de ficha. Con eso el celular y el RCE
+  //   saben que es el mismo paciente sin depender de la hora ★
+  if(v('cIng')==='true'){
+    const _rutI=String(v('fRut')||'').trim(), _codI=String(v('fCodHosp')||'').trim();
+    if(_rutI ? !_rutOk(_rutI) : !_codI){
+      toast(_rutI ? '⚠️ Revisa el RUT: el dígito verificador no calza' : '⚠️ Falta el RUT. Si el paciente es NN, escribe su código de paciente o número de ficha');
+      const e=$(_rutI||!_codI?'fRut':'fCodHosp');
+      if(e){ e.focus(); e.style.outline='2px solid var(--danger)'; setTimeout(()=>{e.style.outline='';},2500); }
+      return;
+    }
   }
   // ★ APACHE II: opcional, pero si viene debe ser entero 0-71 ★
   const _apv=v('fApache');

@@ -1423,6 +1423,9 @@ function kaptusIngreso(cuerpo) {
   if (!cama) return { ok: false, error: 'CAMA_INVALIDA' };
 
   if (!esVerdadero(cama.OCUPADA)) {
+    // 13-dic-2026 (Diego: «es súper importante que lo liguemos a través del RUT… que sea obligatorio»): el ingreso
+    // desde el celular abre la cama solo con RUT o, en NN, con código de paciente o número de ficha.
+    if (!rut && !String(cuerpo.codHospital || '').trim()) return { ok: false, error: 'FALTA_IDENTIFICACION' };
     var ts = String(cuerpo.ts || '');
     var fecha = _KAPTUS_RE_TS.test(ts) ? ts.slice(0, 10) : hoyISO();
     var via = ['TOT', 'TQT', 'Natural'].indexOf(String(cuerpo.via)) !== -1 ? String(cuerpo.via) : 'Natural';
