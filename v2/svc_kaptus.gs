@@ -454,9 +454,16 @@ function kaptusDesdeServidor(cuerpo) {
         const x = turnoLogicoServidor(cuando.slice(0, 10), cuando.slice(11, 16));
         return _fueraDeHospitalizacion_(camaEst, x.fecha, x.turno) === 'ANTES';
       };
+      // Marcas que llegaron ANTES que este evento: vale la última hora corregida, y lo anulado no toca la cama. Una
+      // corrección sin su evento se guarda: es el evento, al llegar con esa hora, el que pasa por la regla de rango.
+      const misMarcas = it.tipo === 'EVENTO' && ['ANULACION', 'CORRECCION'].indexOf(String(it.evento || '').toUpperCase()) === -1
+        ? (marcas[id] || []).filter(function (m) { return m.pid === pid; }) : [];
+      const yaAnulado = misMarcas.some(function (m) { return m.cod === 'ANULACION' || m.datos.anula === true; });
+      const corrM = misMarcas.filter(function (m) { return m.cod === 'CORRECCION' && m.datos.anula !== true && _KAPTUS_RE_TS.test(String(m.datos.en || '')); }).pop();
+      const tsVale = corrM ? String(corrM.datos.en) : ts;
       if (it.tipo === 'EVENTO') {
         const codR = String(it.evento || '').toUpperCase(), dR = it.datos || {};
-        if (codR === 'EVALUACION' && _antes(ts)) return no('ANTES_DEL_INGRESO');
+        if (codR === 'EVALUACION' && !yaAnulado && _antes(tsVale)) return no('ANTES_DEL_INGRESO');
         if (codR === 'CORRECCION' && _KAPTUS_RE_TS.test(String(dR.en || '')) && _antes(String(dR.en))) {
           const fR = repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', String(dR.corrige || ''));
           if (fR && String(fR.CODIGO) === 'EVALUACION' && String(fR.PATIENT_ID || '') === pid) return no('ANTES_DEL_INGRESO');
@@ -501,17 +508,18 @@ function kaptusDesdeServidor(cuerpo) {
           RECIBIDO_EN: ahora,
         });
         // 30-nov-2026: las metas fijadas con el engranaje del celular pasan a la cama (manda la más nueva).
-        if (cod === 'METAS') _metasACama(String(cama), pid, it.datos || {}, ts);
+        if (cod === 'METAS' && !yaAnulado) _metasACama(String(cama), pid, it.datos || {}, ts);
         // 10-dic-2026 (Diego: «se harán desde el celular»): la MRC / FSS del celular es la que muestra la tarjeta.
-        if (cod === 'EVALUACION' && !it.relleno) _kaptusEscalaACama(String(cama), pid, it.datos || {}, t.fecha, firma, t.turno);
+        if (cod === 'EVALUACION' && !it.relleno && !yaAnulado) {
+          const tV = turnoLogicoServidor(tsVale.slice(0, 10), tsVale.slice(11, 16));
+          _kaptusEscalaACama(String(cama), pid, it.datos || {}, tV.fecha, firma, tV.turno);
+        }
         // 1-dic-2026 (Diego: «se reintubó y en el RCE seguía con CNAF»): la vía aérea de la cama cambia al tiro.
-        if (!it.relleno && (it.datos || {}).vaFin) _kaptusViaACama(String(cama), pid, it.datos, ts, t.turnoKey, id);
+        if (!it.relleno && !yaAnulado && (it.datos || {}).vaFin) _kaptusViaACama(String(cama), pid, it.datos, ts, t.turnoKey, id);
         // Marcas que llegaron antes que este evento: anulación → anulado; corrección → la última hora.
-        if (cod !== 'ANULACION' && cod !== 'CORRECCION' && marcas[id]) {
-          const delMismo = marcas[id].filter(function (m) { return m.pid === pid; });
-          if (delMismo.some(function (m) { return m.cod === 'ANULACION' || m.datos.anula === true; })) repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', id, { ESTADO: 'anulado' });
-          const corr = delMismo.filter(function (m) { return m.cod === 'CORRECCION' && m.datos.anula !== true && m.datos.en; }).pop();
-          if (corr) _kaptusAplicarCorreccion(id, String(corr.datos.en), String(corr.datos.motivo || ''), corr.firma);
+        if (misMarcas.length) {
+          if (yaAnulado) repoActualizar('KAPTUS_EVENTOS', 'ID_EVENTO', id, { ESTADO: 'anulado' });
+          if (corrM) _kaptusAplicarCorreccion(id, tsVale, String(corrM.datos.motivo || ''), corrM.firma);
         }
       } else return no('TIPO_INVALIDO');
       recibidos.push(id);

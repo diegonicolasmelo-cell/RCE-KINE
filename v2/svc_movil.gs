@@ -858,7 +858,10 @@ function mov_reenviarAlRce_(nuevos) {
       if (nuevasEspera.length) hoja.getRange(hoja.getLastRow() + 1, 1, nuevasEspera.length, 3).setValues(nuevasEspera);
       // El primero que espera parte con el plazo entero: se acaba de intentar.
       if (nuevasEspera.length && !quietos.length) PropertiesService.getScriptProperties().setProperty("MOVIL_RCE_PROX_INGRESO", (new Date().getTime() + mov_RCE_MINUTOS_INGRESO * 60000) + "|0");
-      if (vencidos.length) mov_registrarAuditoria("", "rce_perdido", (vencidos.length + " items con mas de " + mov_RCE_MAX_DIAS_PENDIENTE + " dias esperando la hora de ingreso: " + JSON.stringify(vencidos.map(function (e) { return e.item; }))).slice(0, 45000));
+      if (vencidos.length) mov_registrarAuditoria("", "rce_perdido", (vencidos.length + " items con mas de " + mov_RCE_MAX_DIAS_PENDIENTE + " dias esperando la hora de ingreso: " + JSON.stringify(vencidos.map(function (e) {
+        // Solo lo que ubica el registro: el contenido sigue en las hojas del celular, con este id.
+        return { id: String(e.item.id), tipo: String(e.item.tipo || ""), evento: String(e.item.evento || ""), motivo: "ANTES_DEL_INGRESO" };
+      }))).slice(0, 45000));
       // Lo nuevo que el RCE no nombró (respuesta incompleta, o no cupo en este envío) queda en espera.
       var yaEsperan = {};
       for (var q = 0; q < espera.length; q++) if (espera[q].item && espera[q].item.id) yaEsperan[String(espera[q].item.id)] = true;

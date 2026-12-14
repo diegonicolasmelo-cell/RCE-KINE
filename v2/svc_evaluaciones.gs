@@ -53,13 +53,16 @@ function _claveTurnoRango_(fecha, turno) { return fecha + '|' + (String(turno) =
  * Piso = el TURNO en que ingresó (02:00 del 5 → Noche del 4). Con solo la fecha, también vale la Noche del día
  * anterior. Si la hora guardada es de OTRO día que la fecha de ingreso (hora puesta sola al guardar), manda lo
  * más temprano. Techo = egreso, o el día de hoy si sigue hospitalizado. Sin fecha de ingreso no hay piso: no se inventa.
+ * Un ingreso FUTURO ya guardado no sirve de piso (14-dic-2026), y el turno de la evolución de INGRESO también lo fija.
  */
 function _rangoHospitalizacion_(ep) {
   ep = ep || {};
   const esF = function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f); };
   const iso = function (x) { const f = _statISO(x); return esF(f) ? f : ''; };
-  const fIng = iso(ep.FECHA_INGRESO);
-  const ts = String(ep.TS_INGRESO || '').slice(0, 16).replace('T', ' ');
+  let fIng = iso(ep.FECHA_INGRESO);
+  let ts = String(ep.TS_INGRESO || '').slice(0, 16).replace('T', ' ');
+  if (fIng > hoyISO()) fIng = '';
+  if (ts > hoyISO() + ' ' + _horaAhora()) ts = '';
   const pisos = [];
   if (/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/.test(ts)) {
     const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
@@ -69,7 +72,45 @@ function _rangoHospitalizacion_(ep) {
     const ayer = new Date(fIng + 'T12:00:00Z'); ayer.setUTCDate(ayer.getUTCDate() - 1);
     pisos.push(_claveTurnoRango_(ayer.toISOString().slice(0, 10), 'Noche'));
   }
+  const tIng = /^(\d{4}-\d{2}-\d{2})-(Dia|Noche)$/.exec(_marcaTurnoIngreso_(ep));
+  if (tIng && pisos.length) pisos.push(_claveTurnoRango_(tIng[1], tIng[2]));
   return { desde: pisos.sort()[0] || '', hasta: _claveTurnoRango_(iso(ep.FECHA_EGRESO) || hoyISO(), 'Noche') };
+}
+
+/** Turno de la evolución de ingreso, si quedó marcado en la cama por ser anterior a la hora escrita. '' si no. */
+function _marcaTurnoIngreso_(ep) {
+  if (String((ep && ep.CORRECCIONES_JSON) || '').indexOf('TURNO_INGRESO') === -1) return '';
+  const m = coordCorrecciones(ep).filter(function (x) { return x && x.c === 'TURNO_INGRESO'; }).pop();
+  return m ? String(m.n || '') : '';
+}
+
+/**
+ * La evolución de INGRESO del turno Día escrita a las 21:15 con la hora sugerida: el ingreso queda en el turno
+ * siguiente y lo medido se rechazaba. La hora declarada no se toca: el turno queda como marca en CORRECCIONES_JSON y
+ * baja el piso. Solo el turno INMEDIATAMENTE anterior, y nunca contra una fecha puesta por Coordinación.
+ */
+function _fijarTurnoIngreso_(cama, fecha, turno, firma) {
+  const ts = String(cama.TS_INGRESO || '').slice(0, 16), ini = _tsInicioTurno(fecha, turno);
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(ts) || !ini) return;
+  const marcas = coordCorrecciones(cama);
+  if (marcas.some(function (x) { return x && x.c === 'FECHA_INGRESO' && x.f !== 'CELULAR'; })) return;
+  const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11));
+  const dif = _horasEntreTS(ini, _tsInicioTurno(t.fecha, t.turno)), clave = fecha + '-' + turno;
+  if (dif === '' || dif <= 0 || dif > 14 || _marcaTurnoIngreso_(cama) === clave) return;
+  cama.CORRECCIONES_JSON = JSON.stringify(marcas.filter(function (x) { return x && x.c !== 'TURNO_INGRESO'; })
+    .concat([{ c: 'TURNO_INGRESO', a: '', n: clave, f: String(firma || ''), ts: _tsAhora() }]));
+  cama._marcaIngreso = true;   // la escribe el sync único del final
+}
+
+/**
+ * El momento de ingreso nunca queda en el futuro: «23:00» escrito a las 02:30 es de ANOCHE. Hasta una hora adelante
+ * es redondeo o un reloj corrido y vale «ahora» (restar un día ahí sería el error contrario).
+ */
+function _tsIngresoNoFuturo_(ts) {
+  const t = String(ts || '').slice(0, 16), ahora = _tsAhora();
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t) || t <= ahora) return ts;
+  if (_horasEntreTS(ahora, t) <= 1) return ahora;
+  return _tsDesdeHora(t.slice(11)) || ahora;
 }
 
 /** '' si ese turno está dentro de la hospitalización; 'ANTES' o 'DESPUES' si no. Sin turno se juzga solo el día. */
@@ -118,7 +159,94 @@ function _espejoFueraDeRango_(c) {
     } else f = c[e.fecha];
     if (_fueraDeHospitalizacion_(c, f, t)) malas = malas.concat(e.cols.filter(function (k) { return c[k] !== '' && c[k] != null; }));
   });
+  // Sin fecha (cooperación, PS): solo los escribe una evolución. Si esta hospitalización no tiene ninguna, son ajenos.
+  const tk = /^(\d{4}-\d{2}-\d{2})-(\w+)$/.exec(String(c.ULTIMO_TURNO_KEY || ''));
+  if (!tk || _fueraDeHospitalizacion_(c, tk[1], tk[2])) {
+    malas = malas.concat(['ULT_COOP', 'ULT_PS'].filter(function (k) { return _hayDato_(c[k]); }));
+  }
   return malas;
+}
+
+function _hayDato_(x) { return x !== '' && x != null; }
+
+/** Función (cama) → ¿tiene una dinamometría PROPIA vigente y en rango? Lee una vez para todas las camas, y solo si se pregunta. */
+function _dinamoPropio_() {
+  let ev = null, cel = null;
+  const mia = function (c, f) { return String(f.PATIENT_ID || '') === String(c.PATIENT_ID || '') && !_fueraDeHospitalizacion_(c, f.FECHA, f.TURNO); };
+  const lee = function (hoja, col, val) { try { return repoLeerTodos(hoja, col, val); } catch (e) { return []; } };
+  return function (c) {
+    if (!ev) ev = lee('EVALUACIONES', 'ESCALA', 'DINAMO').filter(function (f) { return !esVerdadero(f.ANULADA); });
+    if (ev.some(function (f) { return mia(c, f); })) return true;
+    if (!cel) cel = lee('KAPTUS_EVENTOS', 'CODIGO', 'EVALUACION').filter(function (f) { return String(f.ESTADO || '') !== 'anulado' && _evalDeEvento_(f).escala === 'DINAMO'; });
+    return cel.some(function (f) { return mia(c, f); });
+  };
+}
+
+/** Escala y valor de un evento EVALUACION del celular. */
+function _evalDeEvento_(f) {
+  let d = {}; try { d = JSON.parse(String(f.DATOS_JSON || '') || '{}') || {}; } catch (e) { d = {}; }
+  return { escala: _evalEscala(d.escala), total: String(d.total == null ? '' : d.total).trim() };
+}
+
+/** Las camas para MOSTRAR: lo de _espejoVigente_ más la dinamometría sin registro propio (una lectura para todas). */
+function _espejosVigentes_(camas) {
+  const propio = _dinamoPropio_();
+  return camas.map(function (c) {
+    c = _espejoVigente_(c);
+    if (c && esVerdadero(c.OCUPADA) && c.PATIENT_ID && _hayDato_(c.ULT_DINAMO) && !propio(c)) c = Object.assign({}, c, { ULT_DINAMO: '' });
+    return c;
+  });
+}
+
+/** Espejos SIN fecha que ningún registro propio del episodio respalda. `evos()` da evoluciones (pueden ser de varias camas). */
+function _espejoSinRespaldo_(c, evos, propio, cols) {
+  if (!c || !c.PATIENT_ID) return [];
+  const en = { ULT_DINAMO: 'EVAL_T_DINAMO', ULT_COOP: 'SED_COOPERACION', ULT_PS: 'VENT_PS' };
+  return (cols || Object.keys(en)).filter(function (k) {
+    if (!_hayDato_(c[k]) || (k === 'ULT_DINAMO' && propio(c))) return false;
+    return !evos().some(function (e) {
+      return String(e.PATIENT_ID || '') === String(c.PATIENT_ID) && _hayDato_(e[en[k]]) && !_fueraDeHospitalizacion_(c, e.FECHA, e.TURNO);
+    });
+  });
+}
+
+/**
+ * El espejo rehecho desde lo PROPIO vigente y en rango (EVALUACIONES y celular; con `evos`, también cooperación y PS).
+ * Se usa al corregir el ingreso, para que un dato propio que había quedado afuera vuelva. Solo trae lo que encontró.
+ */
+function _espejoRecalculado_(c, evos) {
+  const pid = String((c && c.PATIENT_ID) || ''), out = {};
+  if (!pid) return out;
+  const vig = _espejoVigente_(Object.assign({}, c, { OCUPADA: true }));
+  let filas = evalDelEpisodio(pid).map(function (e) {
+    return { escala: e.ESCALA, TOTAL: e.TOTAL, FECHA: _statISO(e.FECHA), TURNO: e.TURNO, FIRMA: e.FIRMA, t: String(e.TIMESTAMP) };
+  });
+  try {
+    repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', pid).forEach(function (f) {
+      if (String(f.CODIGO) !== 'EVALUACION' || String(f.ESTADO || '') === 'anulado') return;
+      const d = _evalDeEvento_(f), def = EVAL_SERIE[d.escala], n = parseFloat(d.total.replace(',', '.'));
+      if (!def || !def.ult || !def.fecha || isNaN(n) || n < 0 || (def.max != null && n > def.max)) return;
+      filas.push({ escala: d.escala, TOTAL: d.total, FECHA: _statISO(f.FECHA), TURNO: f.TURNO, FIRMA: f.FIRMA, t: String(f.HORA) });
+    });
+  } catch (e) { /* sin hoja del celular */ }
+  const orden = function (f) { return _claveTurnoRango_(f.FECHA, f.TURNO) + '|' + (f.t || ''); };
+  const enRango = function (f) { return !_fueraDeHospitalizacion_(c, f.FECHA, f.TURNO); };
+  filas = filas.filter(enRango).sort(function (a, b) { return orden(a).localeCompare(orden(b)); });
+  Object.keys(EVAL_SERIE).forEach(function (k) {
+    const def = EVAL_SERIE[k], u = def.ult && filas.filter(function (f) { return f.escala === k; }).pop();
+    if (!u || (def.fecha && String(_statISO(vig[def.fecha]) || '') > u.FECHA)) return;
+    out[def.ult] = u.TOTAL;
+    if (def.fecha) out[def.fecha] = u.FECHA;
+    if (def.firma) out[def.firma] = u.FIRMA || '';
+  });
+  if (evos) {
+    const propias = evos().filter(enRango).sort(function (a, b) { return orden({ FECHA: _statISO(a.FECHA), TURNO: a.TURNO }).localeCompare(orden({ FECHA: _statISO(b.FECHA), TURNO: b.TURNO })); });
+    [['ULT_COOP', 'SED_COOPERACION'], ['ULT_PS', 'VENT_PS']].forEach(function (p) {
+      const e = propias.filter(function (x) { return _hayDato_(x[p[1]]); }).pop();
+      if (e) out[p[0]] = e[p[1]];
+    });
+  }
+  return out;
 }
 
 /** La cama con su espejo fuera de rango VACÍO (copia en memoria; leer no escribe). Todo el que use ULT_* pasa por aquí. */
@@ -163,9 +291,12 @@ function revisarEspejoFueraDeRango() {
   const limpiar = String(props.getProperty('LIMPIAR_ESPEJO_RANGO') || '') === 'CONFIRMO';
   if (limpiar) props.deleteProperty('LIMPIAR_ESPEJO_RANGO');
   const correr = function () {
-    const lista = [];
+    const lista = [], propio = _dinamoPropio_();
     repoLeerTodos('CAMAS_ESTADO').forEach(function (c) {
+      let filas = null;   // las evoluciones de este paciente, solo si hay algo sin fecha que respaldar
+      const evos = function () { return filas || (filas = repoLeerTodos('EVOLUCIONES', 'PATIENT_ID', String(c.PATIENT_ID))); };
       const campos = _espejoFueraDeRango_(c);
+      if (esVerdadero(c.OCUPADA)) _espejoSinRespaldo_(c, evos, propio).forEach(function (k) { if (campos.indexOf(k) === -1) campos.push(k); });
       if (!campos.length) return;
       const cama = String(c.ID_CAMA);
       lista.push({ cama: cama, campos: campos });

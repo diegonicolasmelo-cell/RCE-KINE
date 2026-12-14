@@ -87,12 +87,32 @@ si('el que esperaba por el RCE caído pasa a esperar el ingreso y conserva su an
 late([], 6 * 1440);
 si('a los 6 días sigue esperando', espera().join() === 'ev-esp-005');
 late([], 2 * 1440);
-si('pasados 7 días sale y queda anotado con su contenido', !espera().length && anot('rce_perdido', 'ev-esp-005') === 1);
+const perd = (log.filter(x => x[0] === 'rce_perdido').pop() || [])[1] || '';
+si('pasados 7 días sale y queda anotado con id, tipo y motivo, sin paciente ni valor (H6)', !espera().length && anot('rce_perdido', 'ev-esp-005') === 1 && /EVALUACION/.test(perd) && /ANTES_DEL_INGRESO/.test(perd) && !/pid-7|"total"|"cama"/.test(perd), perd);
 const tl = ctx.mov_esperaElIngreso_ || (() => null), q = ctx.mov_paraReintento_ || (() => ({}));
 si('traslado, equipos, filtro, ronda, egreso y corrección no esperan (aplicarlos tarde pisaría algo más nuevo)',
   ['TRASLADO', 'EQUIPOS', 'FILTRO', 'RONDA', 'EGRESO', 'CORRECCION'].every(e => tl(esc('x', 'p', 'h', { evento: e }), 'ANTES_DEL_INGRESO') === false));
 const qc = q({ id: 'c', tipo: 'CONTROL', equipos: [1], _esperaIngreso: 1 });
 si('un control que entra tarde se guarda pero no cambia modo ni equipos de la cama', qc.relleno === true && !('equipos' in qc) && !('_esperaIngreso' in qc));
+
+
+console.log('\n5 · Correcciones y anulaciones de lo que espera (H4, H5)');
+const marca = (id, cod, datos, x) => esc(id, 'pid-9', '2026-08-05 09:30', Object.assign({ evento: cod, cama: 9, datos }, x));
+pone(9, 'pid-9', '2026-08-05 02:00'); Object.assign(cama(9), { ULT_PIM: '', ULT_PIM_FECHA: '' });
+late([esc('ev-cor-001', 'pid-9', '2026-08-04 15:00', { cama: 9 })]);
+late([marca('ev-mar-001', 'CORRECCION', { corrige: 'ev-cor-001', en: '2026-08-04 16:00', motivo: 'prueba' }), marca('ev-mar-002', 'CORRECCION', { corrige: 'ev-cor-001', en: '2026-08-05 08:00', motivo: 'prueba' })], 1);
+late([], 20);
+si('el que espera entra con la ÚLTIMA hora corregida, también en la tarjeta', (enRce('ev-cor-001')[0] || {}).HORA === '2026-08-05 08:00' && String(cama(9).ULT_PIM) === '50' && !espera().length, [(enRce('ev-cor-001')[0] || {}).HORA, espera()]);
+late([marca('ev-mar-003', 'CORRECCION', { corrige: 'ev-cor-002', en: '2026-08-04 10:00', motivo: 'prueba' })]);
+late([esc('ev-cor-002', 'pid-9', '2026-08-05 09:00', { cama: 9 })], 1);
+si('corrección que llega antes que su evento y lo deja antes del ingreso: no entra, espera', !enRce('ev-cor-002').length && espera().join() === 'ev-cor-002', [(enRce('ev-cor-002')[0] || {}).HORA, espera()]);
+Object.assign(cama(9), { FECHA_INGRESO: '2026-08-04', TS_INGRESO: '2026-08-04 09:30' }); late([], 20);
+si('…y entra a esa hora al corregir el ingreso', (enRce('ev-cor-002')[0] || {}).HORA === '2026-08-04 10:00' && !espera().length);
+pone(9, 'pid-9', '2026-08-05 02:00'); Object.assign(cama(9), { ULT_PIM: '', ULT_PIM_FECHA: '', ULT_PIM_FIRMA: '' });
+late([esc('ev-anu-001', 'pid-9', '2026-08-04 15:00', { cama: 9 })]);
+late([marca('ev-mar-004', 'ANULACION', { anula: 'ev-anu-001' })], 1);
+Object.assign(cama(9), { FECHA_INGRESO: '2026-08-04', TS_INGRESO: '2026-08-04 09:30' }); late([], 20);
+si('anulada mientras esperaba: queda anulada y no llega a la tarjeta', (enRce('ev-anu-001')[0] || {}).ESTADO === 'anulado' && !cama(9).ULT_PIM && !espera().length, [(enRce('ev-anu-001')[0] || {}).ESTADO, cama(9).ULT_PIM]);
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Lo rechazado por la hora de ingreso espera y entra solo');

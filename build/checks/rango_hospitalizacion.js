@@ -64,7 +64,7 @@ si('censo del celular: TS_DATOS_VA del anterior no viaja', global._kaptusCenso([
 si('leer no escribe', cama(6).ULT_PIM === 22 && cama(6).ULT_PIM_FECHA === '2026-07-28' && cama(6).TS_DATOS_VA === '2026-07-29 10:00');
 const src = f => fs.readFileSync(path.join(__dirname, '..', '..', 'v2', f), 'utf8');
 ['svc_camas.gs', 'svc_entrega.gs', 'svc_auditoria.gs', 'svc_notificaciones.gs', 'svc_kaptus.gs', 'svc_evoluciones.gs'].forEach(f =>
-  si(f + ' lee el espejo por _espejoVigente_', /_espejoVigente_\(/.test(src(f))));
+  si(f + ' lee el espejo por _espejoVigente_', /_espejos?Vigentes?_\(/.test(src(f))));
 si('una PIM nueva sí se ve', mide(6, 'PIM', '45', '2026-08-04', 'Dia').ok === true && String(global.obtenerCama('6').data.ULT_PIM) === '45');
 // Una fila propia FUERA de rango (fecha futura, de antes de esta regla) no gana ni bloquea.
 DB.EVALUACIONES.push({ ID_EVAL: 'raro', PATIENT_ID: 'pid-6', ID_CAMA: '6', FECHA: '2026-09-01', TURNO: 'Dia', ESCALA: 'PIM', TOTAL: '9', ANULADA: false, TIMESTAMP: '2026-08-01 10:00:00' });
@@ -121,7 +121,7 @@ else {
   pone(11, sucia); pone(12, Object.assign({}, sucia, { OCUPADA: false }));
   antes = JSON.stringify(DB.CAMAS_ESTADO);
   const l = global.revisarEspejoFueraDeRango(), l11 = l.find(x => x.cama === '11') || {};
-  si('lista cama y campos, sin escribir', JSON.stringify(DB.CAMAS_ESTADO) === antes && (l11.campos || []).join() === 'TS_DATOS_VA,ULT_PIM,ULT_PIM_FECHA,ULT_PIM_FIRMA', l11);
+  si('lista cama y campos, sin escribir', JSON.stringify(DB.CAMAS_ESTADO) === antes && (l11.campos || []).join() === 'TS_DATOS_VA,ULT_PIM,ULT_PIM_FECHA,ULT_PIM_FIRMA,ULT_COOP,ULT_PS', l11);
   si('la cama libre no entra (la barre limpiarRestosCamasLibres)', !l.some(x => x.cama === '12'));
   const props = global.PropertiesService.getScriptProperties();
   if (!props.deleteProperty) props.deleteProperty = k => props.setProperty(k, '');
@@ -131,6 +131,98 @@ else {
   si('con el segundo paso limpia solo lo ajeno y deja auditoría sin paciente', cama(11).ULT_PIM === '' && cama(11).ULT_MRC === 30 && aud.length === 1 && !/pid-|Paciente/.test(JSON.stringify(aud)), aud[0]);
   si('el permiso se gasta en una corrida', String(props.getProperty('LIMPIAR_ESPEJO_RANGO') || '') === '');
 }
+
+
+console.log('\n8 · La hora de ingreso nunca queda en el futuro, y lo propio vuelve (revisión H1)');
+const tab = id => (api('GET_TODAS_CAMAS', {}, null).data || []).find(c => String(c.ID_CAMA) === String(id)) || {};
+const libre = id => Object.keys(cama(id)).forEach(k => { if (k !== 'ID_CAMA') cama(id)[k] = k === 'OCUPADA' ? false : ''; });
+const ING = { ES_INGRESO: true, PAC_FECHA_INGRESO: '2026-08-05', PAC_HORA_INGRESO: '23:00' };
+for (const k of [13, 14, 15, 16, 17, 18]) libre(k);
+SIM.hora = '02:30:00';
+pone(13, { FECHA_INGRESO: '', TS_INGRESO: '' });
+r = api('GUARDAR_EVOLUCION', evo(13, '2026-08-04', 'Noche', Object.assign({ EVAL_T_MRC: 44 }, ING)), null);
+si('«23:00» escrita a las 02:30: es del día anterior, con su fecha', r.ok && cama(13).TS_INGRESO === '2026-08-04 23:00' && cama(13).FECHA_INGRESO === '2026-08-04', [r.error, cama(13).TS_INGRESO, cama(13).FECHA_INGRESO]);
+SIM.hora = '11:00:00';
+si('…y el Día siguiente no se bloquea', mide(13, 'FSS', '20', '2026-08-05', 'Dia').ok === true && String(cama(13).ULT_MRC) === '44');
+SIM.hora = '02:30:00';
+pone(14, { FECHA_INGRESO: '2026-08-05', TS_INGRESO: '2026-08-05 02:10', ULT_MRC: '' });
+mide(14, 'MRC', '44', '2026-08-04', 'Noche');
+r = api('GUARDAR_EVOLUCION', evo(14, '2026-08-04', 'Noche', { PAC_HORA_INGRESO: '23:00' }), null);
+si('cambio de hora a 23:00 pasada la medianoche: día anterior, y la MRC propia sigue', r.ok && cama(14).TS_INGRESO === '2026-08-04 23:00' && String(cama(14).ULT_MRC) === '44', [r.error, cama(14).TS_INGRESO, cama(14).ULT_MRC]);
+Object.assign(cama(14), { FECHA_INGRESO: '2026-08-05', TS_INGRESO: '2026-08-05 02:10' });
+r = api('GUARDAR_EVOLUCION', evo(14, '2026-08-04', 'Noche', { PAC_HORA_INGRESO: '02:45' }), null);
+si('minutos adelante (reloj corrido) no resta un día', r.ok && cama(14).TS_INGRESO === '2026-08-05 02:30', cama(14).TS_INGRESO);
+SIM.hora = '11:00:00';
+pone(15, { FECHA_INGRESO: '2026-08-05', TS_INGRESO: '2026-08-05 23:00' });
+si('un ingreso futuro YA guardado no sirve de piso: la FSS del Día entra', mide(15, 'FSS', '20', '2026-08-05', 'Dia').ok === true);
+r = api('GUARDAR_EVOLUCION', evo(15, '2026-08-05', 'Dia', { EVAL_T_MRC: 41 }), null);
+si('…la evolución también, y al guardar se endereza', r.ok && cama(15).TS_INGRESO === '2026-08-04 23:00' && String(cama(15).ULT_MRC) === '41', [r.error, cama(15).TS_INGRESO]);
+libre(16);
+r = api('INGRESAR_PACIENTE', { idCama: '16', nombre: 'Prueba Dieciseis', edad: 50, sexo: 'M', talla: 170, diagnostico: 'x', fechaIngreso: '2026-08-05', horaIngreso: '23:00', firmaKine: 'DMV' }, null);
+si('ingreso directo: tampoco queda en el futuro', r.ok && cama(16).TS_INGRESO === '2026-08-04 23:00' && cama(16).FECHA_INGRESO === '2026-08-04', [r.error, cama(16).TS_INGRESO]);
+pone(17, { FECHA_INGRESO: '2026-08-04', TS_INGRESO: '2026-08-04 10:00' });
+mide(17, 'MRC', '44', '2026-08-04', 'Dia'); mide(17, 'DINAMO', '18', '2026-08-04', 'Dia');
+manda([ev('ev-h1-001', '2026-08-04 12:00', 'EVALUACION', { escala: 'PIM', total: 33 }, { cama: 17, pid: 'pid-17' })]);
+Object.assign(cama(17), { FECHA_INGRESO: '2026-08-05', TS_INGRESO: '2026-08-05 09:30', ULT_MRC: '', ULT_MRC_FECHA: '', ULT_MRC_FIRMA: '', ULT_PIM: '', ULT_PIM_FECHA: '', ULT_DINAMO: '' });
+const corrige = (pid, f, h) => api('COORD_CORREGIR', { token: 'x', patientId: pid, cambios: { FECHA_INGRESO: f }, horas: { FECHA_INGRESO: h } }, null);
+r = corrige('pid-17', '2026-08-04', '10:00');
+si('corregido el ingreso en Coordinación, vuelven MRC, dinamometría y la PIM del celular', r.ok && String(cama(17).ULT_MRC) === '44' && cama(17).ULT_MRC_FECHA === '2026-08-04' && String(cama(17).ULT_DINAMO) === '18' && String(cama(17).ULT_PIM) === '33', [cama(17).ULT_MRC, cama(17).ULT_DINAMO, cama(17).ULT_PIM]);
+si('Coordinación no puede dejarlo en el futuro', !corrige('pid-17', '2026-08-05', '23:00').ok && cama(17).TS_INGRESO === '2026-08-04 10:00');
+
+console.log('\n9 · Espejos sin fecha (H2)');
+pone(18, { FECHA_INGRESO: '2026-08-04', TS_INGRESO: '2026-08-04 10:00', ULT_DINAMO: 31, ULT_COOP: 'Cooperador', ULT_PS: 8, ULTIMO_TURNO_KEY: '' });
+si('dinamometría, cooperación y PS del anterior: no se muestran', tab(18).ULT_DINAMO === '' && tab(18).ULT_COOP === '' && tab(18).ULT_PS === '' && global.obtenerCama('18').data.ULT_DINAMO === '', [tab(18).ULT_DINAMO, tab(18).ULT_COOP, tab(18).ULT_PS]);
+si('…ni en la entrega', !/Dinamo 31/.test(JSON.stringify(global.obtenerEntregaTurno(['18'], '2026-08-05', 'Dia'))));
+si('…y leer no escribe', cama(18).ULT_DINAMO === 31 && cama(18).ULT_PS === 8);
+let l18 = (global.revisarEspejoFueraDeRango().find(x => x.cama === '18') || {}).campos || [];
+si('la mantención los lista', ['ULT_COOP', 'ULT_DINAMO', 'ULT_PS'].every(k => l18.indexOf(k) !== -1), l18);
+cama(18).ULTIMO_TURNO_KEY = '2026-08-04-Dia';
+l18 = (global.revisarEspejoFueraDeRango().find(x => x.cama === '18') || {}).campos || [];
+si('con un turno propio que no los midió, la mantención igual los lista', l18.length === 3, l18);
+r = api('GUARDAR_EVOLUCION', evo(18, '2026-08-05', 'Dia', { VENT_PS: '', VENT_MODO: 'ACVC' }), null);
+si('al guardar, lo heredado sin registro propio se vacía', r.ok && !cama(18).ULT_DINAMO && !cama(18).ULT_COOP && !cama(18).ULT_PS, [r.error, cama(18).ULT_DINAMO, cama(18).ULT_COOP, cama(18).ULT_PS]);
+mide(18, 'DINAMO', '19', '2026-08-05', 'Dia');
+api('GUARDAR_EVOLUCION', evo(18, '2026-08-05', 'Dia', { SED_COOPERACION: 'Cooperador', VENT_PS: 9 }), null);
+SIM.hora = '22:00:00';
+r = api('GUARDAR_EVOLUCION', evo(18, '2026-08-05', 'Noche', { VENT_PS: '', VENT_MODO: 'ACVC' }), null);
+si('lo propio se sigue heredando y mostrando', r.ok && String(tab(18).ULT_DINAMO) === '19' && tab(18).ULT_COOP === 'Cooperador' && String(tab(18).ULT_PS) === '9', [tab(18).ULT_DINAMO, tab(18).ULT_COOP, tab(18).ULT_PS]);
+const leerDe = global.repoLeerTodos; let nEv = 0;
+pone(17, { ULT_DINAMO: 18 });
+global.repoLeerTodos = function (h) { if (h === 'EVALUACIONES') nEv++; return leerDe.apply(null, arguments); };
+tab(18); global.repoLeerTodos = leerDe;
+si('el tablero lee la serie a lo más una vez para todas las camas', nEv <= 1, nEv);
+
+console.log('\n10 · El turno de la evolución de ingreso fija el piso (H3)');
+SIM.hora = '21:15:00';
+const ING2 = { ES_INGRESO: true, PAC_FECHA_INGRESO: '2026-08-05', PAC_HORA_INGRESO: '21:15', EVAL_T_MRC: 37 };
+libre(13); pone(13, { PATIENT_ID: 'pid-13b', FECHA_INGRESO: '', TS_INGRESO: '' });
+r = api('GUARDAR_EVOLUCION', evo(13, '2026-08-05', 'Dia', ING2), null);
+si('ingreso del Día escrito a las 21:15 con su MRC: guarda, sin tocar la hora', r.ok && evals('pid-13b').length === 1 && String(tab(13).ULT_MRC) === '37' && cama(13).TS_INGRESO === '2026-08-05 21:15', [r.error, cama(13).TS_INGRESO]);
+si('…la tarjeta de ese Día entra', mide(13, 'FSS', '20', '2026-08-05', 'Dia').ok === true);
+si('…y la de la Noche anterior no', !mide(13, 'FSS', '21', '2026-08-04', 'Noche').ok);
+r = corrige('pid-13b', '2026-08-04', '22:00');
+si('si Coordinación fija el ingreso, manda Coordinación', r.ok && !/TURNO_INGRESO/.test(cama(13).CORRECCIONES_JSON) && !mide(13, 'FSS', '21', '2026-08-04', 'Dia').ok);
+libre(14); pone(14, { PATIENT_ID: 'pid-14b', FECHA_INGRESO: '', TS_INGRESO: '' });
+r = api('GUARDAR_EVOLUCION', evo(14, '2026-08-04', 'Dia', ING2), null);
+si('un turno de más atrás no baja el piso', !r.ok && /anterior al ingreso/.test(r.error || ''), r.error);
+r = api('GUARDAR_EVOLUCION', evo(14, '2026-08-05', 'Noche', ING2), null);
+si('el turno normal guarda y no deja marca', r.ok && !/TURNO_INGRESO/.test(String(cama(14).CORRECCIONES_JSON || '')), r.error);
+
+console.log('\n11 · Desegreso y reingreso');
+const alta = id => api('DAR_ALTA', { idCama: String(id), motivoEgreso: 'Traslado a sala', destinoEgreso: 'Medicina', firmaKine: 'DMV', turno: 'Noche' }, null);
+mide(14, 'DINAMO', '22', '2026-08-05', 'Noche');
+r = alta(14); const arch14 = DB.ARCHIVO_PACIENTES.find(a => a.PATIENT_ID === 'pid-14b') || {};
+si('alta: la cama queda sin espejo', r.ok && !cama(14).ULT_MRC && !cama(14).ULT_DINAMO, r.error);
+// Lo único que el simulador no trae: el mapa de columnas.
+global.COL = { CAMAS_ESTADO: new Proxy({}, { get: () => 1 }) };
+r = global.desegresarPaciente({ idArchivo: arch14.ID_ARCHIVO, motivo: 'alta a la cama equivocada' }, { firma: 'DMV' });
+si('desegreso: vuelven sus mediciones y sigue pudiendo medir', r.ok && String(tab(14).ULT_MRC) === '37' && String(tab(14).ULT_DINAMO) === '22' && mide(14, 'FSS', '20', '2026-08-05', 'Noche').ok, [r.error, tab(14).ULT_MRC, tab(14).ULT_DINAMO]);
+alta(14); Object.assign(cama(14), { ULT_DINAMO: 22, ULT_PIM: 50, ULT_PIM_FECHA: '2026-07-30' });
+r = api('INGRESAR_PACIENTE', { idCama: '14', nombre: 'Prueba Catorce', edad: 50, sexo: 'M', talla: 170, diagnostico: 'x', fechaIngreso: '2026-08-05', horaIngreso: '22:00', firmaKine: 'DMV' }, null);
+Object.assign(cama(14), { ULT_DINAMO: 22 });
+si('reingreso: episodio nuevo, sin lo del anterior aunque sea la misma persona', r.ok && cama(14).PATIENT_ID !== 'pid-14b' && !tab(14).ULT_DINAMO && !tab(14).ULT_PIM, [r.error, tab(14).ULT_DINAMO]);
+si('reingreso: lo del Día, del episodio anterior, no entra', !mide(14, 'MRC', '40', '2026-08-05', 'Dia').ok);
+SIM.hora = '10:00:00';
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Nada fuera de la hospitalización');

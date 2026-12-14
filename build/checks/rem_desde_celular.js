@@ -132,7 +132,7 @@ si('CONFIG nace con FUENTE_REM = PARALELO desde 2026-12', /\['FUENTE_REM', 'PARA
   si('la tarjeta ya no abre la medición al tocar MRC / FSS', !/onclick="event\.stopPropagation\(\);medirDesdeTarjeta\(/.test(idx));
   const kap = fs.readFileSync(path.join(v2, 'svc_kaptus.gs'), 'utf8'), evs = fs.readFileSync(path.join(v2, 'svc_evaluaciones.gs'), 'utf8');
   const corta = (src, nombre) => { const i = src.indexOf('function ' + nombre + '('); const j = src.indexOf('\n}\n', i); return src.slice(i, j + 3); };
-  si('el evento EVALUACION del celular pasa a la tarjeta', /cod === 'EVALUACION' && !it\.relleno\) _kaptusEscalaACama\(/.test(kap));
+  si('el evento EVALUACION del celular pasa a la tarjeta', /cod === 'EVALUACION' && !it\.relleno && !yaAnulado\) {[\s\S]{0,120}_kaptusEscalaACama\(/.test(kap));
   const T = {}; global.repoBuscarPorId = (h, k, id) => (h === 'CAMAS_ESTADO' && T[id]) ? Object.assign({}, T[id]) : null;
   global.repoActualizar = (h, k, id, campos) => { Object.assign(T[id], campos); return true; };
   const ser = evs.slice(evs.indexOf('const EVAL_SERIE'), evs.indexOf('};', evs.indexOf('const EVAL_SERIE')) + 2).replace('const EVAL_SERIE', 'global.EVAL_SERIE');

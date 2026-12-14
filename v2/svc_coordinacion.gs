@@ -706,6 +706,9 @@ function _coordCorregirFichaInterno(datos) {
           const hAnt = tsAnt.length >= 16 ? tsAnt.slice(11, 16) : '08:00';
           campos[meta.ts] = String(v.valor) + ' ' + hAnt;
         }
+        if (ubic.tipo === 'activo' && campo === 'FECHA_INGRESO' && v.valor !== '' && String(campos[meta.ts]) > _tsAhora()) {
+          return err('El ingreso no puede quedar en el futuro (' + campos[meta.ts] + '). Revisa la fecha y la hora.', ERR.VALIDACION);
+        }
       }
     }
 
@@ -723,8 +726,18 @@ function _coordCorregirFichaInterno(datos) {
     for (const k in recalc) if (Object.prototype.hasOwnProperty.call(recalc, k)) campos[k] = recalc[k];
 
     // Sello visible + marca de arrastre: la misma columna sirve para las dos.
-    const previas = coordCorrecciones(ubic.obj);
+    // El turno de la evolución de ingreso deja de mandar cuando Coordinación fija el ingreso (14-dic-2026).
+    const previas = coordCorrecciones(ubic.obj).filter(function (x) { return campos.FECHA_INGRESO === undefined || !x || x.c !== 'TURNO_INGRESO'; });
     campos.CORRECCIONES_JSON = JSON.stringify(previas.concat(aplicados));
+
+    // 📅 Corregido el ingreso, el espejo de la cama se rehace desde lo propio: lo que había quedado afuera vuelve.
+    if (ubic.tipo === 'activo' && campos.FECHA_INGRESO !== undefined && typeof _espejoRecalculado_ === 'function') {
+      try {
+        Object.assign(campos, _espejoRecalculado_(Object.assign({}, ubic.obj, campos), function () {
+          return repoLeerTodos('EVOLUCIONES', 'PATIENT_ID', String(ubic.obj.PATIENT_ID));
+        }));
+      } catch (e) { console.warn('espejo tras corregir el ingreso:', e.message); }
+    }
 
     repoActualizar(ubic.hoja, ubic.colKey, ubic.id, campos);
 

@@ -30,6 +30,12 @@ ingreso (02:00 del 5 → Noche del 4), techo = egreso u hoy; sin fecha de ingres
 - 🪤 Sin hora declarada, `TS_INGRESO` quedaba en «ahora», después del turno que se escribía: ahora no pasa del turno.
 - 🪤 Un `ANTES_DEL_INGRESO` salía de `pendientes_rce` y nadie lo reenviaba. Con estadía (`pid`) ahora espera ahí, se
   reintenta cada 15 min y entra solo al corregir el ingreso; a los 7 días se anota `rce_perdido`. Guardia `espera_del_ingreso.js`.
+- 🪤 Revisión adversarial: «23:00» escrito a las 02:30 dejaba `TS_INGRESO` en el futuro y, como piso, bloqueaba el turno
+  siguiente. Ahora es de anoche (hasta 1 h adelante vale «ahora»), y al corregir el ingreso el espejo se rehace desde lo propio.
+- `ULT_DINAMO`, `ULT_COOP` y `ULT_PS` no tienen fecha: valen solo con un registro propio. El tablero hace a lo más dos lecturas
+  para todas las camas y solo si hay dinamometría; cooperación y PS se comprueban del todo al guardar y en la mantención.
+- La evolución de INGRESO del turno recién terminado baja el piso con la marca `TURNO_INGRESO` (CORRECCIONES_JSON); la hora no se toca.
+- Celular: vale la última hora corregida aunque la marca llegue antes, y lo anulado en espera no llega a la tarjeta.
 - Guardia `rango_hospitalizacion.js`. Se pegan `index` y `servicios`. Sin `crearORepararEstructura()`.
 
 ## Auditoría en Kaptus · clave una vez · Supervisión con la cara de Kaptus · horizontal (8 y 9-dic-2026)

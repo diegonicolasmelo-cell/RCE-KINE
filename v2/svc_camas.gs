@@ -10,7 +10,8 @@ function obtenerTodasLasCamas() {
     const hoy = hoyISO();
     const _ahora = _horaAhora();
     // 📅 Un ULT_* del paciente anterior cuenta como vacío (14-dic-2026); leer no escribe.
-    const camas = repoLeerTodos('CAMAS_ESTADO').map(c => (typeof _espejoVigente_ === 'function' ? _espejoVigente_(c) : c));
+    let camas = repoLeerTodos('CAMAS_ESTADO');
+    if (typeof _espejosVigentes_ === 'function') camas = _espejosVigentes_(camas);
     camas.forEach(c => {
       if (esVerdadero(c.OCUPADA)) {
         c.OCUPADA = true;
@@ -71,7 +72,7 @@ function obtenerTodasLasCamas() {
 function obtenerCama(idCama) {
   try {
     let c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama));
-    if (c && typeof _espejoVigente_ === 'function') c = _espejoVigente_(c);
+    if (c && typeof _espejosVigentes_ === 'function') c = _espejosVigentes_([c])[0];
     if (!c) return err('Cama "' + idCama + '" no encontrada.', ERR.NO_ENCONTRADO);
     const hoy = hoyISO();
     if (esVerdadero(c.OCUPADA)) {
@@ -110,14 +111,17 @@ function ingresarPaciente(datos, ctx) {
       const edad   = datos.edad || datos.EDAD || '';
       const sexo   = datos.sexo || datos.SEXO || '';
       const talla  = datos.talla || datos.TALLA_CM || '';
-      const fecha  = datos.fechaIngreso || hoyISO();
+      let fecha    = datos.fechaIngreso || hoyISO();
       // 📱 MANDA EL CELULAR (Diego, 8-dic-2026): con fecha Y hora declaradas, el momento es
       // exactamente ése. Antes la hora se pegaba a «hoy o ayer» (_tsDesdeHora) sin mirar la
       // fecha, y un ingreso del celular de anoche quedaba con el día equivocado.
       const _hIng  = _horaValida(datos.horaIngreso);
-      const tsIng  = (/^\d{4}-\d{2}-\d{2}$/.test(String(datos.fechaIngreso || '')) && _hIng)
+      let tsIng    = (/^\d{4}-\d{2}-\d{2}$/.test(String(datos.fechaIngreso || '')) && _hIng)
         ? String(datos.fechaIngreso) + ' ' + _hIng
         : (_tsDesdeHora(datos.horaIngreso) || _tsAhora());
+      // 📅 14-dic-2026: «23:00» escrito pasada la medianoche es de anoche, y la fecha va con su hora.
+      if (typeof _tsIngresoNoFuturo_ === 'function') tsIng = _tsIngresoNoFuturo_(tsIng);
+      if (String(fecha) > _tsFecha(tsIng)) fecha = _tsFecha(tsIng);
       // El ingreso hecho en el celular deja la marca de arrastre en FECHA_INGRESO: el guardado
       // de la evolución (svc_evoluciones) ya no la pisa; solo 🔐 COORDINACIÓN la corrige, y en
       // su historial aparece «celular» como origen. Un episodio nuevo nunca hereda marcas.
