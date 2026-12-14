@@ -437,6 +437,9 @@ function ingresarPaciente(datos, ctx) {
         : (_tsDesdeHora(datos.horaIngreso) || _tsAhora());
       // 📅 14-dic-2026: «23:00» escrito pasada la medianoche es de anoche, y la fecha va con su hora.
       if (typeof _tsIngresoNoFuturo_ === 'function') tsIng = _tsIngresoNoFuturo_(tsIng);
+      // Otra hora o fecha futura no se adivina: se rechaza antes de escribir.
+      const _futuro = tsIng > _tsAhora() ? tsIng : (/^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) && String(fecha) > hoyISO() ? fecha + ' ' + (_hIng || _horaAhora()) : '');
+      if (_futuro && typeof _msgIngresoFuturo_ === 'function') return err(_msgIngresoFuturo_(_futuro), ERR.VALIDACION);
       if (String(fecha) > _tsFecha(tsIng)) fecha = _tsFecha(tsIng);
       // El ingreso hecho en el celular deja la marca de arrastre en FECHA_INGRESO: el guardado
       // de la evolución (svc_evoluciones) ya no la pisa; solo 🔐 COORDINACIÓN la corrige, y en
@@ -2003,10 +2006,14 @@ function _coordCorregirFichaInterno(datos) {
 
       const antes = String(ubic.obj[campo] == null ? '' : ubic.obj[campo]);
       const antesN = (meta.tipo === 'fecha') ? antes.slice(0, 10) : antes;
-      if (String(v.valor) === antesN) continue;   // sin cambio: no se escribe ni se sella
+      // Solo la HORA de ingreso también es un cambio (14-dic-2026): de ella depende qué entra a la hospitalización.
+      const hAntes = String(ubic.obj.TS_INGRESO || '').slice(11, 16);
+      const hNueva = campo === 'FECHA_INGRESO' && v.valor !== '' ? _coordHoraValida(horas[campo]) : '';
+      const soloHora = String(v.valor) === antesN && hNueva !== '' && hNueva !== hAntes;
+      if (String(v.valor) === antesN && !soloHora) continue;   // sin cambio: no se escribe ni se sella
 
       campos[campo] = v.valor;
-      aplicados.push({ c: campo, a: antesN, n: String(v.valor), f: g.firma, ts: _tsAhora() });
+      aplicados.push({ c: campo, a: soloHora ? (antesN + ' ' + hAntes).trim() : antesN, n: String(v.valor) + (soloHora ? ' ' + hNueva : ''), f: g.firma, ts: _tsAhora() });
 
       // La marca de hora viaja pegada a su fecha: corregir el día y dejar la
       // hora vieja deja el momento a medio corregir.
@@ -3916,14 +3923,23 @@ function _fijarTurnoIngreso_(cama, fecha, turno, firma) {
 }
 
 /**
- * El momento de ingreso nunca queda en el futuro: «23:00» escrito a las 02:30 es de ANOCHE. Hasta una hora adelante
- * es redondeo o un reloj corrido y vale «ahora» (restar un día ahí sería el error contrario).
+ * El momento de ingreso nunca queda en el futuro. Hasta una hora adelante es redondeo o un reloj corrido y vale «ahora».
+ * Solo se pasa al día anterior el caso evidente: de madrugada (antes de que termine la Noche) se escribió una hora de
+ * la tarde o la noche, con la fecha de hoy. Cualquier otra hora futura vuelve igual, y quien llama la rechaza
+ * (_msgIngresoFuturo_): no se adivina la fecha de ingreso.
  */
 function _tsIngresoNoFuturo_(ts) {
   const t = String(ts || '').slice(0, 16), ahora = _tsAhora();
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t) || t <= ahora) return ts;
   if (_horasEntreTS(ahora, t) <= 1) return ahora;
-  return _tsDesdeHora(t.slice(11)) || ahora;
+  const esMadrugada = ahora.slice(11) < _tsInicioTurno(hoyISO(), 'Dia').slice(11);
+  return esMadrugada && t.slice(0, 10) === hoyISO() && t.slice(11) >= '12:00' ? _tsDesdeHora(t.slice(11)) : ts;
+}
+
+function _msgIngresoFuturo_(ts) {
+  const t = String(ts || '');
+  return 'La hora de ingreso (' + t.slice(8, 10) + '/' + t.slice(5, 7) + ' a las ' + t.slice(11, 16) + ') queda en el futuro. No se guardó nada. ' +
+    'Corrige la fecha o la hora de ingreso; si la fecha está bloqueada, la cambia Coordinación.';
 }
 
 /** '' si ese turno está dentro de la hospitalización; 'ANTES' o 'DESPUES' si no. Sin turno se juzga solo el día. */
@@ -5417,6 +5433,15 @@ function guardarEvolucion(datos, ctx) {
         cama.TS_INGRESO = _noFut(cama.TS_INGRESO);
         if (String(_statISO(cama.FECHA_INGRESO)) > _tsFecha(cama.TS_INGRESO)) cama.FECHA_INGRESO = _tsFecha(cama.TS_INGRESO);
       }
+      // Una hora futura que este guardado escribe se rechaza aquí, antes de la primera escritura. Una que ya estaba
+      // guardada no frena el turno: no sirve de piso y la corrige Coordinación.
+      if (cama.TS_INGRESO > _tsAhora() && typeof _msgIngresoFuturo_ === 'function' &&
+          (cama.TS_INGRESO !== _ingPrevio.split('|')[0] || (esVerdadero(datos.ES_INGRESO) && cama.TS_INGRESO === _tsIng))) {
+        return err(_msgIngresoFuturo_(cama.TS_INGRESO), ERR.VALIDACION);
+      }
+      const _escrito = typeof _tsIngresoNoFuturo_ !== 'function' ? '' : _fFormIng && esVerdadero(datos.ES_INGRESO) ? _fFormIng : _statISO(_ingPrevio.split('|')[1]);
+      const _avisoIng = _escrito && _tsFecha(cama.TS_INGRESO) < _escrito && _noFut(_escrito + ' ' + _tsHora(cama.TS_INGRESO)) === cama.TS_INGRESO
+        ? 'La hora de ingreso es de anoche: quedó el ' + cama.TS_INGRESO.slice(8, 10) + '/' + cama.TS_INGRESO.slice(5, 7) + ' a las ' + _tsHora(cama.TS_INGRESO) + '.' : '';
       if (esVerdadero(datos.ES_INGRESO) && typeof _fijarTurnoIngreso_ === 'function') _fijarTurnoIngreso_(cama, fecha, turno, datos.PLAN_FIRMA_KINE);
       // Cambió el ingreso: lo medido a este paciente que había quedado afuera vuelve al espejo.
       if (_ingPrevio !== '|' && _ingPrevio !== String(cama.TS_INGRESO || '') + '|' + String(cama.FECHA_INGRESO || '') && typeof _espejoRecalculado_ === 'function') {
@@ -5795,7 +5820,7 @@ function guardarEvolucion(datos, ctx) {
       // El resumen del AUDIT_LOG dice si la fila nació aparte por una rotación
       // sin alta: es la huella que después busca auditoriaIntegridad().
       const _accion = esNuevo ? (_ubic.ajena ? 'crear (fila aparte: la cama rotó sin alta)' : 'crear') : 'actualizar';
-      return ok({ idEvolucion, idCama, patientId, turnoKey, accion: _accion, entidad: 'EVOLUCIONES', TEXTO_GENERADO: evo.TEXTO_GENERADO || '' });
+      return ok({ avisoIngreso: _avisoIng, idEvolucion, idCama, patientId, turnoKey, accion: _accion, entidad: 'EVOLUCIONES', TEXTO_GENERADO: evo.TEXTO_GENERADO || '' });
     } catch (e) { return err('guardarEvolucion: ' + e.message, ERR.INTERNO, e); }
   });
 }

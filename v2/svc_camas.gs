@@ -121,6 +121,9 @@ function ingresarPaciente(datos, ctx) {
         : (_tsDesdeHora(datos.horaIngreso) || _tsAhora());
       // 📅 14-dic-2026: «23:00» escrito pasada la medianoche es de anoche, y la fecha va con su hora.
       if (typeof _tsIngresoNoFuturo_ === 'function') tsIng = _tsIngresoNoFuturo_(tsIng);
+      // Otra hora o fecha futura no se adivina: se rechaza antes de escribir.
+      const _futuro = tsIng > _tsAhora() ? tsIng : (/^\d{4}-\d{2}-\d{2}$/.test(String(fecha)) && String(fecha) > hoyISO() ? fecha + ' ' + (_hIng || _horaAhora()) : '');
+      if (_futuro && typeof _msgIngresoFuturo_ === 'function') return err(_msgIngresoFuturo_(_futuro), ERR.VALIDACION);
       if (String(fecha) > _tsFecha(tsIng)) fecha = _tsFecha(tsIng);
       // El ingreso hecho en el celular deja la marca de arrastre en FECHA_INGRESO: el guardado
       // de la evolución (svc_evoluciones) ya no la pisa; solo 🔐 COORDINACIÓN la corrige, y en

@@ -103,14 +103,23 @@ function _fijarTurnoIngreso_(cama, fecha, turno, firma) {
 }
 
 /**
- * El momento de ingreso nunca queda en el futuro: «23:00» escrito a las 02:30 es de ANOCHE. Hasta una hora adelante
- * es redondeo o un reloj corrido y vale «ahora» (restar un día ahí sería el error contrario).
+ * El momento de ingreso nunca queda en el futuro. Hasta una hora adelante es redondeo o un reloj corrido y vale «ahora».
+ * Solo se pasa al día anterior el caso evidente: de madrugada (antes de que termine la Noche) se escribió una hora de
+ * la tarde o la noche, con la fecha de hoy. Cualquier otra hora futura vuelve igual, y quien llama la rechaza
+ * (_msgIngresoFuturo_): no se adivina la fecha de ingreso.
  */
 function _tsIngresoNoFuturo_(ts) {
   const t = String(ts || '').slice(0, 16), ahora = _tsAhora();
   if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(t) || t <= ahora) return ts;
   if (_horasEntreTS(ahora, t) <= 1) return ahora;
-  return _tsDesdeHora(t.slice(11)) || ahora;
+  const esMadrugada = ahora.slice(11) < _tsInicioTurno(hoyISO(), 'Dia').slice(11);
+  return esMadrugada && t.slice(0, 10) === hoyISO() && t.slice(11) >= '12:00' ? _tsDesdeHora(t.slice(11)) : ts;
+}
+
+function _msgIngresoFuturo_(ts) {
+  const t = String(ts || '');
+  return 'La hora de ingreso (' + t.slice(8, 10) + '/' + t.slice(5, 7) + ' a las ' + t.slice(11, 16) + ') queda en el futuro. No se guardó nada. ' +
+    'Corrige la fecha o la hora de ingreso; si la fecha está bloqueada, la cambia Coordinación.';
 }
 
 /** '' si ese turno está dentro de la hospitalización; 'ANTES' o 'DESPUES' si no. Sin turno se juzga solo el día. */

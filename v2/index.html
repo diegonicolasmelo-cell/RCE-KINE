@@ -9828,6 +9828,7 @@ function guardar() {
     histUnidadVencer();   // ⚡ la sábana en memoria ya no refleja lo recién guardado
     btn.disabled=false; btn.textContent='✅ Guardado';
     toast('✅ Evolución guardada correctamente');
+    if(r&&r.avisoIngreso) toast('⚠️ '+r.avisoIngreso+' Si no es así, pide a Coordinación que la corrija.', 9000);
     /* Texto DEFINITIVO. Si hubo edición manual, lo de pantalla ES lo guardado y
        no se toca. Si no, se refleja el que confirmó el servidor — y desde aquí
        queda CONGELADO (30-ago-2026): el turno ya está guardado, así que tocar
@@ -18563,7 +18564,7 @@ function coordPintarFicha(f){
 
 function _coordEtiqueta(f, campo){
   const c=(f.campos||[]).find(x=>x.campo===campo);
-  return c?c.etiqueta:campo;
+  return c?c.etiqueta:({TURNO_INGRESO:'Turno de la evolución de ingreso'}[campo]||campo);
 }
 
 async function coordGuardar(){
@@ -18573,11 +18574,14 @@ async function coordGuardar(){
     const el=$('cf_'+c.campo); if(!el) return;
     const v=String(el.value||'').trim();
     if(v!==String(c.valor||'')) cambios[c.campo]=v;
-    if(c.tipo==='fecha'){ const h=$('cf_'+c.campo+'_h'); if(h&&h.value) horas[c.campo]=h.value; }
+    if(c.tipo==='fecha'){ const h=$('cf_'+c.campo+'_h'); if(h&&h.value) horas[c.campo]=h.value;
+      if(v&&h&&c.campo==='FECHA_INGRESO' && h.value!==String(c.hora||'') && h.value) cambios[c.campo]=v; }   // solo la hora también es un cambio
   });
   const n=Object.keys(cambios).length;
   if(!n){ toast('No cambiaste ningún dato.'); return; }
-  const lista=Object.keys(cambios).map(k=>'· '+_coordEtiqueta(f,k)+': «'+(_coordValorPrevio(f,k)||'(vacío)')+'» → «'+(cambios[k]||'(vacío)')+'»').join('<br>');
+  const _hIng=(k,h)=>k==='FECHA_INGRESO'&&h?' '+h:'';
+  const _hPrev=((f.campos||[]).find(x=>x.campo==='FECHA_INGRESO')||{}).hora;
+  const lista=Object.keys(cambios).map(k=>'· '+_coordEtiqueta(f,k)+': «'+(_coordValorPrevio(f,k)||'(vacío)')+_hIng(k,_hPrev)+'» → «'+(cambios[k]||'(vacío)')+_hIng(k,horas[k])+'»').join('<br>');
   const ok = await uiConfirm({
     icono:'📝', titulo:'Corregir la ficha',
     mensaje:'Se van a corregir <b>'+n+'</b> dato'+(n===1?'':'s')+' de <b>'+_cEsc(f.nombre||'')+'</b>.',

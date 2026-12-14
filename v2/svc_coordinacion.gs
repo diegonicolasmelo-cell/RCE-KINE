@@ -690,10 +690,14 @@ function _coordCorregirFichaInterno(datos) {
 
       const antes = String(ubic.obj[campo] == null ? '' : ubic.obj[campo]);
       const antesN = (meta.tipo === 'fecha') ? antes.slice(0, 10) : antes;
-      if (String(v.valor) === antesN) continue;   // sin cambio: no se escribe ni se sella
+      // Solo la HORA de ingreso también es un cambio (14-dic-2026): de ella depende qué entra a la hospitalización.
+      const hAntes = String(ubic.obj.TS_INGRESO || '').slice(11, 16);
+      const hNueva = campo === 'FECHA_INGRESO' && v.valor !== '' ? _coordHoraValida(horas[campo]) : '';
+      const soloHora = String(v.valor) === antesN && hNueva !== '' && hNueva !== hAntes;
+      if (String(v.valor) === antesN && !soloHora) continue;   // sin cambio: no se escribe ni se sella
 
       campos[campo] = v.valor;
-      aplicados.push({ c: campo, a: antesN, n: String(v.valor), f: g.firma, ts: _tsAhora() });
+      aplicados.push({ c: campo, a: soloHora ? (antesN + ' ' + hAntes).trim() : antesN, n: String(v.valor) + (soloHora ? ' ' + hNueva : ''), f: g.firma, ts: _tsAhora() });
 
       // La marca de hora viaja pegada a su fecha: corregir el día y dejar la
       // hora vieja deja el momento a medio corregir.

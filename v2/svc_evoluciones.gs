@@ -347,6 +347,15 @@ function guardarEvolucion(datos, ctx) {
         cama.TS_INGRESO = _noFut(cama.TS_INGRESO);
         if (String(_statISO(cama.FECHA_INGRESO)) > _tsFecha(cama.TS_INGRESO)) cama.FECHA_INGRESO = _tsFecha(cama.TS_INGRESO);
       }
+      // Una hora futura que este guardado escribe se rechaza aquí, antes de la primera escritura. Una que ya estaba
+      // guardada no frena el turno: no sirve de piso y la corrige Coordinación.
+      if (cama.TS_INGRESO > _tsAhora() && typeof _msgIngresoFuturo_ === 'function' &&
+          (cama.TS_INGRESO !== _ingPrevio.split('|')[0] || (esVerdadero(datos.ES_INGRESO) && cama.TS_INGRESO === _tsIng))) {
+        return err(_msgIngresoFuturo_(cama.TS_INGRESO), ERR.VALIDACION);
+      }
+      const _escrito = typeof _tsIngresoNoFuturo_ !== 'function' ? '' : _fFormIng && esVerdadero(datos.ES_INGRESO) ? _fFormIng : _statISO(_ingPrevio.split('|')[1]);
+      const _avisoIng = _escrito && _tsFecha(cama.TS_INGRESO) < _escrito && _noFut(_escrito + ' ' + _tsHora(cama.TS_INGRESO)) === cama.TS_INGRESO
+        ? 'La hora de ingreso es de anoche: quedó el ' + cama.TS_INGRESO.slice(8, 10) + '/' + cama.TS_INGRESO.slice(5, 7) + ' a las ' + _tsHora(cama.TS_INGRESO) + '.' : '';
       if (esVerdadero(datos.ES_INGRESO) && typeof _fijarTurnoIngreso_ === 'function') _fijarTurnoIngreso_(cama, fecha, turno, datos.PLAN_FIRMA_KINE);
       // Cambió el ingreso: lo medido a este paciente que había quedado afuera vuelve al espejo.
       if (_ingPrevio !== '|' && _ingPrevio !== String(cama.TS_INGRESO || '') + '|' + String(cama.FECHA_INGRESO || '') && typeof _espejoRecalculado_ === 'function') {
@@ -725,7 +734,7 @@ function guardarEvolucion(datos, ctx) {
       // El resumen del AUDIT_LOG dice si la fila nació aparte por una rotación
       // sin alta: es la huella que después busca auditoriaIntegridad().
       const _accion = esNuevo ? (_ubic.ajena ? 'crear (fila aparte: la cama rotó sin alta)' : 'crear') : 'actualizar';
-      return ok({ idEvolucion, idCama, patientId, turnoKey, accion: _accion, entidad: 'EVOLUCIONES', TEXTO_GENERADO: evo.TEXTO_GENERADO || '' });
+      return ok({ avisoIngreso: _avisoIng, idEvolucion, idCama, patientId, turnoKey, accion: _accion, entidad: 'EVOLUCIONES', TEXTO_GENERADO: evo.TEXTO_GENERADO || '' });
     } catch (e) { return err('guardarEvolucion: ' + e.message, ERR.INTERNO, e); }
   });
 }

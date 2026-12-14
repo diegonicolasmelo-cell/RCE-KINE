@@ -3,7 +3,7 @@
 // svc_movil.gs contra el RCE simulado (pulseAtender), con hoja y reloj de mentira. Datos inventados.
 // Uso: node build/checks/espera_del_ingreso.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const { DB, SIM, CONFIG } = require('../sim/sim_srv.js');
+const { api, DB, SIM, CONFIG } = require('../sim/sim_srv.js');
 const pad = n => String(n).padStart(2, '0');
 global.Utilities.formatDate = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 SIM.fecha = '2026-08-05'; SIM.hora = '10:00:00'; CONFIG.NUM_CAMAS = '18';
@@ -113,6 +113,15 @@ late([esc('ev-anu-001', 'pid-9', '2026-08-04 15:00', { cama: 9 })]);
 late([marca('ev-mar-004', 'ANULACION', { anula: 'ev-anu-001' })], 1);
 Object.assign(cama(9), { FECHA_INGRESO: '2026-08-04', TS_INGRESO: '2026-08-04 09:30' }); late([], 20);
 si('anulada mientras esperaba: queda anulada y no llega a la tarjeta', (enRce('ev-anu-001')[0] || {}).ESTADO === 'anulado' && !cama(9).ULT_PIM && !espera().length, [(enRce('ev-anu-001')[0] || {}).ESTADO, cama(9).ULT_PIM]);
+
+pone(10, 'pid-10', '2026-08-05 21:15'); SIM.hora = '22:00:00';
+cama(10).CORRECCIONES_JSON = JSON.stringify([{ c: 'FECHA_INGRESO', a: '', n: '2026-08-05 21:15', f: 'CELULAR', ts: '2026-08-05 21:15' }]);
+late([esc('ev-hora-001', 'pid-10', '2026-08-05 17:00', { cama: 10 })]);
+const esp10 = espera().join();
+global.coordExigirSesion = () => ({ ok: true, firma: 'MCC' });
+api('COORD_CORREGIR', { token: 'x', patientId: 'pid-10', cambios: { FECHA_INGRESO: '2026-08-05' }, horas: { FECHA_INGRESO: '16:00' } }, null);
+late([], 20);
+si('Coordinación corrige SOLO la hora del ingreso del celular: la evaluación de las 17:00 entra sola (N1)', esp10 === 'ev-hora-001' && enRce('ev-hora-001').length === 1 && String(cama(10).ULT_PIM) === '50' && !espera().length, [esp10, cama(10).TS_INGRESO, espera()]);
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
 console.log('\n✅ Lo rechazado por la hora de ingreso espera y entra solo');

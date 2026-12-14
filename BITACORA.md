@@ -31,7 +31,8 @@ ingreso (02:00 del 5 → Noche del 4), techo = egreso u hoy; sin fecha de ingres
 - 🪤 Un `ANTES_DEL_INGRESO` salía de `pendientes_rce` y nadie lo reenviaba. Con estadía (`pid`) ahora espera ahí, se
   reintenta cada 15 min y entra solo al corregir el ingreso; a los 7 días se anota `rce_perdido`. Guardia `espera_del_ingreso.js`.
 - 🪤 Revisión adversarial: «23:00» escrito a las 02:30 dejaba `TS_INGRESO` en el futuro y, como piso, bloqueaba el turno
-  siguiente. Ahora es de anoche (hasta 1 h adelante vale «ahora»), y al corregir el ingreso el espejo se rehace desde lo propio.
+  siguiente. De madrugada, una hora de la tarde o noche es de anoche (con aviso); hasta 1 h adelante vale «ahora»; cualquier
+  otra futura se rechaza. Coordinación puede corregir SOLO la hora de ingreso (antes decía «nada que cambiar»), y al corregir el ingreso el espejo se rehace desde lo propio.
 - `ULT_DINAMO`, `ULT_COOP` y `ULT_PS` no tienen fecha: valen solo con un registro propio. El tablero hace a lo más dos lecturas
   para todas las camas y solo si hay dinamometría; cooperación y PS se comprueban del todo al guardar y en la mantención.
 - La evolución de INGRESO del turno recién terminado baja el piso con la marca `TURNO_INGRESO` (CORRECCIONES_JSON); la hora no se toca.

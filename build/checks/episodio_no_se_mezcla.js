@@ -29,6 +29,7 @@
 //
 // Uso: node build/checks/episodio_no_se_mezcla.js
 const { api, DB } = require('../sim/sim_srv.js');
+require('../sim/sim_srv.js').SIM.fecha = '2026-08-01';   // 14-dic-2026: el ingreso de la ficha no puede ser futuro
 
 const fails = [];
 const eq = (l, g, w) => {
