@@ -28,6 +28,8 @@ ingreso (02:00 del 5 → Noche del 4), techo = egreso u hoy; sin fecha de ingres
   fecha fuera de rango (y `TS_DATOS_VA`) cuenta como vacío. Coordinación avisa si la fecha nueva deja mediciones afuera.
 - `revisarEspejoFueraDeRango()` lista; limpia solo con la propiedad `LIMPIAR_ESPEJO_RANGO = CONFIRMO` (se gasta sola).
 - 🪤 Sin hora declarada, `TS_INGRESO` quedaba en «ahora», después del turno que se escribía: ahora no pasa del turno.
+- 🪤 Un `ANTES_DEL_INGRESO` salía de `pendientes_rce` y nadie lo reenviaba. Con estadía (`pid`) ahora espera ahí, se
+  reintenta cada 15 min y entra solo al corregir el ingreso; a los 7 días se anota `rce_perdido`. Guardia `espera_del_ingreso.js`.
 - Guardia `rango_hospitalizacion.js`. Se pegan `index` y `servicios`. Sin `crearORepararEstructura()`.
 
 ## Auditoría en Kaptus · clave una vez · Supervisión con la cara de Kaptus · horizontal (8 y 9-dic-2026)
