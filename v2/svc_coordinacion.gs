@@ -734,7 +734,15 @@ function _coordCorregirFichaInterno(datos) {
         resumen: (COORD_CAMPOS[x.c] ? COORD_CAMPOS[x.c].etiqueta : x.c) + ': «' + x.a + '» → «' + x.n + '»' });
     });
 
+    // 📅 14-dic-2026: si la fecha nueva deja mediciones propias fuera de la hospitalización, se dice. No se borra nada.
+    let fueraDeRango = 0;
+    if ((campos.FECHA_INGRESO !== undefined || campos.FECHA_EGRESO !== undefined) && typeof _evalFueraDelEpisodio_ === 'function') {
+      try { fueraDeRango = _evalFueraDelEpisodio_(String(ubic.obj.PATIENT_ID || ''), Object.assign({}, ubic.obj, campos)); }
+      catch (e) { console.warn('rango tras corregir la ficha:', e.message); }
+    }
+
     return ok({
+      fueraDeRango: fueraDeRango,
       tipo: ubic.tipo, idCama: ubic.tipo === 'activo' ? ubic.id : '',
       patientId: String(ubic.obj.PATIENT_ID || ''),
       corregidos: aplicados.length,

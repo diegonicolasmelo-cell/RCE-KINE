@@ -136,6 +136,7 @@ si('CONFIG nace con FUENTE_REM = PARALELO desde 2026-12', /\['FUENTE_REM', 'PARA
   const T = {}; global.repoBuscarPorId = (h, k, id) => (h === 'CAMAS_ESTADO' && T[id]) ? Object.assign({}, T[id]) : null;
   global.repoActualizar = (h, k, id, campos) => { Object.assign(T[id], campos); return true; };
   const ser = evs.slice(evs.indexOf('const EVAL_SERIE'), evs.indexOf('};', evs.indexOf('const EVAL_SERIE')) + 2).replace('const EVAL_SERIE', 'global.EVAL_SERIE');
+  global._fueraDeHospitalizacion_ = () => ''; global._espejoVigente_ = c => c;   // el rango tiene su guardia: rango_hospitalizacion.js
   eval(ser); eval(corta(evs, '_evalEscala') + corta(evs, '_evalEspejoCama') + corta(kap, '_kaptusEscalaACama')
     .replace('function _kaptusEscalaACama', 'global._kaptusEscalaACama = function') );
   global._evalEscala = _evalEscala; global._evalEspejoCama = _evalEspejoCama;

@@ -9,7 +9,8 @@ function obtenerTodasLasCamas() {
   try {
     const hoy = hoyISO();
     const _ahora = _horaAhora();
-    const camas = repoLeerTodos('CAMAS_ESTADO');
+    // 📅 Un ULT_* del paciente anterior cuenta como vacío (14-dic-2026); leer no escribe.
+    const camas = repoLeerTodos('CAMAS_ESTADO').map(c => (typeof _espejoVigente_ === 'function' ? _espejoVigente_(c) : c));
     camas.forEach(c => {
       if (esVerdadero(c.OCUPADA)) {
         c.OCUPADA = true;
@@ -69,7 +70,8 @@ function obtenerTodasLasCamas() {
 
 function obtenerCama(idCama) {
   try {
-    const c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama));
+    let c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', String(idCama));
+    if (c && typeof _espejoVigente_ === 'function') c = _espejoVigente_(c);
     if (!c) return err('Cama "' + idCama + '" no encontrada.', ERR.NO_ENCONTRADO);
     const hoy = hoyISO();
     if (esVerdadero(c.OCUPADA)) {

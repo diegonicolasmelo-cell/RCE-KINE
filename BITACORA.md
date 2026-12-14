@@ -19,6 +19,17 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.32-rango-hospitalizacion (14-dic-2026) — Ninguna evaluación fuera de la hospitalización · SIN PUBLICAR
+
+Pedido de Manuel: la Pimáx de cinco camas era del paciente anterior (la 7.31 limpia al alta y al ingreso, pero quien ya
+estaba ingresado conservó el resto). Una sola regla (`_rangoHospitalizacion_`, svc_evaluaciones): piso = el TURNO del
+ingreso (02:00 del 5 → Noche del 4), techo = egreso u hoy; sin fecha de ingreso no se bloquea.
+- Tarjeta, evolución y escala del celular fuera de rango: se rechazan sin escribir nada. Al leer la cama, un `ULT_*` con
+  fecha fuera de rango (y `TS_DATOS_VA`) cuenta como vacío. Coordinación avisa si la fecha nueva deja mediciones afuera.
+- `revisarEspejoFueraDeRango()` lista; limpia solo con la propiedad `LIMPIAR_ESPEJO_RANGO = CONFIRMO` (se gasta sola).
+- 🪤 Sin hora declarada, `TS_INGRESO` quedaba en «ahora», después del turno que se escribía: ahora no pasa del turno.
+- Guardia `rango_hospitalizacion.js`. Se pegan `index` y `servicios`. Sin `crearORepararEstructura()`.
+
 ## Auditoría en Kaptus · clave una vez · Supervisión con la cara de Kaptus · horizontal (8 y 9-dic-2026)
 
 Sin cambio de sello del index (no se toca el index). Servidor: `servicios.gs`. Sin `crearORepararEstructura()`.

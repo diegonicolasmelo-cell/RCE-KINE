@@ -41,6 +41,149 @@ const EVAL_SERIE = {
 // Dato único del episodio: se corrige encima.
 const EPISODIO_ESCALAS = { ECF: 'ECF', BARTHEL: 'BARTHEL', CHARLSON: 'CHARLSON' };
 
+// ── 📅 NINGÚN DATO CLÍNICO FUERA DE LA HOSPITALIZACIÓN (Manuel, 14-dic-2026) ──────────────────────────────
+// La Pimáx de cinco camas era del paciente ANTERIOR. Una sola regla de rango para todos: tarjeta, evolución,
+// celular, espejo de la cama y Coordinación. Los turnos se comparan como clave «fecha|1» (Dia) / «fecha|2» (Noche).
+// Guardia: build/checks/rango_hospitalizacion.js
+
+function _claveTurnoRango_(fecha, turno) { return fecha + '|' + (String(turno) === 'Noche' ? '2' : '1'); }
+
+/**
+ * Rango de un episodio (fila de CAMAS_ESTADO o de ARCHIVO_PACIENTES): { desde, hasta } como claves de turno.
+ * Piso = el TURNO en que ingresó (02:00 del 5 → Noche del 4). Con solo la fecha, también vale la Noche del día
+ * anterior. Si la hora guardada es de OTRO día que la fecha de ingreso (hora puesta sola al guardar), manda lo
+ * más temprano. Techo = egreso, o el día de hoy si sigue hospitalizado. Sin fecha de ingreso no hay piso: no se inventa.
+ */
+function _rangoHospitalizacion_(ep) {
+  ep = ep || {};
+  const esF = function (f) { return /^\d{4}-\d{2}-\d{2}$/.test(f); };
+  const iso = function (x) { const f = _statISO(x); return esF(f) ? f : ''; };
+  const fIng = iso(ep.FECHA_INGRESO);
+  const ts = String(ep.TS_INGRESO || '').slice(0, 16).replace('T', ' ');
+  const pisos = [];
+  if (/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/.test(ts)) {
+    const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
+    pisos.push(_claveTurnoRango_(t.fecha, t.turno));
+  }
+  if (fIng && (!pisos.length || ts.slice(0, 10) !== fIng)) {
+    const ayer = new Date(fIng + 'T12:00:00Z'); ayer.setUTCDate(ayer.getUTCDate() - 1);
+    pisos.push(_claveTurnoRango_(ayer.toISOString().slice(0, 10), 'Noche'));
+  }
+  return { desde: pisos.sort()[0] || '', hasta: _claveTurnoRango_(iso(ep.FECHA_EGRESO) || hoyISO(), 'Noche') };
+}
+
+/** '' si ese turno está dentro de la hospitalización; 'ANTES' o 'DESPUES' si no. Sin turno se juzga solo el día. */
+function _fueraDeHospitalizacion_(ep, fecha, turno) {
+  const f = _statISO(fecha);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) return '';
+  const r = _rangoHospitalizacion_(ep);
+  if (r.desde && _claveTurnoRango_(f, turno || 'Noche') < r.desde) return 'ANTES';
+  return _claveTurnoRango_(f, turno || 'Dia') > r.hasta ? 'DESPUES' : '';
+}
+
+/** El mensaje del rechazo, con las dos fechas a la vista. */
+function _msgFueraDeRango_(motivo, ep, fecha, turno, que) {
+  const dm = function (x) { const s = String(x || ''); return s.slice(8, 10) + '/' + s.slice(5, 7); };
+  const deTurno = ' del turno ' + (String(turno) === 'Noche' ? 'Noche' : 'Día') + ' del ' + dm(_statISO(fecha));
+  if (motivo === 'DESPUES') {
+    return que + deTurno + ': es posterior ' + (ep.FECHA_EGRESO ? 'al egreso (' + dm(_statISO(ep.FECHA_EGRESO)) + ')' : 'al día de hoy') +
+      '. No se guardó nada. Revisa la fecha del turno.';
+  }
+  const ts = String(ep.TS_INGRESO || '').slice(0, 16);
+  const ing = ts.length === 16 ? dm(ts) + ' a las ' + ts.slice(11) : dm(_statISO(ep.FECHA_INGRESO));
+  return que + deTurno + ': es anterior al ingreso de este paciente (' + ing + '). No se guardó nada. ' +
+    'Revisa la fecha del turno o la hora de ingreso; si la medición es del paciente anterior, no va en esta ficha.';
+}
+
+/** Columnas del espejo de la cama que llevan fecha: { fecha: columna que la dice, cols: lo que cae con ella }. */
+function _espejosConFecha_() {
+  const out = [{ fecha: 'TS_DATOS_VA', momento: true, cols: ['TS_DATOS_VA'] }];
+  Object.keys(EVAL_SERIE).forEach(function (k) {
+    const d = EVAL_SERIE[k];
+    if (d.ult && d.fecha) out.push({ fecha: d.fecha, cols: [d.ult, d.fecha, d.firma] });
+  });
+  return out;
+}
+
+/** Columnas del espejo de una cama OCUPADA con algo fuera de la hospitalización (restos del paciente anterior). */
+function _espejoFueraDeRango_(c) {
+  if (!c || !esVerdadero(c.OCUPADA)) return [];
+  let malas = [];
+  _espejosConFecha_().forEach(function (e) {
+    let f = String(c[e.fecha] == null ? '' : c[e.fecha]), t = '';
+    if (!f) return;
+    if (e.momento) {
+      if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(f)) return;
+      const tl = turnoLogicoServidor(f.slice(0, 10), f.slice(11, 16)); f = tl.fecha; t = tl.turno;
+    } else f = c[e.fecha];
+    if (_fueraDeHospitalizacion_(c, f, t)) malas = malas.concat(e.cols.filter(function (k) { return c[k] !== '' && c[k] != null; }));
+  });
+  return malas;
+}
+
+/** La cama con su espejo fuera de rango VACÍO (copia en memoria; leer no escribe). Todo el que use ULT_* pasa por aquí. */
+function _espejoVigente_(c) {
+  const malas = _espejoFueraDeRango_(c);
+  if (!malas.length) return c;
+  const limpia = Object.assign({}, c);
+  malas.forEach(function (k) { limpia[k] = ''; });
+  return limpia;
+}
+
+/** Qué mide este formulario (nombres de escala). El resultado de cultivo heredado no cuenta; la toma sí. */
+function _evalQueMide_(evo) {
+  const out = Object.keys(EVAL_SERIE).filter(function (k) {
+    const col = EVAL_SERIE[k].col;
+    return col && evo[col] !== '' && evo[col] != null;
+  });
+  if (esVerdadero(evo.MUE_REALIZADAS)) out.push('CULTIVO');
+  return out.map(_evalNombre);
+}
+
+/** Cuántas mediciones propias (PC y celular) quedan fuera de la hospitalización con estas fechas. No escribe. */
+function _evalFueraDelEpisodio_(pid, ep) {
+  if (!pid) return 0;
+  let filas = evalDelEpisodio(pid);
+  try {
+    filas = filas.concat(repoLeerTodos('KAPTUS_EVENTOS', 'PATIENT_ID', String(pid)).filter(function (f) {
+      return String(f.CODIGO) === 'EVALUACION' && String(f.ESTADO || '') !== 'anulado';
+    }));
+  } catch (e) { /* sin hoja del celular */ }
+  return filas.filter(function (f) { return _fueraDeHospitalizacion_(ep, f.FECHA, f.TURNO); }).length;
+}
+
+/**
+ * 🧹 Mantención, desde el editor. Por defecto SOLO LISTA el espejo fuera de rango de las camas ocupadas (número de
+ * cama y campo, sin valores ni pacientes). Para limpiar hace falta un segundo paso a propósito: crear la propiedad
+ * del script LIMPIAR_ESPEJO_RANGO = CONFIRMO y volver a ejecutarla; la propiedad se gasta en esa corrida. Así el
+ * navegador, que podría llamar a esta función, nunca puede limpiar.
+ */
+function revisarEspejoFueraDeRango() {
+  const props = PropertiesService.getScriptProperties();
+  const limpiar = String(props.getProperty('LIMPIAR_ESPEJO_RANGO') || '') === 'CONFIRMO';
+  if (limpiar) props.deleteProperty('LIMPIAR_ESPEJO_RANGO');
+  const correr = function () {
+    const lista = [];
+    repoLeerTodos('CAMAS_ESTADO').forEach(function (c) {
+      const campos = _espejoFueraDeRango_(c);
+      if (!campos.length) return;
+      const cama = String(c.ID_CAMA);
+      lista.push({ cama: cama, campos: campos });
+      if (limpiar) {
+        const vacio = {}; campos.forEach(function (k) { vacio[k] = ''; });
+        repoActualizar('CAMAS_ESTADO', 'ID_CAMA', cama, vacio);
+        auditar({ email: '', firma: 'MANTENCION', accion: 'LIMPIAR_ESPEJO_RANGO', entidad: 'CAMAS_ESTADO', idEntidad: cama,
+          patientId: '', resumen: 'Cama ' + cama + ': ' + campos.join(', ') });
+      }
+      console.log((limpiar ? '🧹 Limpiada' : '🔎 Fuera de rango') + ' · cama ' + cama + ': ' + campos.join(', '));
+    });
+    console.log(!lista.length ? '✅ Ninguna cama ocupada tiene espejo fuera de rango.'
+      : lista.length + ' cama(s). ' + (limpiar ? 'Limpieza hecha.' : 'No se escribió nada.'));
+    return lista;
+  };
+  return limpiar ? conLock(correr) : correr();
+}
+
 /** El turno de este momento, con los cortes de CONFIG (misma regla que la GSA). */
 function _turnoActualSrv() {
   try { return turnoLogicoServidor(hoyISO(), _horaAhora()).turno || 'Dia'; } catch (e) { return 'Dia'; }
@@ -110,6 +253,12 @@ function _evalRegistrarInterno(datos, ctx) {
   let items = datos.items != null ? datos.items : (datos.ITEMS_JSON != null ? datos.ITEMS_JSON : '');
   if (items && typeof items !== 'string') { try { items = JSON.stringify(items); } catch (e) { items = ''; } }
 
+  // 📅 Fuera de la hospitalización no se escribe nada (14-dic-2026). Sin episodio en la cama, manda el archivo.
+  let ep = cama;
+  if (!_pidCam) { try { ep = repoLeerTodos('ARCHIVO_PACIENTES', 'PATIENT_ID', pid).pop() || {}; } catch (e) { ep = {}; } }
+  const _fuera = _fueraDeHospitalizacion_(ep, fecha, turno);
+  if (_fuera) return err(_msgFueraDeRango_(_fuera, ep, fecha, turno, _evalNombre(escala)), ERR.VALIDACION);
+
   // «Corregir» anula la medición anterior: solo si es del MISMO paciente y la MISMA escala, y sigue vigente
   // (10-dic-2026, falla 3). Se revisa ANTES de escribir nada.
   if (datos.anulaId) {
@@ -136,7 +285,7 @@ function _evalRegistrarInterno(datos, ctx) {
 
   // Espejo en la cama: solo si esta medición es la más reciente del episodio
   // (una corrección retroactiva no debe pisar una medición posterior).
-  const ult = _evalUltima(pid, escala);
+  const ult = _evalUltima(pid, escala, ep);
   if (ult && ult.ID_EVAL === fila.ID_EVAL) _evalEspejoCama(idCama, escala, fila);
 
   // Hito legible, para la línea de tiempo y la tarjeta.
@@ -170,9 +319,11 @@ function _evalEspejoCama(idCama, escala, fila) {
   if (Object.keys(campos).length) repoActualizar('CAMAS_ESTADO', 'ID_CAMA', String(idCama), campos);
 }
 
-/** La medición vigente (no anulada, más reciente) de una escala del episodio. */
-function _evalUltima(pid, escala) {
-  const todas = evalDelEpisodio(pid).filter(function (e) { return e.ESCALA === escala; });
+/** La medición vigente (no anulada, más reciente) de una escala; con `ep`, una fuera de la hospitalización no gana. */
+function _evalUltima(pid, escala, ep) {
+  const todas = evalDelEpisodio(pid).filter(function (e) {
+    return e.ESCALA === escala && !(ep && _fueraDeHospitalizacion_(ep, e.FECHA, e.TURNO));
+  });
   return todas.length ? todas[todas.length - 1] : null;
 }
 

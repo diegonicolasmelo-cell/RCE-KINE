@@ -324,6 +324,10 @@ function guardarEvolucion(datos, ctx) {
       _dispAplicarUltimaEdicion(datos, cama, _dispOrigPayload);
       if (!cama.TS_INGRESO) {
         cama.TS_INGRESO = _tsIng || _tsAhora();
+        // 📅 14-dic-2026: sin hora declarada, «ahora» no puede quedar DESPUÉS del turno que se está escribiendo
+        // (dejaría fuera de la hospitalización lo medido en ese mismo turno).
+        if (!_tsIng && typeof turnoLogicoServidor === 'function' && _tsInicioTurno(fecha, turno) && turnoLogicoServidor(hoyISO(), _horaAhora()).turnoKey !== turnoKey &&
+            cama.TS_INGRESO > _tsInicioTurno(fecha, turno)) cama.TS_INGRESO = _tsInicioTurno(fecha, turno);
       } else if (_hFormIng && _hFormIng !== _tsHora(cama.TS_INGRESO)
                  && !coordCampoCorregido(cama, 'FECHA_INGRESO')) {
         // Corrección a mano: se conserva el día del momento ya guardado.
@@ -334,6 +338,13 @@ function guardarEvolucion(datos, ctx) {
         // Sin esta guardia, la corrección de un egresado de 28 días duraba
         // hasta que alguien guardara el turno siguiente con otra hora.
         cama.TS_INGRESO = _tsFecha(cama.TS_INGRESO) + ' ' + _hFormIng;
+      }
+      // 📅 14-dic-2026 (Manuel): lo medido fuera de la hospitalización no se guarda. Se revisa AQUÍ, con el ingreso ya
+      // corregido y antes de la primera escritura: el formulario queda abierto con todo y dice por qué.
+      if (typeof _fueraDeHospitalizacion_ === 'function') {
+        const _mide = _evalQueMide_(datos);
+        const _fr = _mide.length ? _fueraDeHospitalizacion_(cama, fecha, turno) : '';
+        if (_fr) return err(_msgFueraDeRango_(_fr, cama, fecha, turno, _mide.join(', ')), ERR.VALIDACION);
       }
       if (cama.FECHA_INGRESO) {
         // ── DÍAS: EL MISMO NÚMERO QUE LA LISTA OFICIAL (BUDA) ──────────────
@@ -707,6 +718,11 @@ function guardarEvolucion(datos, ctx) {
 // Sin ellos (anularEvento) se comporta como siempre: repoActualizar clásico
 // y el cache de timeline no se toca.
 function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, patientId, filaCama, timelineJson) {
+  // 📅 El espejo no arrastra evaluaciones del paciente anterior ni copia las de un turno fuera de rango (14-dic-2026).
+  if (typeof _espejoVigente_ === 'function') {
+    cama = _espejoVigente_(Object.assign({}, cama, { OCUPADA: true }));
+    if (_fueraDeHospitalizacion_(cama, fecha, turno)) evo = Object.assign({}, evo, { EVAL_T_MRC: '', EVAL_T_FSS: '', EVAL_T_PIM: '', EVAL_T_DINAMO: '' });
+  }
   const esIngreso = esVerdadero(evo.ES_INGRESO);
   const val = (a, b) => (a !== undefined && a !== null && a !== '') ? a : (b || '');
 

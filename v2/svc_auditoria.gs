@@ -34,7 +34,8 @@ function auditoriaCalidad() {
     const cutPve = parseInt(leerConfig('PVE_TURNOS_ALERTA', '2')) || 2;
     const inv = function (x) { return x === 'TOT' || x === 'TQT'; };
 
-    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA); });
+    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA); })
+      .map(function (c) { return typeof _espejoVigente_ === 'function' ? _espejoVigente_(c) : c; });   // 📅 sin restos del paciente anterior
     const evosAll = repoLeerTodos('EVOLUCIONES');
     const porPid = {};
     evosAll.forEach(function (e) {

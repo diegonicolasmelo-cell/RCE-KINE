@@ -28,7 +28,8 @@
 // siempre. Por eso el primer assert comprueba que `validarKTM` existe de verdad.
 //
 // Uso: node build/checks/ktm_no_se_pierde.js
-const { api, DB } = require('../sim/sim_srv.js');
+const { api, DB, SIM } = require('../sim/sim_srv.js');
+SIM.fecha = '2026-08-04';   // el reloj iba un mes atrás de los turnos: con la regla del rango eran turnos del futuro
 
 const fails = [];
 const eq = (l, g, w) => {

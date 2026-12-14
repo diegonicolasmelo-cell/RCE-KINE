@@ -448,6 +448,20 @@ function kaptusDesdeServidor(cuerpo) {
       if (!porEstadia && ingreso && _KAPTUS_RE_TS.test(ingreso) && ts < ingreso) return no('ANTES_DEL_INGRESO');
       const firma = _kaptusFirmaDe(it, firmas);
       const t = turnoLogicoServidor(ts.slice(0, 10), ts.slice(11, 16));
+      // 📅 14-dic-2026 (Manuel): una EVALUACIÓN anterior al turno del ingreso no es de esta hospitalización, aunque
+      // venga con la estadía. Tampoco se corrige la hora de una para dejarla antes.
+      const _antes = function (cuando) {
+        const x = turnoLogicoServidor(cuando.slice(0, 10), cuando.slice(11, 16));
+        return _fueraDeHospitalizacion_(camaEst, x.fecha, x.turno) === 'ANTES';
+      };
+      if (it.tipo === 'EVENTO') {
+        const codR = String(it.evento || '').toUpperCase(), dR = it.datos || {};
+        if (codR === 'EVALUACION' && _antes(ts)) return no('ANTES_DEL_INGRESO');
+        if (codR === 'CORRECCION' && _KAPTUS_RE_TS.test(String(dR.en || '')) && _antes(String(dR.en))) {
+          const fR = repoBuscarPorId('KAPTUS_EVENTOS', 'ID_EVENTO', String(dR.corrige || ''));
+          if (fR && String(fR.CODIGO) === 'EVALUACION' && String(fR.PATIENT_ID || '') === pid) return no('ANTES_DEL_INGRESO');
+        }
+      }
       if (it.tipo === 'CONTROL') {
         repoUpsert('KAPTUS_CONTROLES', 'ID_CONTROL', id, {
           ID_CONTROL: id, ID_CAMA: String(cama), PATIENT_ID: pid,
@@ -489,7 +503,7 @@ function kaptusDesdeServidor(cuerpo) {
         // 30-nov-2026: las metas fijadas con el engranaje del celular pasan a la cama (manda la más nueva).
         if (cod === 'METAS') _metasACama(String(cama), pid, it.datos || {}, ts);
         // 10-dic-2026 (Diego: «se harán desde el celular»): la MRC / FSS del celular es la que muestra la tarjeta.
-        if (cod === 'EVALUACION' && !it.relleno) _kaptusEscalaACama(String(cama), pid, it.datos || {}, t.fecha, firma);
+        if (cod === 'EVALUACION' && !it.relleno) _kaptusEscalaACama(String(cama), pid, it.datos || {}, t.fecha, firma, t.turno);
         // 1-dic-2026 (Diego: «se reintubó y en el RCE seguía con CNAF»): la vía aérea de la cama cambia al tiro.
         if (!it.relleno && (it.datos || {}).vaFin) _kaptusViaACama(String(cama), pid, it.datos, ts, t.turnoKey, id);
         // Marcas que llegaron antes que este evento: anulación → anulado; corrección → la última hora.
@@ -581,6 +595,12 @@ function coordCorregirEventoKaptus(datos) {
       if (en > _tsAhora()) return err('La hora corregida no puede quedar en el futuro.', ERR.VALIDACION);
       const motivo = String((datos && datos.motivo) || '').trim();
       if (motivo.length < 4) return err('Escribe por qué se corrige.', ERR.VALIDACION);
+      if (String(fila.CODIGO) === 'EVALUACION') {   // 📅 14-dic-2026: no se saca una medición de la hospitalización
+        const epC = _kaptusCamaDelPid(String(fila.PATIENT_ID || '')) ||
+          (function () { try { return repoLeerTodos('ARCHIVO_PACIENTES', 'PATIENT_ID', String(fila.PATIENT_ID || '')).pop(); } catch (e) { return null; } })() || {};
+        const tC = turnoLogicoServidor(fecha, hora), fC = _fueraDeHospitalizacion_(epC, tC.fecha, tC.turno);
+        if (fC) return err(_msgFueraDeRango_(fC, epC, tC.fecha, tC.turno, 'La evaluación'), ERR.VALIDACION);
+      }
       _kaptusAplicarCorreccion(id, en, motivo, g.firma);
       const marca = 'corr' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
       repoInsertar('KAPTUS_EVENTOS', {
@@ -1113,6 +1133,7 @@ function _kaptusCenso(camas) {
     var c = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', id);
     if (!c) return;
     if (!esVerdadero(c.OCUPADA) || !c.PATIENT_ID) { out.push({ cama: Number(id), ocupada: false }); return; }
+    if (typeof _espejoVigente_ === 'function') c = _espejoVigente_(c);   // 📅 TS_DATOS_VA del paciente anterior no viaja
     var va = String(c.VIA_AEREA || 'Natural');
     var ts = function (x) { var t = String(x || '').slice(0, 16); return _KAPTUS_RE_TS.test(t) ? t : (/^\d{4}-\d{2}-\d{2}$/.test(String(x || '').slice(0, 10)) ? String(x).slice(0, 10) + ' 00:00' : ''); };
     var edad = parseInt(c.EDAD, 10);
@@ -1656,7 +1677,7 @@ function guardarMetasCama(datos) {
  * tarjeta solo muestra el valor. Solo si la cama sigue con ese episodio y la medición no es más vieja que la que ya
  * está. No escribe en EVALUACIONES: el registro es el evento del celular (KAPTUS_EVENTOS).
  */
-function _kaptusEscalaACama(idCama, pid, d, fecha, firma) {
+function _kaptusEscalaACama(idCama, pid, d, fecha, firma, turno) {
   try {
     const esc = _evalEscala(d.escala);
     const def = EVAL_SERIE[esc];
@@ -1666,7 +1687,8 @@ function _kaptusEscalaACama(idCama, pid, d, fecha, firma) {
     if (total === '' || isNaN(n) || n < 0 || (def.max != null && n > def.max)) return false;
     const cama = repoBuscarPorId('CAMAS_ESTADO', 'ID_CAMA', idCama);
     if (!cama || String(cama.PATIENT_ID || '') !== String(pid)) return false;
-    const antes = String(cama[def.fecha] || '').slice(0, 10);
+    if (_fueraDeHospitalizacion_(cama, fecha, turno)) return false;
+    const antes = String(_espejoVigente_(cama)[def.fecha] || '').slice(0, 10);   // un resto del anterior no bloquea
     if (antes && antes > String(fecha)) return false;
     _evalEspejoCama(idCama, esc, { TOTAL: total, FECHA: String(fecha), FIRMA: firma || '' });
     return true;
