@@ -19,7 +19,7 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
-## 7.32-rango-hospitalizacion (14-dic-2026) — Ninguna evaluación fuera de la hospitalización · SIN PUBLICAR
+## 7.32-rango-hospitalizacion (14-dic-2026) — Ninguna evaluación fuera de la hospitalización · PUBLICADA el 14-dic-2026, 16:55
 
 Pedido de Manuel: la Pimáx de cinco camas era del paciente anterior (la 7.31 limpia al alta y al ingreso, pero quien ya
 estaba ingresado conservó el resto). Una sola regla (`_rangoHospitalizacion_`, svc_evaluaciones): piso = el TURNO del
