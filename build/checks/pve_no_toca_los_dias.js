@@ -187,6 +187,7 @@ const CAMA = { ID_CAMA: '17', OCUPADA: true, NOMBRE: 'PACIENTE 17', PATIENT_ID: 
   /* ══ 3 y 4 · EL SERVIDOR ═══════════════════════════════════════════════ */
   console.log('\n3 · Ninguna PVE mueve los relojes en el servidor');
   const { api, DB } = require('../sim/sim_srv.js');
+  require('../sim/sim_srv.js').SIM.fecha = hace(0);   // 14-dic-2026: el ingreso de la ficha no puede ser futuro
   const bed = () => DB.CAMAS_ESTADO.find(c => String(c.ID_CAMA) === '6') || {};
   let r = api('INGRESAR_PACIENTE', { idCama: '6', nombre: 'Paciente 17', edad: 60, sexo: 'M',
     diagnostico: 'NAC grave', fechaIngreso: hace(13), viaAerea: 'TOT', soporte: 'VM',

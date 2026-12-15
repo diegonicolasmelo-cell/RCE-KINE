@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.31-escalas-corregibles-pc">
+<meta name="rce-version" content="7.32-rango-hospitalizacion">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -5799,7 +5799,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.31-escalas-corregibles-pc]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.32-rango-hospitalizacion]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -9828,6 +9828,7 @@ function guardar() {
     histUnidadVencer();   // ⚡ la sábana en memoria ya no refleja lo recién guardado
     btn.disabled=false; btn.textContent='✅ Guardado';
     toast('✅ Evolución guardada correctamente');
+    if(r&&r.avisoIngreso) toast('⚠️ '+r.avisoIngreso+' Si no es así, pide a Coordinación que la corrija.', 9000);
     /* Texto DEFINITIVO. Si hubo edición manual, lo de pantalla ES lo guardado y
        no se toca. Si no, se refleja el que confirmó el servidor — y desde aquí
        queda CONGELADO (30-ago-2026): el turno ya está guardado, así que tocar
@@ -18563,7 +18564,7 @@ function coordPintarFicha(f){
 
 function _coordEtiqueta(f, campo){
   const c=(f.campos||[]).find(x=>x.campo===campo);
-  return c?c.etiqueta:campo;
+  return c?c.etiqueta:({TURNO_INGRESO:'Turno de la evolución de ingreso'}[campo]||campo);
 }
 
 async function coordGuardar(){
@@ -18573,11 +18574,14 @@ async function coordGuardar(){
     const el=$('cf_'+c.campo); if(!el) return;
     const v=String(el.value||'').trim();
     if(v!==String(c.valor||'')) cambios[c.campo]=v;
-    if(c.tipo==='fecha'){ const h=$('cf_'+c.campo+'_h'); if(h&&h.value) horas[c.campo]=h.value; }
+    if(c.tipo==='fecha'){ const h=$('cf_'+c.campo+'_h'); if(h&&h.value) horas[c.campo]=h.value;
+      if(v&&h&&c.campo==='FECHA_INGRESO' && h.value!==String(c.hora||'') && h.value) cambios[c.campo]=v; }   // solo la hora también es un cambio
   });
   const n=Object.keys(cambios).length;
   if(!n){ toast('No cambiaste ningún dato.'); return; }
-  const lista=Object.keys(cambios).map(k=>'· '+_coordEtiqueta(f,k)+': «'+(_coordValorPrevio(f,k)||'(vacío)')+'» → «'+(cambios[k]||'(vacío)')+'»').join('<br>');
+  const _hIng=(k,h)=>k==='FECHA_INGRESO'&&h?' '+h:'';
+  const _hPrev=((f.campos||[]).find(x=>x.campo==='FECHA_INGRESO')||{}).hora;
+  const lista=Object.keys(cambios).map(k=>'· '+_coordEtiqueta(f,k)+': «'+(_coordValorPrevio(f,k)||'(vacío)')+_hIng(k,_hPrev)+'» → «'+(cambios[k]||'(vacío)')+_hIng(k,horas[k])+'»').join('<br>');
   const ok = await uiConfirm({
     icono:'📝', titulo:'Corregir la ficha',
     mensaje:'Se van a corregir <b>'+n+'</b> dato'+(n===1?'':'s')+' de <b>'+_cEsc(f.nombre||'')+'</b>.',
@@ -18590,6 +18594,7 @@ async function coordGuardar(){
     if(r.diasTotal!==null&&r.diasTotal!==undefined) msg+=' · días recalculados: '+r.diasTotal;
     toast(msg, 5200);
     if(r.avisoVM) toast('⚠️ Los días de VM del archivo no se pueden recalcular (no guardan su fecha de inicio): revísalos a mano.', 7000);
+    if(r.fueraDeRango) toast('⚠️ Con esta fecha quedan '+r.fueraDeRango+' evaluación(es) de este paciente fuera de la hospitalización. No se borró nada: revisa la fecha o la hora de ingreso.', 9000);
     coordAbrir(COORD_PID, r.idCama||'');
     recargar();
   }, m=>{ toast('❌ '+m, 5200); if(/sesión/i.test(m)){ COORD_TK=null; coordInit(); } });

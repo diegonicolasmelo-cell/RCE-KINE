@@ -697,6 +697,26 @@ function mov_sincronizar(cuerpo) {
 /** Cuanto se insiste con un item antes de darlo por perdido (queda en la auditoria). */
 var mov_RCE_MAX_DIAS_PENDIENTE = 7;
 var mov_RCE_MAX_POR_ENVIO = 200;
+/** Cada cuantos minutos se reintenta lo que espera que alguien corrija la hora de ingreso (no en cada latido). */
+var mov_RCE_MINUTOS_INGRESO = 15;
+
+/**
+ * 14-dic-2026 (Manuel): un registro CON estadia (`pid`) que el RCE rechaza por ser anterior al ingreso no se pierde:
+ * espera en la misma hoja y entra solo cuando se corrige la hora. No esperan los que, aplicados tarde, pisarian algo
+ * mas nuevo (traslado, equipos, filtros, ronda, egreso, correccion): esos se anotan como siempre.
+ */
+function mov_esperaElIngreso_(it, motivo) {
+  if (!it || !it.pid || String(motivo) !== "ANTES_DEL_INGRESO") return false;
+  return ["TRASLADO", "EQUIPOS", "FILTRO", "RONDA", "EGRESO", "CORRECCION"].indexOf(String(it.evento || "").toUpperCase()) === -1;
+}
+
+/** Como viaja al reintentar: sin la marca ni los equipos; un control, como relleno (se guarda, no cambia la cama). */
+function mov_paraReintento_(it) {
+  var x = Object.assign({}, it);
+  delete x._esperaIngreso; delete x.equipos;
+  if (String(x.tipo) === "CONTROL") x.relleno = true;
+  return x;
+}
 
 function mov_enlaceRce_() {
   // Un solo backend (5-dic-2026): el «RCE» es este mismo proyecto. La llave es la del enlace (KAPTUS_SERVIDOR_TOKEN),
@@ -755,7 +775,8 @@ function mov_llamarRce_(enlace, items) {
 
 /**
  * Manda al RCE lo nuevo mas lo que estaba esperando. El RCE deduplica por id, asi que reenviar
- * es seguro. Un item que el RCE RECHAZA (cama vacia, por ejemplo) no se reintenta: se anota.
+ * es seguro. Un item que el RCE RECHAZA (cama vacia, por ejemplo) no se reintenta: se anota. La excepcion es
+ * ANTES_DEL_INGRESO con estadia (mov_esperaElIngreso_): va al final del envio y cada mov_RCE_MINUTOS_INGRESO.
  */
 function mov_reenviarAlRce_(nuevos) {
   var enlace = mov_enlaceRce_();
@@ -773,7 +794,23 @@ function mov_reenviarAlRce_(nuevos) {
   }
   for (var j = 0; j < espera.length && items.length < mov_RCE_MAX_POR_ENVIO; j++) {
     var it = espera[j].item;
-    if (it && it.id && !vistos[it.id]) { vistos[it.id] = true; items.push(it); }
+    if (it && it.id && !it._esperaIngreso && !vistos[it.id]) { vistos[it.id] = true; items.push(it); }
+  }
+  // Los que esperan la hora de ingreso: ultimos, con el espacio que sobre y solo si toca.
+  var quietos = espera.filter(function (e) { return e.item && e.item.id && e.item._esperaIngreso && !vistos[e.item.id]; });
+  if (quietos.length && items.length < mov_RCE_MAX_POR_ENVIO) {
+    // «cuando|desde»: la hora del proximo reintento y por cual seguir si no caben todos en un envio.
+    var props = PropertiesService.getScriptProperties();
+    var ahoraMs = new Date().getTime();
+    var prox = String(props.getProperty("MOVIL_RCE_PROX_INGRESO") || "0|0").split("|");
+    if (ahoraMs >= (Number(prox[0]) || 0)) {
+      var desde = (Number(prox[1]) || 0) % quietos.length, idos = 0;
+      for (; idos < quietos.length && items.length < mov_RCE_MAX_POR_ENVIO; idos++) {
+        var iq = quietos[(desde + idos) % quietos.length].item;
+        if (!vistos[iq.id]) { vistos[iq.id] = true; items.push(mov_paraReintento_(iq)); }
+      }
+      props.setProperty("MOVIL_RCE_PROX_INGRESO", (ahoraMs + mov_RCE_MINUTOS_INGRESO * 60000) + "|" + (desde + idos));
+    }
   }
   if (!items.length) return { estado: "nada" };
 
@@ -795,9 +832,36 @@ function mov_reenviarAlRce_(nuevos) {
       var confirmados = {};
       (resp.recibidos || []).forEach(function (x) { confirmados[String(x)] = true; });
       (resp.rechazados || []).forEach(function (x) { if (x && x.id) confirmados[String(x.id)] = true; });
+      // 14-dic-2026: los que se quedan esperando la hora de ingreso, con la antiguedad que ya traian.
+      var enviado = {}, filaDe = {}, aEsperar = {}, nuevasEspera = [], vencidos = [];
+      items.forEach(function (it) { if (it && it.id) enviado[String(it.id)] = it; });
+      espera.forEach(function (e) { if (e.item && e.item.id) filaDe[String(e.item.id)] = e; });
+      var topeIng = new Date().getTime() - mov_RCE_MAX_DIAS_PENDIENTE * 86400000;
+      (resp.rechazados || []).forEach(function (x) {
+        var idx = String((x && x.id) || ""), fx = filaDe[idx];
+        if (!idx || aEsperar[idx] || !mov_esperaElIngreso_(enviado[idx], x.motivo)) return;
+        aEsperar[idx] = true;
+        if (fx && new Date(fx.creado).getTime() < topeIng) { vencidos.push(fx); return; }
+        if (fx && fx.item._esperaIngreso) return;   // ya esperaba: su fila no se toca
+        var guardado = Object.assign({}, enviado[idx], { _esperaIngreso: 1 });
+        delete guardado.equipos;
+        nuevasEspera.push([idx, fx ? new Date(fx.creado).toISOString() : new Date().toISOString(), JSON.stringify(guardado)]);
+      });
       var filas = [];
-      for (var k = 0; k < espera.length; k++) { var idk = espera[k].item && espera[k].item.id; if (vistos[idk] && confirmados[String(idk)]) filas.push(espera[k].fila); }
+      for (var k = 0; k < espera.length; k++) {
+        var idk = espera[k].item && espera[k].item.id;
+        if (!vistos[idk] || !confirmados[String(idk)]) continue;
+        if (aEsperar[String(idk)] && espera[k].item._esperaIngreso && vencidos.indexOf(espera[k]) === -1) continue;
+        filas.push(espera[k].fila);
+      }
       mov_borrarFilas_(hoja, filas);
+      if (nuevasEspera.length) hoja.getRange(hoja.getLastRow() + 1, 1, nuevasEspera.length, 3).setValues(nuevasEspera);
+      // El primero que espera parte con el plazo entero: se acaba de intentar.
+      if (nuevasEspera.length && !quietos.length) PropertiesService.getScriptProperties().setProperty("MOVIL_RCE_PROX_INGRESO", (new Date().getTime() + mov_RCE_MINUTOS_INGRESO * 60000) + "|0");
+      if (vencidos.length) mov_registrarAuditoria("", "rce_perdido", (vencidos.length + " items con mas de " + mov_RCE_MAX_DIAS_PENDIENTE + " dias esperando la hora de ingreso: " + JSON.stringify(vencidos.map(function (e) {
+        // Solo lo que ubica el registro: el contenido sigue en las hojas del celular, con este id.
+        return { id: String(e.item.id), tipo: String(e.item.tipo || ""), evento: String(e.item.evento || ""), motivo: "ANTES_DEL_INGRESO" };
+      }))).slice(0, 45000));
       // Lo nuevo que el RCE no nombró (respuesta incompleta, o no cupo en este envío) queda en espera.
       var yaEsperan = {};
       for (var q = 0; q < espera.length; q++) if (espera[q].item && espera[q].item.id) yaEsperan[String(espera[q].item.id)] = true;
@@ -815,10 +879,10 @@ function mov_reenviarAlRce_(nuevos) {
       var porIdR = {};
       items.forEach(function (it) { if (it && it.id) porIdR[String(it.id)] = it; });
       var DE_ANTES = { PACIENTE_YA_NO_ESTA: 1, ANTES_DEL_INGRESO: 1, CAMA_VACIA: 1 };
-      var rechReal = rech.filter(function (x) { var it = x && porIdR[String(x.id)]; return !(it && it.relleno && DE_ANTES[String(x.motivo)]); });
+      var rechReal = rech.filter(function (x) { if (x && aEsperar[String(x.id)]) return false; var it = x && porIdR[String(x.id)]; return !(it && it.relleno && DE_ANTES[String(x.motivo)]); });
       // 9-dic-2026 (auditoría en Kaptus): con cama, tipo y hora, para decir en palabras qué no llegó.
       if (rechReal.length) mov_registrarAuditoria("", "rce_rechazo", JSON.stringify(mau_conContexto_(rechReal, items)).slice(0, 45000));
-      return { estado: "entregado", enviados: items.length, rechazados: rech.length, enEspera: faltan.length };
+      return { estado: "entregado", enviados: items.length, rechazados: rech.length, enEspera: faltan.length + Object.keys(aEsperar).length - vencidos.length };
     }
     // Sin respuesta: los nuevos pasan a la espera; los viejos demasiado antiguos se sueltan.
     var ahora = new Date();

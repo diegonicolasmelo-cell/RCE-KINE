@@ -28,7 +28,8 @@ function obtenerEntregaTurno(idCamas, fecha, turno) {
     // ── Lecturas masivas ──
     const camas = repoLeerTodos('CAMAS_ESTADO');
     const camaPorId = {};
-    camas.forEach(c => camaPorId[String(c.ID_CAMA)] = c);
+    // 📅 sin las evaluaciones del paciente anterior (14-dic-2026)
+    (typeof _espejosVigentes_ === 'function' ? _espejosVigentes_(camas) : camas).forEach(c => camaPorId[String(c.ID_CAMA)] = c);
 
     // Solo las evoluciones de las camas seleccionadas (lectura por tramos):
     // antes bajaba EVOLUCIONES entera en cada vista de la entrega.

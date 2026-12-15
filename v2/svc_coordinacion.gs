@@ -690,10 +690,14 @@ function _coordCorregirFichaInterno(datos) {
 
       const antes = String(ubic.obj[campo] == null ? '' : ubic.obj[campo]);
       const antesN = (meta.tipo === 'fecha') ? antes.slice(0, 10) : antes;
-      if (String(v.valor) === antesN) continue;   // sin cambio: no se escribe ni se sella
+      // Solo la HORA de ingreso también es un cambio (14-dic-2026): de ella depende qué entra a la hospitalización.
+      const hAntes = String(ubic.obj.TS_INGRESO || '').slice(11, 16);
+      const hNueva = campo === 'FECHA_INGRESO' && v.valor !== '' ? _coordHoraValida(horas[campo]) : '';
+      const soloHora = String(v.valor) === antesN && hNueva !== '' && hNueva !== hAntes;
+      if (String(v.valor) === antesN && !soloHora) continue;   // sin cambio: no se escribe ni se sella
 
       campos[campo] = v.valor;
-      aplicados.push({ c: campo, a: antesN, n: String(v.valor), f: g.firma, ts: _tsAhora() });
+      aplicados.push({ c: campo, a: soloHora ? (antesN + ' ' + hAntes).trim() : antesN, n: String(v.valor) + (soloHora ? ' ' + hNueva : ''), f: g.firma, ts: _tsAhora() });
 
       // La marca de hora viaja pegada a su fecha: corregir el día y dejar la
       // hora vieja deja el momento a medio corregir.
@@ -705,6 +709,9 @@ function _coordCorregirFichaInterno(datos) {
           const tsAnt = String(ubic.obj[meta.ts] || '');
           const hAnt = tsAnt.length >= 16 ? tsAnt.slice(11, 16) : '08:00';
           campos[meta.ts] = String(v.valor) + ' ' + hAnt;
+        }
+        if (ubic.tipo === 'activo' && campo === 'FECHA_INGRESO' && v.valor !== '' && String(campos[meta.ts]) > _tsAhora()) {
+          return err('El ingreso no puede quedar en el futuro (' + campos[meta.ts] + '). Revisa la fecha y la hora.', ERR.VALIDACION);
         }
       }
     }
@@ -723,8 +730,18 @@ function _coordCorregirFichaInterno(datos) {
     for (const k in recalc) if (Object.prototype.hasOwnProperty.call(recalc, k)) campos[k] = recalc[k];
 
     // Sello visible + marca de arrastre: la misma columna sirve para las dos.
-    const previas = coordCorrecciones(ubic.obj);
+    // El turno de la evolución de ingreso deja de mandar cuando Coordinación fija el ingreso (14-dic-2026).
+    const previas = coordCorrecciones(ubic.obj).filter(function (x) { return campos.FECHA_INGRESO === undefined || !x || x.c !== 'TURNO_INGRESO'; });
     campos.CORRECCIONES_JSON = JSON.stringify(previas.concat(aplicados));
+
+    // 📅 Corregido el ingreso, el espejo de la cama se rehace desde lo propio: lo que había quedado afuera vuelve.
+    if (ubic.tipo === 'activo' && campos.FECHA_INGRESO !== undefined && typeof _espejoRecalculado_ === 'function') {
+      try {
+        Object.assign(campos, _espejoRecalculado_(Object.assign({}, ubic.obj, campos), function () {
+          return repoLeerTodos('EVOLUCIONES', 'PATIENT_ID', String(ubic.obj.PATIENT_ID));
+        }));
+      } catch (e) { console.warn('espejo tras corregir el ingreso:', e.message); }
+    }
 
     repoActualizar(ubic.hoja, ubic.colKey, ubic.id, campos);
 
@@ -734,7 +751,15 @@ function _coordCorregirFichaInterno(datos) {
         resumen: (COORD_CAMPOS[x.c] ? COORD_CAMPOS[x.c].etiqueta : x.c) + ': «' + x.a + '» → «' + x.n + '»' });
     });
 
+    // 📅 14-dic-2026: si la fecha nueva deja mediciones propias fuera de la hospitalización, se dice. No se borra nada.
+    let fueraDeRango = 0;
+    if ((campos.FECHA_INGRESO !== undefined || campos.FECHA_EGRESO !== undefined) && typeof _evalFueraDelEpisodio_ === 'function') {
+      try { fueraDeRango = _evalFueraDelEpisodio_(String(ubic.obj.PATIENT_ID || ''), Object.assign({}, ubic.obj, campos)); }
+      catch (e) { console.warn('rango tras corregir la ficha:', e.message); }
+    }
+
     return ok({
+      fueraDeRango: fueraDeRango,
       tipo: ubic.tipo, idCama: ubic.tipo === 'activo' ? ubic.id : '',
       patientId: String(ubic.obj.PATIENT_ID || ''),
       corregidos: aplicados.length,

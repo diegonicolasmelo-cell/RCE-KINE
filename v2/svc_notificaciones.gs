@@ -150,7 +150,8 @@ function alertasUnidad(fecha) {
   const dd = function (iso) { return iso ? String(iso).slice(8, 10) + '-' + String(iso).slice(5, 7) : ''; };
   const alertas = [];
   try {
-    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA); });
+    const camas = repoLeerTodos('CAMAS_ESTADO').filter(function (c) { return esVerdadero(c.OCUPADA); })
+      .map(function (c) { return typeof _espejoVigente_ === 'function' ? _espejoVigente_(c) : c; });   // 📅 sin restos del paciente anterior
     const nomDisp = { hme: 'HME', hepa: 'Filtro HEPA', tc: 'Trach Care' };
 
     camas.forEach(function (c) {

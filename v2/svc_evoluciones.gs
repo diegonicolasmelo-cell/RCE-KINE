@@ -303,11 +303,14 @@ function guardarEvolucion(datos, ctx) {
       // EVOLUCIONES) sugerida con la fecha ACTUAL y editable. Con ella el
       // momento de ingreso es fecha + hora escritas, y no la fecha del turno.
       const _fFormIng = /^\d{4}-\d{2}-\d{2}$/.test(String(datos.PAC_FECHA_INGRESO || '')) ? String(datos.PAC_FECHA_INGRESO) : '';
-      const _tsIng = _fFormIng ? (_fFormIng + ' ' + (_hFormIng || _horaAhora()))
-                               : (_hFormIng ? _tsEventoTurno(fecha, turno, _hFormIng) : '');
+      // 📅 14-dic-2026: ninguna hora de ingreso queda en el futuro; «23:00» escrito a las 02:30 es de anoche.
+      const _noFut = function (ts) { return ts && typeof _tsIngresoNoFuturo_ === 'function' ? _tsIngresoNoFuturo_(ts) : ts; };
+      const _ingPrevio = String(cama.TS_INGRESO || '') + '|' + String(cama.FECHA_INGRESO || '');
+      const _tsIng = _noFut(_fFormIng ? (_fFormIng + ' ' + (_hFormIng || _horaAhora()))
+                               : (_hFormIng ? _tsEventoTurno(fecha, turno, _hFormIng) : ''));
       if (esVerdadero(datos.ES_INGRESO) && _fFormIng && !coordCampoCorregido(cama, 'FECHA_INGRESO')) {
         // El ingreso escribe el momento tal cual lo declaró el colega.
-        cama.FECHA_INGRESO = _fFormIng;
+        cama.FECHA_INGRESO = _tsFecha(_tsIng);
         cama.TS_INGRESO = _tsIng;
       }
       if (!cama.FECHA_INGRESO) {
@@ -324,6 +327,10 @@ function guardarEvolucion(datos, ctx) {
       _dispAplicarUltimaEdicion(datos, cama, _dispOrigPayload);
       if (!cama.TS_INGRESO) {
         cama.TS_INGRESO = _tsIng || _tsAhora();
+        // 📅 14-dic-2026: sin hora declarada, «ahora» no puede quedar DESPUÉS del turno que se está escribiendo
+        // (dejaría fuera de la hospitalización lo medido en ese mismo turno).
+        if (!_tsIng && typeof turnoLogicoServidor === 'function' && _tsInicioTurno(fecha, turno) && turnoLogicoServidor(hoyISO(), _horaAhora()).turnoKey !== turnoKey &&
+            cama.TS_INGRESO > _tsInicioTurno(fecha, turno)) cama.TS_INGRESO = _tsInicioTurno(fecha, turno);
       } else if (_hFormIng && _hFormIng !== _tsHora(cama.TS_INGRESO)
                  && !coordCampoCorregido(cama, 'FECHA_INGRESO')) {
         // Corrección a mano: se conserva el día del momento ya guardado.
@@ -334,6 +341,32 @@ function guardarEvolucion(datos, ctx) {
         // Sin esta guardia, la corrección de un egresado de 28 días duraba
         // hasta que alguien guardara el turno siguiente con otra hora.
         cama.TS_INGRESO = _tsFecha(cama.TS_INGRESO) + ' ' + _hFormIng;
+      }
+      // También se endereza uno futuro que ya estaba guardado; la fecha va con su hora.
+      if (_noFut(cama.TS_INGRESO) !== cama.TS_INGRESO && !coordCorrecciones(cama).some(function (x) { return x && x.c === 'FECHA_INGRESO' && x.f !== 'CELULAR'; })) {
+        cama.TS_INGRESO = _noFut(cama.TS_INGRESO);
+        if (String(_statISO(cama.FECHA_INGRESO)) > _tsFecha(cama.TS_INGRESO)) cama.FECHA_INGRESO = _tsFecha(cama.TS_INGRESO);
+      }
+      // Una hora futura que este guardado escribe se rechaza aquí, antes de la primera escritura. Una que ya estaba
+      // guardada no frena el turno: no sirve de piso y la corrige Coordinación.
+      if (cama.TS_INGRESO > _tsAhora() && typeof _msgIngresoFuturo_ === 'function' &&
+          (cama.TS_INGRESO !== _ingPrevio.split('|')[0] || (esVerdadero(datos.ES_INGRESO) && cama.TS_INGRESO === _tsIng))) {
+        return err(_msgIngresoFuturo_(cama.TS_INGRESO), ERR.VALIDACION);
+      }
+      const _escrito = typeof _tsIngresoNoFuturo_ !== 'function' ? '' : _fFormIng && esVerdadero(datos.ES_INGRESO) ? _fFormIng : _statISO(_ingPrevio.split('|')[1]);
+      const _avisoIng = _escrito && _tsFecha(cama.TS_INGRESO) < _escrito && _noFut(_escrito + ' ' + _tsHora(cama.TS_INGRESO)) === cama.TS_INGRESO
+        ? 'La hora de ingreso es de anoche: quedó el ' + cama.TS_INGRESO.slice(8, 10) + '/' + cama.TS_INGRESO.slice(5, 7) + ' a las ' + _tsHora(cama.TS_INGRESO) + '.' : '';
+      if (esVerdadero(datos.ES_INGRESO) && typeof _fijarTurnoIngreso_ === 'function') _fijarTurnoIngreso_(cama, fecha, turno, datos.PLAN_FIRMA_KINE);
+      // Cambió el ingreso: lo medido a este paciente que había quedado afuera vuelve al espejo.
+      if (_ingPrevio !== '|' && _ingPrevio !== String(cama.TS_INGRESO || '') + '|' + String(cama.FECHA_INGRESO || '') && typeof _espejoRecalculado_ === 'function') {
+        Object.assign(cama, _espejoRecalculado_(cama));
+      }
+      // 📅 14-dic-2026 (Manuel): lo medido fuera de la hospitalización no se guarda. Se revisa AQUÍ, con el ingreso ya
+      // corregido y antes de la primera escritura: el formulario queda abierto con todo y dice por qué.
+      if (typeof _fueraDeHospitalizacion_ === 'function') {
+        const _mide = _evalQueMide_(datos);
+        const _fr = _mide.length ? _fueraDeHospitalizacion_(cama, fecha, turno) : '';
+        if (_fr) return err(_msgFueraDeRango_(_fr, cama, fecha, turno, _mide.join(', ')), ERR.VALIDACION);
       }
       if (cama.FECHA_INGRESO) {
         // ── DÍAS: EL MISMO NÚMERO QUE LA LISTA OFICIAL (BUDA) ──────────────
@@ -676,6 +709,12 @@ function guardarEvolucion(datos, ctx) {
       // Sincronizar el snapshot de la cama: la ÚNICA escritura a CAMAS_ESTADO
       // del guardado (lleva también las fechas de ingreso corregidas arriba y
       // el cache de la línea de tiempo recién armado).
+      // Cooperación, PS y dinamometría no tienen fecha: lo que este turno solo HEREDA sigue si hay un registro propio.
+      if (typeof _espejoSinRespaldo_ === 'function') {
+        const _hereda = [['ULT_DINAMO', 'EVAL_T_DINAMO'], ['ULT_COOP', 'SED_COOPERACION'], ['ULT_PS', 'VENT_PS']]
+          .filter(function (p) { return _hayDato_(cama[p[0]]) && !_hayDato_(evo[p[1]]); }).map(function (p) { return p[0]; });
+        if (_hereda.length) _espejoSinRespaldo_(cama, _evosCama, _dinamoPropio_(), _hereda).forEach(function (k) { cama[k] = ''; });
+      }
       _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, patientId, filaCama, timelineJson);
 
       // 🗂️ Lo que este turno MIDIÓ pasa a la serie fechada del episodio con la
@@ -695,7 +734,7 @@ function guardarEvolucion(datos, ctx) {
       // El resumen del AUDIT_LOG dice si la fila nació aparte por una rotación
       // sin alta: es la huella que después busca auditoriaIntegridad().
       const _accion = esNuevo ? (_ubic.ajena ? 'crear (fila aparte: la cama rotó sin alta)' : 'crear') : 'actualizar';
-      return ok({ idEvolucion, idCama, patientId, turnoKey, accion: _accion, entidad: 'EVOLUCIONES', TEXTO_GENERADO: evo.TEXTO_GENERADO || '' });
+      return ok({ avisoIngreso: _avisoIng, idEvolucion, idCama, patientId, turnoKey, accion: _accion, entidad: 'EVOLUCIONES', TEXTO_GENERADO: evo.TEXTO_GENERADO || '' });
     } catch (e) { return err('guardarEvolucion: ' + e.message, ERR.INTERNO, e); }
   });
 }
@@ -707,6 +746,11 @@ function guardarEvolucion(datos, ctx) {
 // Sin ellos (anularEvento) se comporta como siempre: repoActualizar clásico
 // y el cache de timeline no se toca.
 function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, patientId, filaCama, timelineJson) {
+  // 📅 El espejo no arrastra evaluaciones del paciente anterior ni copia las de un turno fuera de rango (14-dic-2026).
+  if (typeof _espejoVigente_ === 'function') {
+    cama = _espejoVigente_(Object.assign({}, cama, { OCUPADA: true }));
+    if (_fueraDeHospitalizacion_(cama, fecha, turno)) evo = Object.assign({}, evo, { EVAL_T_MRC: '', EVAL_T_FSS: '', EVAL_T_PIM: '', EVAL_T_DINAMO: '' });
+  }
   const esIngreso = esVerdadero(evo.ES_INGRESO);
   const val = (a, b) => (a !== undefined && a !== null && a !== '') ? a : (b || '');
 
@@ -917,6 +961,7 @@ function _syncCamaDesdeEvolucion(idCama, cama, evo, turno, turnoKey, fecha, pati
   // Solo viaja si un tramo nuevo soltó su marca: si no, ni se menciona la
   // columna y el sello de correcciones queda intacto.
   if (_marcasSueltas !== null) campos.CORRECCIONES_JSON = _marcasSueltas;
+  else if (cama._marcaIngreso) campos.CORRECCIONES_JSON = cama.CORRECCIONES_JSON;   // turno de la evolución de ingreso
 
   // Snapshot por turno (para la tabla de Registro Diario)
   const ktrCant = parseInt(evo.RESP_KTR_CANT) || 0;

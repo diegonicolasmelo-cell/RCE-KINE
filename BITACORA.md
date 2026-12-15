@@ -19,6 +19,26 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.32-rango-hospitalizacion (14-dic-2026) — Ninguna evaluación fuera de la hospitalización · PUBLICADA el 14-dic-2026, 16:55
+
+Pedido de Manuel: la Pimáx de cinco camas era del paciente anterior (la 7.31 limpia al alta y al ingreso, pero quien ya
+estaba ingresado conservó el resto). Una sola regla (`_rangoHospitalizacion_`, svc_evaluaciones): piso = el TURNO del
+ingreso (02:00 del 5 → Noche del 4), techo = egreso u hoy; sin fecha de ingreso no se bloquea.
+- Tarjeta, evolución y escala del celular fuera de rango: se rechazan sin escribir nada. Al leer la cama, un `ULT_*` con
+  fecha fuera de rango (y `TS_DATOS_VA`) cuenta como vacío. Coordinación avisa si la fecha nueva deja mediciones afuera.
+- `revisarEspejoFueraDeRango()` lista; limpia solo con la propiedad `LIMPIAR_ESPEJO_RANGO = CONFIRMO` (se gasta sola).
+- 🪤 Sin hora declarada, `TS_INGRESO` quedaba en «ahora», después del turno que se escribía: ahora no pasa del turno.
+- 🪤 Un `ANTES_DEL_INGRESO` salía de `pendientes_rce` y nadie lo reenviaba. Con estadía (`pid`) ahora espera ahí, se
+  reintenta cada 15 min y entra solo al corregir el ingreso; a los 7 días se anota `rce_perdido`. Guardia `espera_del_ingreso.js`.
+- 🪤 Revisión adversarial: «23:00» escrito a las 02:30 dejaba `TS_INGRESO` en el futuro y, como piso, bloqueaba el turno
+  siguiente. De madrugada, una hora de la tarde o noche es de anoche (con aviso); hasta 1 h adelante vale «ahora»; cualquier
+  otra futura se rechaza. Coordinación puede corregir SOLO la hora de ingreso (antes decía «nada que cambiar»), y al corregir el ingreso el espejo se rehace desde lo propio.
+- `ULT_DINAMO`, `ULT_COOP` y `ULT_PS` no tienen fecha: valen solo con un registro propio. El tablero hace a lo más dos lecturas
+  para todas las camas y solo si hay dinamometría; cooperación y PS se comprueban del todo al guardar y en la mantención.
+- La evolución de INGRESO del turno recién terminado baja el piso con la marca `TURNO_INGRESO` (CORRECCIONES_JSON); la hora no se toca.
+- Celular: vale la última hora corregida aunque la marca llegue antes, y lo anulado en espera no llega a la tarjeta.
+- Guardia `rango_hospitalizacion.js`. Se pegan `index` y `servicios`. Sin `crearORepararEstructura()`.
+
 ## Auditoría en Kaptus · clave una vez · Supervisión con la cara de Kaptus · horizontal (8 y 9-dic-2026)
 
 Sin cambio de sello del index (no se toca el index). Servidor: `servicios.gs`. Sin `crearORepararEstructura()`.

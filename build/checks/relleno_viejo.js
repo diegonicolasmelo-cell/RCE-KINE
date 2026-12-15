@@ -14,6 +14,7 @@ const ctx = {
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
   mov_HOJAS: { PENDIENTES_RCE: 'P' }, mov_RCE_MAX_POR_ENVIO: 150, mov_RCE_MAX_DIAS_PENDIENTE: 7,
   mov_enlaceRce_: () => ({}), mov_pendientesRce_: () => [], mov_borrarFilas_: () => {},
+  mov_esperaElIngreso_: () => false,   // la espera tiene su guardia: espera_del_ingreso.js
   mau_conContexto_: (r) => r,
   mov_registrarAuditoria: (u, a, d) => log.push([a, d]),
   RESP: null, mov_llamarRce_: () => ctx.RESP,
