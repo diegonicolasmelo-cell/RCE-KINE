@@ -1265,16 +1265,26 @@ function guardarIdentificacion(datos, ctx) {
       if (rut && typeof rutValido === 'function' && !rutValido(rut)) return err('El RUT no es válido (revisa el dígito verificador).', ERR.VALIDACION);
       if (edad && !(/^\d{1,3}$/.test(edad) && +edad <= 120)) return err('Revisa la edad.', ERR.VALIDACION);
       if (sexo && ['M', 'F'].indexOf(sexo) === -1) return err('Sexo: M o F.', ERR.VALIDACION);
+      // 16-dic-2026 (Manuel): la talla también se corrige aquí. Vacía = no se toca (como la edad).
+      var talla = String((datos && datos.talla) != null ? datos.talla : '').trim().replace(',', '.');
+      if (talla && !(/^\d{2,3}(\.\d)?$/.test(talla) && +talla >= 100 && +talla <= 230)) return err('Revisa la talla (100 a 230 cm).', ERR.VALIDACION);
       var cambios = { NOMBRE: nombre, RUT: rut, DIAGNOSTICO: diag };
       // 2-dic-2026: código del paciente del hospital y residente a cargo (solo si vienen en el pedido).
       if (datos && datos.codHospital !== undefined) cambios.COD_HOSPITAL = String(datos.codHospital || '').trim().slice(0, 20);
       if (datos && datos.residente !== undefined) cambios.RESIDENTE = String(datos.residente || '').trim().toUpperCase().slice(0, 6);
       if (edad) cambios.EDAD = +edad;
       if (sexo) cambios.SEXO = sexo;
+      if (talla) cambios.TALLA_CM = +talla;
+      // El peso ideal sale de sexo y talla: si cambia cualquiera de los dos, se recalcula.
+      if (talla || sexo) {
+        var pi = calcularPI(cambios.SEXO || cama.SEXO, cambios.TALLA_CM != null ? cambios.TALLA_CM : cama.TALLA_CM);
+        if (pi) cambios.PESO_IDEAL_KG = pi;
+      }
       repoActualizar('CAMAS_ESTADO', 'ID_CAMA', id, cambios);
       SpreadsheetApp.flush();
       return ok({ idCama: id, nombre: nombre, rut: rut, edad: cambios.EDAD != null ? cambios.EDAD : cama.EDAD, sexo: cambios.SEXO || cama.SEXO, diagnostico: diag,
-        codHospital: cambios.COD_HOSPITAL != null ? cambios.COD_HOSPITAL : (cama.COD_HOSPITAL || ''), residente: cambios.RESIDENTE != null ? cambios.RESIDENTE : (cama.RESIDENTE || '') });
+        codHospital: cambios.COD_HOSPITAL != null ? cambios.COD_HOSPITAL : (cama.COD_HOSPITAL || ''), residente: cambios.RESIDENTE != null ? cambios.RESIDENTE : (cama.RESIDENTE || ''),
+        talla: cambios.TALLA_CM != null ? cambios.TALLA_CM : (cama.TALLA_CM || ''), pesoIdeal: cambios.PESO_IDEAL_KG != null ? cambios.PESO_IDEAL_KG : (cama.PESO_IDEAL_KG || '') });
     } catch (e) { return err('guardarIdentificacion: ' + e.message, ERR.INTERNO, e); }
   });
 }
