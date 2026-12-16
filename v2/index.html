@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
 <title>RCE KINE UCIA v2</title>
-<meta name="rce-version" content="7.32-rango-hospitalizacion">
+<meta name="rce-version" content="7.33-talla-identificacion">
 <style>
 /* ─── VARIABLES ──────────────────────── */
 :root{
@@ -3384,6 +3384,7 @@ document.documentElement.setAttribute('data-forma', 'kaironda');
     <div class="col"><label for="idRes">Residente a cargo</label><select id="idRes" style="height:34px;"><option value="">—</option><option>R1</option><option>R2</option><option>R3</option><option>R4</option></select></div>
     <div class="col"><label for="idEdad">Edad</label><input id="idEdad" type="number" min="0" max="120" style="height:34px;"></div>
     <div class="col"><label for="idSexo">Sexo</label><select id="idSexo" style="height:34px;"><option value="">—</option><option value="M">Hombre</option><option value="F">Mujer</option></select></div>
+    <div class="col"><label for="idTalla">Talla (cm)</label><input id="idTalla" type="number" min="100" max="230" step="1" style="height:34px;"></div>
     <div class="col" style="grid-column:1/-1;"><label for="idDiag">Diagnóstico</label><input id="idDiag" type="text" maxlength="200" style="height:34px;"></div>
     <div style="grid-column:1/-1;font-size:.75rem;color:#64748b;">Solo cambia la identificación. La evolución del turno no se toca.</div>
     <div style="grid-column:1/-1;display:flex;justify-content:flex-end;"><button class="btn btn-p" style="width:auto;padding:7px 16px;" onclick="identGuardar()">Guardar</button></div>
@@ -5799,7 +5800,7 @@ setTimeout(function () {
             : 'Sin errores de JavaScript. Revisa Ejecuciones en el editor de Apps Script.');
       // La mascota de la pantalla de carga acompaña el aviso (si es Don Mauri).
       try { if (typeof mauriPose === 'function') mauriPose('#lov .masc-persona', 'error'); } catch (_) {}
-      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.32-rango-hospitalizacion]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
+      l.innerHTML = '❌ La app no pudo iniciar. <span style="font-size:.65rem;color:#8e8e93;">[index 7.33-talla-identificacion]</span><br><span style="font-size:.72rem;color:#aeaeb2;">' + det + '</span><br>' +
         '<button onclick="location.reload()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:9px;background:#0071e3;color:#fff;font-weight:700;cursor:pointer;">🔄 Reintentar</button>';
     }
   } catch (_) {}
@@ -7232,6 +7233,9 @@ function abrirPanel(id, esIng, verFicha) {
       if(r && r.actual) {
         // ─── Turno YA guardado: carga exactamente lo que se registró ───
         fillForm(r.actual);
+        // La talla vigente es la de la cama: si se corrigió con ✏️ después de guardar este turno,
+        // re-editarlo no debe devolver la talla vieja (16-dic-2026).
+        if(c && c.TALLA_CM && $('fTalla')){ $('fTalla').value=String(c.TALLA_CM); calcPI(); }
         // 📱 Lo guardado no se pisa: si el celular tiene un control del turno, se ofrece.
         if(r.kaptus){ _kaptusTurno=r.kaptus; _kaptusAviso(r.kaptus, 0, true); }
         _snapIniEstado();
@@ -21509,7 +21513,7 @@ function identAbrir(idCama){
   _ID_CAMA=String(idCama);
   $('idTit').textContent='✏️ Identificación · Cama '+idCama;
   $('idNombre').value=c.NOMBRE||''; $('idRut').value=c.RUT||''; $('idEdad').value=c.EDAD||'';
-  $('idSexo').value=c.SEXO||''; $('idDiag').value=c.DIAGNOSTICO||''; $('idCod').value=c.COD_HOSPITAL||''; $('idRes').value=c.RESIDENTE||'';
+  $('idSexo').value=c.SEXO||''; $('idTalla').value=c.TALLA_CM||''; $('idDiag').value=c.DIAGNOSTICO||''; $('idCod').value=c.COD_HOSPITAL||''; $('idRes').value=c.RESIDENTE||'';
   $('idMod').classList.add('on'); $('ovl').classList.add('on');
   setTimeout(()=>$('idNombre').focus(),50);
 }
@@ -21517,11 +21521,12 @@ function identCerrar(){ $('idMod').classList.remove('on'); $('ovl').classList.re
 function identGuardar(){
   const d={ idCama:_ID_CAMA, nombre:String(v('idNombre')||'').trim(), rut:String(v('idRut')||'').trim(),
     edad:String(v('idEdad')||'').trim(), sexo:v('idSexo')||'', diagnostico:String(v('idDiag')||'').trim(),
-    codHospital:String(v('idCod')||'').trim(), residente:v('idRes')||'' };
+    codHospital:String(v('idCod')||'').trim(), residente:v('idRes')||'', talla:String(v('idTalla')||'').trim() };
   if(!d.nombre){ toast('⚠️ El nombre no puede quedar vacío'); return; }
+  if(d.talla && !(+d.talla>=100 && +d.talla<=230)){ toast('⚠️ Revisa la talla (100 a 230 cm)'); return; }
   gs('GUARDAR_IDENTIFICACION', d, r=>{
     const c=(DB||[]).find(x=>String(x.ID_CAMA)===_ID_CAMA);
-    if(c){ c.NOMBRE=r.nombre; c.RUT=r.rut; c.EDAD=r.edad; c.SEXO=r.sexo; c.DIAGNOSTICO=r.diagnostico; c.COD_HOSPITAL=r.codHospital||''; c.RESIDENTE=r.residente||''; }
+    if(c){ c.NOMBRE=r.nombre; c.RUT=r.rut; c.EDAD=r.edad; c.SEXO=r.sexo; c.DIAGNOSTICO=r.diagnostico; c.COD_HOSPITAL=r.codHospital||''; c.RESIDENTE=r.residente||''; c.TALLA_CM=r.talla||''; c.PESO_IDEAL_KG=r.pesoIdeal||''; }
     identCerrar(); toast('✅ Identificación corregida'); try{ renderGrid(); }catch(e){}
   }, e=>toast('❌ '+e));
 }

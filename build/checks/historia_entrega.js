@@ -95,6 +95,15 @@ eq('cambia solo la identificación de la cama', [cama(5).NOMBRE, cama(5).EDAD, c
 si('no toca ninguna evolución', JSON.stringify(DB.EVOLUCIONES) === evoAntes);
 eq('un RUT inválido se rechaza', api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: 'X', rut: '12.345.678-0' }, null).ok, false);
 eq('sin nombre se rechaza', api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: '' }, null).ok, false);
+// 16-dic-2026: la talla también se corrige aquí, y con ella el peso ideal (Devine).
+r = api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: 'Juana Prueba Real', edad: '70', sexo: 'F', diagnostico: 'Neumonía', talla: '160' }, null);
+si('corrige la talla', r.ok, r.error);
+eq('talla y peso ideal en la cama', [cama(5).TALLA_CM, cama(5).PESO_IDEAL_KG], [160, 52.4]);
+eq('la respuesta trae talla y peso ideal', [r.data.talla, r.data.pesoIdeal], [160, 52.4]);
+r = api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: 'Juana Prueba Real', sexo: 'M', diagnostico: 'Neumonía', talla: '' }, null);
+eq('talla vacía no la borra; cambiar el sexo recalcula el peso ideal', [cama(5).TALLA_CM, cama(5).PESO_IDEAL_KG], [160, 56.9]);
+eq('una talla fuera de rango se rechaza', api('GUARDAR_IDENTIFICACION', { idCama: '5', nombre: 'X', talla: '17' }, null).ok, false);
+eq('la talla rechazada no se escribe', cama(5).TALLA_CM, 160);
 
 console.log('\n3d · KTR: cada control de Kaptus del turno cuenta como una');
 DB.KAPTUS_CONTROLES = DB.KAPTUS_CONTROLES || [];
