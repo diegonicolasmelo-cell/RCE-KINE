@@ -19,6 +19,14 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.33-talla-identificacion (16-dic-2026) — La talla se corrige en la ventana ✏️ Identificación · PUBLICADA el 16-dic-2026, 07:47 (Versión 103)
+
+Pedido de Manuel: el nombre, el RUT y la edad se corregían en ✏️, pero la talla no (ni el campo ni `guardarIdentificacion`).
+- Campo **Talla (cm)** (100 a 230) en la ventana; vacío no cambia nada. El servidor guarda `TALLA_CM` y recalcula
+  `PESO_IDEAL_KG` (Devine) si cambia la talla o el sexo. Kaptus no manda talla: no le cambia nada.
+- 🪤 Re-editar un turno ya guardado traía la talla vieja de esa evolución y, al guardar, deshacía la corrección: ahora el
+  formulario toma la talla de la cama. Guardia `historia_entrega.js` (6 pruebas nuevas). PR #27 y release #28.
+
 ## 7.32-rango-hospitalizacion (14-dic-2026) — Ninguna evaluación fuera de la hospitalización · PUBLICADA el 14-dic-2026, 16:55
 
 Pedido de Manuel: la Pimáx de cinco camas era del paciente anterior (la 7.31 limpia al alta y al ingreso, pero quien ya
