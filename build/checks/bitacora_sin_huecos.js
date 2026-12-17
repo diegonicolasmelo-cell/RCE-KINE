@@ -83,6 +83,20 @@ repoInsertar('AUDIT_LOG', { ID: 'B', TIMESTAMP: 't' });
 HOJA.vieja = null;
 si('el choque de antes se reproduce: deja 19 filas en blanco en el medio', huecos(HOJA) === 19, 'huecos: ' + huecos(HOJA));
 
+/* 1b · El mismo choque cuando sobran filas físicas (19 de cada 20 veces): no deja blancos, pero B pisa a A. */
+HOJA = hojaSimulada(100, 120);
+repoInsertar('AUDIT_LOG', { ID: 'A', TIMESTAMP: 't' });
+HOJA.vieja = { ultima: 100, max: 120 };
+repoInsertar('AUDIT_LOG', { ID: 'B', TIMESTAMP: 't' });
+HOJA.vieja = null;
+si('el choque de antes, sin agrandar la hoja: la segunda línea pisa a la primera',
+  huecos(HOJA) === 0 && HOJA.getLastRow() === 101 && HOJA.filas[100][0] === 'B', 'última fila: ' + HOJA.getLastRow());
+HOJA = hojaSimulada(100, 120);
+auditar({ accion: 'A' });
+HOJA.vieja = { ultima: 100, max: 120 };
+auditar({ accion: 'B' });
+si('auditar con appendRow, sin agrandar la hoja: quedan las dos', HOJA.getLastRow() === 102, 'última fila: ' + HOJA.getLastRow());
+
 /* 2 · auditar ahora: las dos escrituras quedan seguidas, sin huecos. */
 HOJA = hojaSimulada(100, 100);
 auditar({ accion: 'A' });
