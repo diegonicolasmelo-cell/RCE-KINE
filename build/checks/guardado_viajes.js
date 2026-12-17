@@ -221,6 +221,8 @@ for (const esc of Object.keys(TECHOS)) {
     // 7.15 (nov-2026): abrir el turno trae además lo que anotó el celular (Kaptus) para prellenar. Es un
     // campo NUEVO a propósito, con sus propias guardias (evolucion_desde_kaptus, kaptus_enlace): aquí se descuenta.
     if (c && c.data && 'kaptus' in c.data) delete c.data.kaptus;
+    // 7.32 (14-dic-2026): `avisoIngreso` es nuevo; se descuenta solo VACÍO, que es lo que toca en estos escenarios.
+    if (c && c.data && c.data.avisoIngreso === '') delete c.data.avisoIngreso;
     return c; };
   const ra = sinPrevia(a.respuesta), rb = sinPrevia(b.respuesta);
   const distintas = Object.keys(Object.assign({}, (ra && ra.data) || {}, (rb && rb.data) || {}))
@@ -347,7 +349,8 @@ console.log('\n— hoja al borde de sus filas físicas —');
    trato que se le dio al texto de la evolución. */
 console.log('\n— KTM_CANT: el servidor rellena y acota (antes solo lo hacía el navegador) —');
 {
-  const { api: apiK, DB: DBK } = require('../sim/sim_srv.js');
+  const { api: apiK, DB: DBK, SIM: SIMK } = require('../sim/sim_srv.js');
+  SIMK.fecha = '2026-08-08';   // 7.32: con el reloj un mes atrás, estos turnos eran del futuro y se rechazan
   const filaK = tk => (DBK.EVOLUCIONES.find(e => String(e.ID_EVOLUCION) === 'CAMA_8_' + tk) || {});
   const baseK = (tk, extra) => Object.assign({
     idCama: '8', turnoKey: tk, FECHA: tk.slice(0, 10), TURNO: 'Dia',
