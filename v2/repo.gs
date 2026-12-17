@@ -347,6 +347,24 @@ function repoInsertar(hoja, obj) {
 }
 
 /**
+ * Agrega una fila al FINAL con appendRow, que Sheets hace de una vez (13-dic-2026).
+ * Para las hojas que se escriben SIN el candado, como AUDIT_LOG: `auditar` corre
+ * después de que el servicio soltó `conLock`. Con repoInsertar, dos escrituras a la
+ * vez leían la misma última fila (una pisaba a la otra) y, si las dos agrandaban la
+ * hoja con una cuenta vieja de filas, la segunda metía 20 filas en blanco en el
+ * MEDIO: quedaban huecos de 18 y 19 filas vacías (Manuel, 5.748 filas en blanco).
+ * Solo si la hoja ya tiene su encabezado; si no, o si la hoja no ofrece appendRow
+ * (bancos de prueba), se usa repoInsertar como antes.
+ */
+function repoAgregarAlFinal(hoja, obj) {
+  _colsExigirCompleto(hoja, obj, 'repoAgregarAlFinal');
+  const h = _hoja(hoja);
+  if (typeof h.appendRow !== 'function' || h.getLastRow() < FILA_DATOS[hoja] - 1) return repoInsertar(hoja, obj);
+  h.appendRow(esquemaObjetoAFila(hoja, obj));
+  return obj;
+}
+
+/**
  * La hoja debe tener filas FÍSICAS hasta `filaFin`: en Sheets, getRange más
  * allá del grid es una excepción, no una expansión automática. Las hojas que
  * crecen solas (AUDIT_LOG suma una fila por CADA escritura; PROCEDIMIENTOS y
