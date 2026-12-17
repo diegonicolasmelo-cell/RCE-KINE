@@ -1427,6 +1427,22 @@ function kaptusUbicarEquipos(cuerpo) {
   return { ok: true, movidos: movs.length + usos.length, avisos: avisos };
 }
 
+/**
+ * Código de paciente o número de ficha (16-dic-2026, la misma regla que Django). Para INGRESAR basta con que lleve algún
+ * número: «NN» o «S/N» no distinguen a nadie. Para decir que dos pacientes son el MISMO (o son otro) tiene que tener tres
+ * cifras o más y no ser «NN 7», la cama o una fecha: si no, dos NN seguidos en una cama quedaban unidos.
+ */
+function _kaptusCodNorm(c) {
+  return String(c || '').trim().slice(0, 20).replace(/[\u2010-\u2015\u2212]/g, '-').toUpperCase()
+    .replace(/([0-9])[\s.\-]+(?=[0-9])/g, '$1_').replace(/[\s.\-]/g, '');
+}
+function _kaptusCodIdentifica(c) { return /[1-9]/.test(_kaptusCodNorm(c)); }
+function _kaptusCodCompara(c) {
+  var t = _kaptusCodNorm(c);
+  if (t.replace(/[^0-9]/g, '').length < 3 || !/[1-9]/.test(t)) return '';
+  return /^(NN|S\/?N[0-9]|SIN|CAMA|SALA|BOX|HAB|PIEZA|UCI|UTI|UPC|[^0-9]*(19|20)[0-9]{2}$|[^0-9]*[0-9]{1,4}[_/][0-9]{1,2}[_/][0-9]{1,4}$)/.test(t) ? '' : t;
+}
+
 /** Nombre provisorio de un ingreso hecho en el celular sin nombre: el primer nombre real lo reemplaza. */
 var KAPTUS_SIN_NOMBRE = 'Sin nombre · cama ';
 function _kaptusNombreProvisorio(nombre) { return !String(nombre || '').trim() || String(nombre).indexOf(KAPTUS_SIN_NOMBRE) === 0; }
@@ -1462,6 +1478,9 @@ function kaptusIngreso(cuerpo) {
   if (!cama) return { ok: false, error: 'CAMA_INVALIDA' };
 
   if (!esVerdadero(cama.OCUPADA)) {
+    // 13-dic-2026 (Diego: «es súper importante que lo liguemos a través del RUT… que sea obligatorio»): el ingreso
+    // desde el celular abre la cama solo con RUT o, en NN, con código de paciente o número de ficha.
+    if (!rut && !_kaptusCodIdentifica(cuerpo.codHospital)) return { ok: false, error: 'FALTA_IDENTIFICACION' };
     var ts = String(cuerpo.ts || '');
     var fecha = _KAPTUS_RE_TS.test(ts) ? ts.slice(0, 10) : hoyISO();
     var via = ['TOT', 'TQT', 'Natural'].indexOf(String(cuerpo.via)) !== -1 ? String(cuerpo.via) : 'Natural';
@@ -1493,10 +1512,20 @@ function kaptusIngreso(cuerpo) {
   // distinto ⇒ es otro paciente. Sin RUT en alguno de los dos lados, rige lo de antes (episodio u hora).
   var rutCama = String(cama.RUT || '').trim();
   var porRut = rut && rutCama ? (_rutNormal(rut) === _rutNormal(rutCama) ? 'mismo' : 'otro') : '';
+  // 13-dic-2026 (Diego: «en NN se pide código paciente o número de ficha. Pero algo que lo identifique»): sin
+  // RUT en alguno de los dos lados, el código de paciente o número de ficha hace lo mismo que el RUT, si está
+  // en los dos y distingue a alguien (_kaptusCodCompara). Un mismo NN puede tener código Y ficha: si el celular ya está
+  // vinculado a este episodio, otro código solo se avisa. El mismo código con dos nombres reales distintos es otro.
+  var codCuerpo = _kaptusCodCompara(cuerpo.codHospital), codCama = _kaptusCodCompara(cama.COD_HOSPITAL), otroCod = false;
+  if (porRut === '' && codCuerpo && codCama) {
+    var vinculado = !!pidC && pidC === String(cama.PATIENT_ID || '');
+    if (codCuerpo !== codCama) { if (vinculado) otroCod = true; else porRut = 'otro'; }
+    else porRut = !vinculado && nombre && !_kaptusNombreProvisorio(cama.NOMBRE) && _eqClave(nombre) !== _eqClave(cama.NOMBRE) ? 'otro' : 'mismo';
+  }
   if (porRut === 'otro' || (porRut === '' && (pidC ? pidC !== String(cama.PATIENT_ID || '') : lejos))) {
     return { ok: false, error: 'OTRO_PACIENTE_EN_CAMA', ingreso: ingRce };
   }
-  var avisos = [];
+  var avisos = otroCod ? ['El RCE ya tiene otro código o ficha en la cama ' + n + ': si es un error, corrígelo en el RCE.'] : [];
   var datos = { idCama: String(n), nombre: String(cama.NOMBRE || ''), rut: String(cama.RUT || ''), edad: cama.EDAD, sexo: String(cama.SEXO || ''), diagnostico: String(cama.DIAGNOSTICO || '') };
   var codK = String(cuerpo.codHospital || '').trim().slice(0, 20), resK = String(cuerpo.residente || '').trim().toUpperCase().slice(0, 6);
   var cambia = false;

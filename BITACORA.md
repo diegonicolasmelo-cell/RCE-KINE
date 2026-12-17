@@ -19,6 +19,15 @@ proyecto** (`rag_buscar.py`), que lo tiene indizado junto al código.
 
 ---
 
+## 7.34-rut-obligatorio (16-dic-2026) — RUT obligatorio al ingresar; en NN, código o ficha · LISTA PARA PEGAR
+
+Pedido de Diego (13 y 16-dic): lo mismo que ya rige en Kaptus Django, sumado encima de la 7.33 (PR #25).
+- Desde el celular, una cama libre no se abre sin RUT válido o, en NN, código o ficha con algún número
+  (`FALTA_IDENTIFICACION`). El formulario del PC tampoco guarda un ingreso sin eso. Lo ya ingresado no cambia.
+- En cama ocupada, sin RUT en los dos lados, se compara el código. 🪤 El borrador unía a dos «NN» seguidos: ahora el código
+  compara solo con tres cifras o más (`_kaptusCodCompara`). Guardia `kaptus_enlace.js`.
+- Se pegan `index` y `servicios`. Sin `crearORepararEstructura()`. Antes se publica la app del celular (RCE-ALMA #11).
+
 ## 7.33-talla-identificacion (16-dic-2026) — La talla se corrige en la ventana ✏️ Identificación · PUBLICADA el 16-dic-2026, 07:47 (Versión 103)
 
 Pedido de Manuel: el nombre, el RUT y la edad se corregían en ✏️, pero la talla no (ni el campo ni `guardarIdentificacion`).

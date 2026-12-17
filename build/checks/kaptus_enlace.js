@@ -310,7 +310,10 @@ console.log('\n23 · Ingreso desde el celular (28-nov-2026): cama libre se ingre
 Object.assign(cama(11), { OCUPADA: false, PATIENT_ID: '', NOMBRE: '', RUT: '', EDAD: '', SEXO: '', DIAGNOSTICO: '' });
 eq('sin llave no', P({ accion: 'ingresoKaptus', token: 'x', cama: 11 }).error, 'TOKEN_INVALIDO');
 eq('un RUT con dígito verificador malo se rechaza', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, rut: '12.345.678-0' }).error, 'RUT_INVALIDO');
-r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, ts: SIM.fecha + ' 08:30', via: 'TOT', soporte: 'VM', modo: 'ACVC', sexo: 'F', talla: 160, edad: 64, calibre: '7.5', fijacionCm: '22' });
+// 13-dic-2026 (Diego: «que sea obligatorio» el RUT): sin RUT ni código la cama libre no se abre.
+eq('cama libre sin RUT ni código: no se ingresa', [P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: SIM.fecha + ' 08:30', via: 'TOT' }).error, String(cama(11).OCUPADA)], ['FALTA_IDENTIFICACION', 'false']);
+eq('cama libre con «NN» por código: tampoco', [P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, codHospital: 'NN', ts: SIM.fecha + ' 08:30', via: 'TOT' }).error, String(cama(11).OCUPADA)], ['FALTA_IDENTIFICACION', 'false']);
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, codHospital: 'CP-0011', ts: SIM.fecha + ' 08:30', via: 'TOT', soporte: 'VM', modo: 'ACVC', sexo: 'F', talla: 160, edad: 64, calibre: '7.5', fijacionCm: '22' });
 eq('cama libre: queda ingresada, con nombre provisorio', [r.ok, r.estado, String(cama(11).OCUPADA), cama(11).NOMBRE, cama(11).VIA_AEREA, cama(11).SOPORTE, String(cama(11).EDAD)], [true, 'ingresado', 'true', 'Sin nombre · cama 11', 'TOT', 'VM', '64']);
 r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 11, nombre: 'Paciente Ficticia', rut: '11.111.111-1', diagnostico: 'Neumonía' });
 eq('ocupada: completa el nombre provisorio, el RUT y el diagnóstico', [r.estado, cama(11).NOMBRE, cama(11).RUT, cama(11).DIAGNOSTICO], ['completado', 'Paciente Ficticia', '11.111.111-1', 'Neumonía']);
@@ -323,6 +326,19 @@ r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) +
 eq('mismo RUT: es el mismo paciente aunque la hora y el episodio no calcen (devuelve el episodio de la cama)', [r.ok, r.estado, r.pid === String(cama(11).PATIENT_ID)], [true, 'sin_cambios', true]);
 eq('otro RUT: es otro paciente aunque la hora calce', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, rut: '22.222.222-2' }).error, 'OTRO_PACIENTE_EN_CAMA');
 eq('el mismo RUT escrito sin puntos ni guion también es el mismo', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', rut: '111111111' }).ok, true);
+// 13-dic-2026 (Diego: «en NN se pide código paciente o número de ficha»): sin RUT, el código hace lo del RUT.
+Object.assign(cama(11), { RUT: '', COD_HOSPITAL: 'CP-4821' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', pid: 'otro-pid-123', codHospital: 'cp 4821' });
+eq('NN con el mismo código (escrito distinto): es el mismo paciente aunque la hora y el episodio no calcen', [r.ok, r.pid === String(cama(11).PATIENT_ID)], [true, true]);
+eq('NN con otro código: es otro paciente aunque la hora calce', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, codHospital: 'CP-9999' }).error, 'OTRO_PACIENTE_EN_CAMA');
+// 16-dic-2026: «NN» no identifica, y un código débil no une ni separa a nadie.
+Object.assign(cama(11), { RUT: '', COD_HOSPITAL: 'NN' });
+eq('dos «NN» no son el mismo paciente por llamarse NN', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, ts: hace(-5) + ' 08:30', pid: 'otro-pid-123', codHospital: 'nn' }).error, 'OTRO_PACIENTE_EN_CAMA');
+Object.assign(cama(11), { COD_HOSPITAL: 'CP-4821' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, pid: String(cama(11).PATIENT_ID), codHospital: 'FICHA 9876' });
+eq('el episodio ya vinculado con otro código (ficha): se avisa y no se pisa', [r.ok, r.avisos.length, cama(11).COD_HOSPITAL], [true, 1, 'CP-4821']);
+eq('mismo código con otro nombre real y otro episodio: es otro paciente', P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, pid: 'otro-pid-123', codHospital: 'CP-4821', nombre: 'Otra Persona Inventada' }).error, 'OTRO_PACIENTE_EN_CAMA');
+eq('con RUT en los dos lados manda el RUT, no el código', (Object.assign(cama(11), { RUT: '11.111.111-1' }), P({ accion: 'ingresoKaptus', token: 'llave-enlace', cama: 11, rut: '11.111.111-1', codHospital: 'CP-9999' }).ok), true);
 
 console.log('\n24 · El ventilador no se va de la cama sin que nadie lo mueva (28-nov-2026)');
 Object.assign(cama(6), { OCUPADA: true, PATIENT_ID: 'pid-6', VIA_AEREA: 'Natural', SOPORTE: 'Oxigenoterapia/OAF', TS_INGRESO: hace(2) + ' 10:00' });
@@ -455,7 +471,7 @@ eq('un pid raro se rechaza', P({ accion: 'examenesKaptus', token: 'llave-enlace'
 
 console.log('\n32 · Manda el celular (8-dic-2026): la hora de ingreso del celular no la pisa la evolución del PC');
 Object.assign(cama(12), { OCUPADA: false, PATIENT_ID: '', NOMBRE: '', RUT: '', CORRECCIONES_JSON: '' });
-r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 12, ts: hace(1) + ' 08:00', via: 'TOT', soporte: 'VM', modo: 'ACVC' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 12, codHospital: 'CP-0012', ts: hace(1) + ' 08:00', via: 'TOT', soporte: 'VM', modo: 'ACVC' });
 eq('ingreso de AYER 08:00 desde el celular: fecha y hora EXACTAS (no «hoy 08:00»)', [r.estado, cama(12).FECHA_INGRESO, cama(12).TS_INGRESO, cama(12).TS_INICIO_SOPORTE], ['ingresado', hace(1), hace(1) + ' 08:00', hace(1) + ' 08:00']);
 const mk12 = JSON.parse(cama(12).CORRECCIONES_JSON || '[]');
 eq('queda la marca del celular', mk12.map(x => x.c + ':' + x.f + ':' + x.n), ['FECHA_INGRESO:CELULAR:' + hace(1) + ' 08:00']);
@@ -467,7 +483,7 @@ eq('…y el control de ayer 09:00 entra', (DB.KAPTUS_CONTROLES || []).some(x => 
 global._limpiarCamaInterno('12');
 eq('al liberar la cama la marca se va con el episodio', cama(12).CORRECCIONES_JSON, '');
 Object.assign(cama(13), { OCUPADA: false, PATIENT_ID: '', CORRECCIONES_JSON: '[{"c":"FECHA_INGRESO","a":"","n":"x","f":"MCC","ts":"x"}]' });
-r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 13, via: 'Natural' });
+r = P({ accion: 'ingresoKaptus', token: 'llave-enlace', autor: 'kine.prueba@demo.cl', cama: 13, codHospital: 'CP-0013', via: 'Natural' });
 eq('sin hora del celular no hay marca, ni la heredada del paciente anterior (el PC escribe la suya)', [r.estado, cama(13).CORRECCIONES_JSON], ['ingresado', '']);
 
 if (fails.length) { console.log('\n❌ ' + fails.length + ' fallas'); process.exit(1); }
